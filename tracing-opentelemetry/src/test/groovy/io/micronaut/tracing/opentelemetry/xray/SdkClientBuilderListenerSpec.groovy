@@ -15,7 +15,9 @@ import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
 import io.opentelemetry.context.Scope
 import io.opentelemetry.context.propagation.ContextPropagators
 import io.opentelemetry.sdk.OpenTelemetrySdk
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import io.opentelemetry.sdk.trace.SdkTracerProvider
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import software.amazon.awssdk.core.SdkRequest
 import software.amazon.awssdk.core.interceptor.Context as AwsInterceptorContext
 import software.amazon.awssdk.core.interceptor.ExecutionAttributes
@@ -271,7 +273,10 @@ class SdkClientBuilderListenerSpec extends Specification {
         @Primary
         OpenTelemetry openTelemetry() {
             OpenTelemetrySdk.builder()
-                    .setTracerProvider(SdkTracerProvider.builder().build())
+                    // the SDK hands out a no-op tracer when no span processor is registered
+                    .setTracerProvider(SdkTracerProvider.builder()
+                            .addSpanProcessor(SimpleSpanProcessor.create(InMemorySpanExporter.create()))
+                            .build())
                     .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
                     .build()
         }

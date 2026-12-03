@@ -1,5 +1,3 @@
-from micronaut.context.annotation import Requires
-
 # tag::imports[]
 from io.opentelemetry.api.trace import Span
 from micronaut.core.order import Ordered
@@ -9,8 +7,7 @@ from micronaut.http.filter import ServerFilterPhase
 # end::imports[]
 
 
-@Requires(property="spec.name", value="OrderedTracingServerFilterTest")
-# tag::clazz[]
+# tag::filter[]
 @ServerFilter("/api/**")
 class OrderedTracingServerFilter(Ordered):
 
@@ -20,8 +17,8 @@ class OrderedTracingServerFilter(Ordered):
 
     @ResponseFilter
     def trace_response(self, request: HttpRequest, response: MutableHttpResponse) -> None:
-        Span.current().setAttribute("example.response.attribute", "value")
+        Span.current().setAttribute("example.response.attribute", "value")  # <2>
 
     def getOrder(self) -> int:
-        return ServerFilterPhase.TRACING.after()  # <2>
-# end::clazz[]
+        return ServerFilterPhase.TRACING.after()  # <3>
+# end::filter[]

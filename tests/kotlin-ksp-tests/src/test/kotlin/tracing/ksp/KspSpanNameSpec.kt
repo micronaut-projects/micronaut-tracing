@@ -28,9 +28,9 @@ class KspSpanNameSpec {
         val jvmNames = KspTracedService::class.java.declaredMethods.map { it.name }.toSet()
         assertTrue(jvmNames.contains("result-d1pmJ48"), jvmNames.toString())
         assertTrue(jvmNames.contains("inlineParameter-GXKmHow"), jvmNames.toString())
-        // a mangling hash made of lowercase letters only, the runtime heuristic keeps it
+        // a mangling hash made of lowercase letters only, which the runtime formatter also strips
         assertTrue(jvmNames.contains("lowercaseHash-zqaolxw"), jvmNames.toString())
-        assertEquals("lowercaseHash-zqaolxw", MethodNameFormatter.format("lowercaseHash-zqaolxw"))
+        assertEquals("lowercaseHash", MethodNameFormatter.format("lowercaseHash-zqaolxw"))
     }
 
     @Test

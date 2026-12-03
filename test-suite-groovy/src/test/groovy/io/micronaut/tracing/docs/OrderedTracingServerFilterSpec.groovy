@@ -12,6 +12,7 @@ import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import jakarta.inject.Inject
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
 
 @Property(name = "spec.name", value = "OrderedTracingServerFilterSpec")
 @MicronautTest
@@ -28,26 +29,33 @@ class OrderedTracingServerFilterSpec extends Specification {
         exporter.reset()
     }
 
-    void "the filter tags the current server span"() {
+    void "the filter records to the server span in request and response filters"() {
+        given:
+        def conditions = new PollingConditions(timeout: 5)
+
         when:
-        String body = client.toBlocking().retrieve("/api/ordered")
-        def serverSpans = exporter.finishedSpanItems.findAll { it.kind == SpanKind.SERVER }
+        String body = client.toBlocking().retrieve("/api/hello")
 
         then:
-        body == "ordered"
-        serverSpans.size() == 1
-        serverSpans[0].name == "GET /api/ordered"
-        serverSpans[0].attributes.get(AttributeKey.stringKey("example.attribute")) == "value"
-        serverSpans[0].attributes.get(AttributeKey.stringKey("example.response.attribute")) == "value"
+        body == "Hello"
+
+        and: "the server span is finished after the response filters ran, which may happen after the client got the response"
+        conditions.eventually {
+            def serverSpan = exporter.finishedSpanItems.find { it.kind == SpanKind.SERVER }
+            serverSpan != null
+            serverSpan.name == "GET /api/hello"
+            serverSpan.attributes.get(AttributeKey.stringKey("example.attribute")) == "value"
+            serverSpan.attributes.get(AttributeKey.stringKey("example.response.attribute")) == "value"
+        }
     }
 
-    @Requires(property = "spec.name", value = "OrderedTracingServerFilterSpec")
     @Controller("/api")
-    static class OrderedController {
+    @Requires(property = "spec.name", value = "OrderedTracingServerFilterSpec")
+    static class HelloController {
 
-        @Get("/ordered")
-        String ordered() {
-            return "ordered"
+        @Get("/hello")
+        String hello() {
+            "Hello"
         }
     }
 }

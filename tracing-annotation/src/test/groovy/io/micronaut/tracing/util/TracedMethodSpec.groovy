@@ -39,10 +39,9 @@ class TracedMethodSpec extends Specification {
         traced.tagNames == ['custom.tag', 'second'] as String[]
     }
 
-    void 'the runtime fallback cannot recognise a Kotlin mangling hash made of lowercase letters only'() {
-        // the compile time metadata uses the source name, see SpanMetadataVisitor
+    void 'the runtime fallback recognises a Kotlin mangling hash made of lowercase letters only'() {
         expect:
-        MethodNameFormatter.format('lookup-gjfpqcc') == 'lookup-gjfpqcc'
+        MethodNameFormatter.format('lookup-gjfpqcc') == 'lookup'
     }
 
     void 'the source method name is the compile time one when present'() {

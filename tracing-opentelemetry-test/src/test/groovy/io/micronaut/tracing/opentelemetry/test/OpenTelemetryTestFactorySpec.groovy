@@ -6,6 +6,7 @@ import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.Tracer
 import io.opentelemetry.context.Scope
+import io.opentelemetry.sdk.OpenTelemetrySdk
 import io.opentelemetry.sdk.testing.assertj.SpanDataAssert
 import io.opentelemetry.sdk.testing.assertj.TraceAssert
 import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader
@@ -135,6 +136,7 @@ class OpenTelemetryTestFactorySpec extends Specification {
         !context.containsBean(InMemorySpanExporter)
         !context.containsBean(InMemoryMetricReader)
         context.getBeansOfType(OpenTelemetryBuilderCustomizer).empty
-        context.getBean(OpenTelemetry).getTracer("test").spanBuilder("span").startSpan().spanContext.valid
+        // the SDK built by DefaultOpenTelemetryFactory, with no test span processor
+        context.getBean(OpenTelemetry) instanceof OpenTelemetrySdk
     }
 }

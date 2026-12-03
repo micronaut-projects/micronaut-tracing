@@ -1,7 +1,5 @@
 package io.micronaut.tracing.docs
 
-import io.micronaut.context.annotation.Requires
-
 // tag::imports[]
 import io.micronaut.core.order.Ordered
 import io.micronaut.http.HttpRequest
@@ -13,8 +11,7 @@ import io.micronaut.http.filter.ServerFilterPhase.TRACING
 import io.opentelemetry.api.trace.Span
 // end::imports[]
 
-@Requires(property = "spec.name", value = "OrderedTracingServerFilterTest")
-// tag::clazz[]
+// tag::filter[]
 @ServerFilter("/api/**")
 class OrderedTracingServerFilter : Ordered {
 
@@ -25,9 +22,9 @@ class OrderedTracingServerFilter : Ordered {
 
     @ResponseFilter
     fun traceResponse(request: HttpRequest<*>, response: MutableHttpResponse<*>) {
-        Span.current().setAttribute("example.response.attribute", "value")
+        Span.current().setAttribute("example.response.attribute", "value") // <2>
     }
 
-    override fun getOrder(): Int = TRACING.after() // <2>
+    override fun getOrder(): Int = TRACING.after() // <3>
 }
-// end::clazz[]
+// end::filter[]

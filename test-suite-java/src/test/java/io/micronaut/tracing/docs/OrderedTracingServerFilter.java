@@ -1,7 +1,5 @@
 package io.micronaut.tracing.docs;
 
-import io.micronaut.context.annotation.Requires;
-
 // tag::imports[]
 import io.micronaut.core.order.Ordered;
 import io.micronaut.http.HttpRequest;
@@ -14,8 +12,7 @@ import io.opentelemetry.api.trace.Span;
 import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
 // end::imports[]
 
-@Requires(property = "spec.name", value = "OrderedTracingServerFilterTest")
-// tag::clazz[]
+// tag::filter[]
 @ServerFilter("/api/**")
 class OrderedTracingServerFilter implements Ordered {
 
@@ -26,12 +23,12 @@ class OrderedTracingServerFilter implements Ordered {
 
     @ResponseFilter
     void traceResponse(HttpRequest<?> request, MutableHttpResponse<?> response) {
-        Span.current().setAttribute("example.response.attribute", "value");
+        Span.current().setAttribute("example.response.attribute", "value"); // <2>
     }
 
     @Override
     public int getOrder() {
-        return TRACING.after(); // <2>
+        return TRACING.after(); // <3>
     }
 }
-// end::clazz[]
+// end::filter[]

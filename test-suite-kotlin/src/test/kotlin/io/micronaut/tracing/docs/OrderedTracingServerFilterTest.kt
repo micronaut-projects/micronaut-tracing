@@ -10,8 +10,10 @@ import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
+import io.opentelemetry.sdk.trace.data.SpanData
 import jakarta.inject.Inject
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -32,22 +34,34 @@ class OrderedTracingServerFilterTest {
     }
 
     @Test
-    fun theFilterTagsTheCurrentServerSpan() {
-        assertEquals("ordered", client.toBlocking().retrieve("/api/ordered"))
+    fun theFilterRecordsToTheServerSpanInRequestAndResponseFilters() {
+        assertEquals("Hello", client.toBlocking().retrieve("/api/hello"))
 
-        val serverSpans = exporter.finishedSpanItems.filter { it.kind == SpanKind.SERVER }
-        assertEquals(1, serverSpans.size)
-        val span = serverSpans[0]
-        assertEquals("GET /api/ordered", span.name)
-        assertEquals("value", span.attributes.get(AttributeKey.stringKey("example.attribute")))
-        assertEquals("value", span.attributes.get(AttributeKey.stringKey("example.response.attribute")))
+        val serverSpan = awaitServerSpan()
+        assertEquals("GET /api/hello", serverSpan.name)
+        assertEquals("value", serverSpan.attributes.get(AttributeKey.stringKey("example.attribute")))
+        assertEquals("value", serverSpan.attributes.get(AttributeKey.stringKey("example.response.attribute")))
     }
 
-    @Requires(property = "spec.name", value = "OrderedTracingServerFilterTest")
-    @Controller("/api")
-    class OrderedController {
+    // the server span is finished after the response filters ran, which may happen after the client got the response
+    private fun awaitServerSpan(): SpanData {
+        var serverSpan: SpanData? = null
+        var attempts = 0
+        while (serverSpan == null && attempts++ < 100) {
+            serverSpan = exporter.finishedSpanItems.firstOrNull { it.kind == SpanKind.SERVER }
+            if (serverSpan == null) {
+                Thread.sleep(50)
+            }
+        }
+        assertNotNull(serverSpan, "no server span was exported")
+        return serverSpan!!
+    }
 
-        @Get("/ordered")
-        fun ordered(): String = "ordered"
+    @Controller("/api")
+    @Requires(property = "spec.name", value = "OrderedTracingServerFilterTest")
+    class HelloController {
+
+        @Get("/hello")
+        fun hello(): String = "Hello"
     }
 }

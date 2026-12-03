@@ -1,14 +1,14 @@
 [versions]
-micronaut = "5.3.0-SNAPSHOT"
-micronaut-platform = "5.2.2"
+micronaut = "5.3.0"
+micronaut-platform = "5.2.5"
 micronaut-docs = '3.0.0'
 
 managed-brave-instrumentation = '6.3.1'
 managed-micrometer-tracing = '1.7.1'
-managed-opentelemetry = '1.66.0'
-managed-opentelemetry-alpha = '1.66.0-alpha'
-managed-opentelemetry-instrumentation = '2.32.0'
-managed-opentelemetry-instrumentation-alpha = '2.32.0-alpha'
+managed-opentelemetry = '1.67.0'
+managed-opentelemetry-alpha = '1.67.0-alpha'
+managed-opentelemetry-instrumentation = '2.33.0'
+managed-opentelemetry-instrumentation-alpha = '2.33.0-alpha'
 managed-opentelemetry-contrib-aws-xray = '1.61.0'
 managed-opentelemetry-contrib-aws-xray-propagation = '1.61.0-alpha'
 managed-opentelemetry-contrib-aws-resources = '1.61.0-alpha'
@@ -17,7 +17,7 @@ managed-opentelemetry-semconv = '1.44.0'
 # opentelemetry-exporter-zipkin is no longer published or listed in opentelemetry-bom after 1.64.0 (see #952).
 # Pinned and managed so versionless declarations keep resolving; do not bump with managed-opentelemetry.
 managed-opentelemetry-exporter-zipkin = '1.64.0'
-managed-protobuf = '0.10.0'
+managed-protobuf = '0.10.1'
 managed-zipkin = '3.6.1'
 managed-zipkin-reporter = '3.5.3'
 managed-jaeger = '1.8.1'
@@ -25,21 +25,21 @@ managed-opentracing = '0.33.0'
 managed-opentracing-grpc = '0.2.3'
 managed-brave-opentracing = '1.0.1'
 javax-annotation = '1.3.2'
-grpc = '1.85.0'
+grpc = '1.85.1'
 protobuf = '3.25.9'
-gson = '2.14.0'
+gson = '2.15.0'
 okio = '3.18.2'
 thrift = '0.25.0'
 httpclient5 = '5.6.5'
 httpcore5 = '5.4.4'
 
 micronaut-aws = "5.1.1"
-micronaut-data = "5.2.3"
+micronaut-data = "5.2.5"
 micronaut-grpc = "5.2.0"
 micronaut-reactor = "4.3.0"
 micronaut-rxjava3 = "4.1.0"
-micronaut-serde = "3.2.4"
-micronaut-sql = "7.2.0"
+micronaut-serde = "3.2.6"
+micronaut-sql = "7.2.1"
 micronaut-kafka = "6.2.0"
 micronaut-rabbitmq = "5.1.0"
 micronaut-gradle-plugin = "5.0.2"

@@ -1,6 +1,7 @@
 package io.micronaut.tracing.opentelemetry.log
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
 import io.micronaut.core.propagation.PropagatedContext
 import io.micronaut.tracing.annotation.NewSpan
@@ -9,7 +10,10 @@ import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.Tracer
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.Scope
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
+import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer
 import jakarta.inject.Singleton
 import org.slf4j.MDC
 import spock.lang.AutoCleanup
@@ -291,6 +295,19 @@ class OpenTelemetryMdcSpec extends Specification {
 
         then:
         MdcTraceCorrelation.current() == null
+    }
+
+    // OpenTelemetry SDK 1.67 hands out a no-op tracer when no span processor is registered,
+    // and the spans need a valid span context to be correlated
+    @Factory
+    @Requires(property = 'spec.name', value = SPEC_NAME)
+    static class SpanProcessorFactory {
+
+        @Singleton
+        OpenTelemetryBuilderCustomizer spanProcessorCustomizer() {
+            return (builder) -> builder.addTracerProviderCustomizer((tracerProviderBuilder, ignored) ->
+                tracerProviderBuilder.addSpanProcessor(SimpleSpanProcessor.create(InMemorySpanExporter.create())))
+        }
     }
 
     @Requires(property = 'spec.name', value = SPEC_NAME)

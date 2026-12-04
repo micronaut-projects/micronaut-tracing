@@ -15,21 +15,26 @@
  */
 package io.micronaut.tracing.util;
 
+import io.micronaut.context.event.BeanCreatedEvent;
+import io.micronaut.context.event.BeanCreatedEventListener;
+import io.opentelemetry.api.OpenTelemetry;
 import jakarta.inject.Singleton;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Counts how many times the test {@link io.opentelemetry.api.OpenTelemetry} bean was instantiated,
+ * Counts how many times the {@link OpenTelemetry} bean was instantiated,
  * so tests can assert when OpenTelemetry initialization happens.
  */
 @Singleton
-public class OpenTelemetryCreations {
+public class OpenTelemetryCreations implements BeanCreatedEventListener<OpenTelemetry> {
 
     private final AtomicInteger count = new AtomicInteger();
 
-    void record() {
+    @Override
+    public OpenTelemetry onCreated(BeanCreatedEvent<OpenTelemetry> event) {
         count.incrementAndGet();
+        return event.getBean();
     }
 
     /**

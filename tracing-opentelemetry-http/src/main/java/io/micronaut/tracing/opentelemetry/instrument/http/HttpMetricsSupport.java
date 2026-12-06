@@ -50,9 +50,7 @@ public final class HttpMetricsSupport {
      * @param openTelemetry             the OpenTelemetry instance
      * @param instrumentationName       the instrumentation scope name
      * @param beanContext               the bean context
-     * @param side                      {@code server} or {@code client}
-     * @param micrometerFilterClassName the micronaut-micrometer web metrics filter class for this side
-     * @param metricName                the OpenTelemetry metric name
+     * @param side                      the side of the HTTP exchange
      * @return the default metrics
      */
     @NonNull
@@ -61,14 +59,12 @@ public final class HttpMetricsSupport {
                                                          @NonNull OpenTelemetry openTelemetry,
                                                          @NonNull String instrumentationName,
                                                          @NonNull BeanContext beanContext,
-                                                         @NonNull String side,
-                                                         @NonNull String micrometerFilterClassName,
-                                                         @NonNull String metricName) {
+                                                         @NonNull Side side) {
         boolean enabled = DefaultOperationMetrics.isEnabled(configured, openTelemetry, instrumentationName);
-        if (enabled && micrometerWebMetricsActive(beanContext, micrometerFilterClassName)) {
+        if (enabled && micrometerWebMetricsActive(beanContext, side.micrometerFilterClassName())) {
             LOG.warn("HTTP {} requests are timed twice: by OpenTelemetry ({}) and by the Micronaut Micrometer web metrics binder (http.{}.requests). "
                     + "Set tracing.opentelemetry.http.{}.metrics.enabled=false or micronaut.metrics.binders.web.enabled=false to record only one of them.",
-                side, metricName, side, side);
+                side.side(), side.metricName(), side.side(), side.side());
         }
         return new DefaultOperationMetrics(metrics, enabled);
     }
@@ -78,10 +74,32 @@ public final class HttpMetricsSupport {
             .map(type -> {
                 try {
                     return beanContext.containsBean(type);
-                } catch (RuntimeException | LinkageError e) {
+                } catch (RuntimeException | LinkageError _) {
                     return false;
                 }
             })
             .orElse(false);
+    }
+
+    /**
+     * The side of the HTTP exchange that the metrics are recorded for.
+     *
+     * @param side                      {@code server} or {@code client}
+     * @param micrometerFilterClassName the micronaut-micrometer web metrics filter class for this side
+     * @param metricName                the OpenTelemetry metric name
+     */
+    public record Side(@NonNull String side, @NonNull String micrometerFilterClassName, @NonNull String metricName) {
+
+        /**
+         * The HTTP server.
+         */
+        public static final Side SERVER = new Side("server",
+            "io.micronaut.configuration.metrics.binder.web.ServerMetricsFilter", "http.server.request.duration");
+
+        /**
+         * The HTTP client.
+         */
+        public static final Side CLIENT = new Side("client",
+            "io.micronaut.configuration.metrics.binder.web.ClientMetricsFilter", "http.client.request.duration");
     }
 }

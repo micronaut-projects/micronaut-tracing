@@ -20,6 +20,7 @@ dependencies {
     testImplementation libs.opentelemetry.sdk
     testImplementation libs.opentelemetry.sdk.testing
     testImplementation projects.micronautTracingJaeger
+    testImplementation projects.micronautTracingBraveHttp
 
     testImplementation mn.micronaut.http.server.netty
     testImplementation mnTest.micronaut.test.junit5

@@ -33,11 +33,21 @@ import java.util.function.Function;
  * {@code @NewSpan("#{ #name }")}) depends on the arguments of each invocation, so it is computed for every
  * invocation instead.</p>
  *
+ * <p>The cache holds at most {@value #MAX_SIZE} methods: proxies compiled with older Micronaut versions can
+ * create an {@link ExecutableMethod} per proxy instance, e.g. per prototype bean, and caching each of them
+ * would grow the cache without bound. Once it is full, the value of a method that is not cached yet is
+ * computed for every invocation.</p>
+ *
  * @param <V> the cached value type
  * @since 8.4.0
  */
 @Internal
 public final class TracedMethodCache<V> {
+
+    /**
+     * The maximum number of cached methods.
+     */
+    static final int MAX_SIZE = 1024;
 
     /**
      * Marks a method whose value is computed for every invocation.
@@ -65,9 +75,10 @@ public final class TracedMethodCache<V> {
     @SuppressWarnings("unchecked")
     public V get(MethodInvocationContext<?, ?> context) {
         ExecutableMethod<?, ?> key = context.getExecutableMethod();
-        Object value = cache.get().get(key);
+        Map<Object, Object> current = cache.get();
+        Object value = current.get(key);
         if (value == null) {
-            value = resolve(key, context);
+            value = current.size() < MAX_SIZE ? resolve(key, context) : PER_INVOCATION;
         }
         if (value == PER_INVOCATION) {
             // the annotation metadata of the context is bound to the arguments of this invocation
@@ -80,11 +91,21 @@ public final class TracedMethodCache<V> {
         Map<Object, Object> current = cache.get();
         Object value = current.get(key);
         if (value == null) {
+            if (current.size() >= MAX_SIZE) {
+                return PER_INVOCATION;
+            }
             value = key.getAnnotationMetadata().hasEvaluatedExpressions() ? PER_INVOCATION : resolver.apply(context);
             Map<Object, Object> copy = new IdentityHashMap<>(current);
             copy.put(key, value);
             cache.set(copy);
         }
         return value;
+    }
+
+    /**
+     * @return the number of cached methods
+     */
+    int size() {
+        return cache.get().size();
     }
 }

@@ -102,7 +102,7 @@ public final class DefaultTraceInspector implements TraceInspector {
      *
      * @param spanData the span data
      */
-    void record(SpanData spanData) {
+    void recordSpan(SpanData spanData) {
         String traceId = spanData.getTraceId();
         InspectedSpan span = toInspectedSpan(spanData);
         String serviceName = spanData.getResource().getAttribute(SERVICE_NAME);
@@ -124,12 +124,7 @@ public final class DefaultTraceInspector implements TraceInspector {
                 trace.add(span, serviceName, maxSpansPerTrace);
                 completed.put(traceId, trace);
             } else {
-                trace = pending.get(traceId);
-                if (trace == null) {
-                    trace = new TraceBuffer(traceId);
-                    pending.put(traceId, trace);
-                }
-                trace.add(span, serviceName, maxSpansPerTrace);
+                pending.computeIfAbsent(traceId, TraceBuffer::new).add(span, serviceName, maxSpansPerTrace);
             }
         }
     }
@@ -216,7 +211,7 @@ public final class DefaultTraceInspector implements TraceInspector {
         if (attributes.isEmpty()) {
             return Collections.emptyMap();
         }
-        Map<String, Object> map = new LinkedHashMap<>(attributes.size() * 2);
+        Map<String, Object> map = LinkedHashMap.newLinkedHashMap(attributes.size());
         attributes.forEach((key, value) -> map.put(truncateName(key.getKey()), truncateValue(value)));
         return Collections.unmodifiableMap(map);
     }

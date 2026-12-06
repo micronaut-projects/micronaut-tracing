@@ -47,7 +47,7 @@ final class TokenBucket {
      * @param clock           The clock
      */
     TokenBucket(double tokensPerSecond, int burst, Clock clock) {
-        if (!(tokensPerSecond > 0) || Double.isInfinite(tokensPerSecond)) {
+        if (Double.isNaN(tokensPerSecond) || tokensPerSecond <= 0 || Double.isInfinite(tokensPerSecond)) {
             throw new IllegalArgumentException("The rate must be a positive number: " + tokensPerSecond);
         }
         if (burst < 1) {

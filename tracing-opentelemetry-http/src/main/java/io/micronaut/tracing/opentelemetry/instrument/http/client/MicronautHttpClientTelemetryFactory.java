@@ -188,9 +188,7 @@ public class MicronautHttpClientTelemetryFactory {
             openTelemetry,
             INSTRUMENTATION_NAME,
             beanContext,
-            "client",
-            "io.micronaut.configuration.metrics.binder.web.ClientMetricsFilter",
-            "http.client.request.duration"
+            HttpMetricsSupport.Side.CLIENT
         );
     }
 }

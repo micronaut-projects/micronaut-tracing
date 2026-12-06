@@ -47,7 +47,7 @@ final class TraceInspectorSpanProcessor implements SpanProcessor {
 
     @Override
     public void onEnd(ReadableSpan span) {
-        inspector.record(span.toSpanData());
+        inspector.recordSpan(span.toSpanData());
     }
 
     @Override

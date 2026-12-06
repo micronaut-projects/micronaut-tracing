@@ -27,7 +27,7 @@ otel:
     - /prometheus
 ----
 
-The patterns are compiled once into a single regular expression, so the number of patterns has little effect on the per-request cost.
+The patterns are compiled once, when the application starts, and combined into a single regular expression when they can be, so no pattern is compiled per request. Matching still costs more with more patterns, so keep the list short.
 
 == HTTP metrics
 
@@ -54,11 +54,11 @@ Each header listed in `otel.http.server.request-headers`, `otel.http.server.resp
 
 == Span names of annotated methods
 
-With the `micronaut-tracing-opentelemetry-annotation` annotation processor (see <<annotations, OpenTelemetry Annotations>>), the span name and the `@SpanTag` parameters of `@NewSpan`, `@ContinueSpan` and `@WithSpan` methods are computed at compile time and stored in the bean metadata, instead of being computed from the method at runtime. With KSP it also uses the source name of Kotlin functions whose JVM name is mangled. Classes compiled without the processor still work, using the runtime computation, so keep the processor on the annotation processor path of every module that declares traced methods.
+With the `micronaut-tracing-opentelemetry-annotation` annotation processor (see <<annotations, OpenTelemetry Annotations>>), the span name and the `@SpanTag` parameters of `@NewSpan`, `@ContinueSpan` and `@WithSpan` methods are computed at compile time and stored in the bean metadata, instead of being computed from the method at runtime. With KSP it also uses the source name of Kotlin functions whose JVM name is mangled. `@NewSpan` and `@ContinueSpan` methods of classes compiled without the processor still work, using the runtime computation, but `@WithSpan` methods are only traced with the processor, which binds them to the Micronaut tracing interceptor. Keep the processor on the annotation processor path of every module that declares traced methods.
 
 == Measuring the overhead
 
-The repository contains JMH benchmarks for the HTTP server, `@NewSpan` methods and the exclusion check in the https://github.com/micronaut-projects/micronaut-tracing/tree/8.4.x/benchmarks[`benchmarks`] project. Each one runs with tracing disabled, with the defaults, with a no-op exporter and with 10% sampling:
+The repository contains JMH benchmarks for the HTTP server, `@NewSpan` methods and the exclusion check in the https://github.com/micronaut-projects/micronaut-tracing/tree/8.4.x/benchmarks[`benchmarks`] project. The HTTP server (`HttpServerBenchmark`) and `@NewSpan` (`NewSpanBenchmark`) benchmarks run with tracing disabled, with the defaults, with a no-op exporter and with 10% sampling; the exclusion benchmark measures the exclusion check alone:
 
 [source,bash]
 ----

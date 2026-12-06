@@ -101,8 +101,8 @@ expected to move the allocations or when the runner image changes:
    file as the `allocation-baseline` artifact. CI never commits it.
 2. Download the artifact, replace `benchmarks/allocation-baseline.json` and commit it with the change.
 
-The committed baseline is **provisional** (see its `note`): it was copied from the Apple M2 Max numbers
-below. Regenerate it on the GitHub runners as above before making the guard a required check.
+The committed baseline was generated on the GitHub runners this way (run 47686441284); the numbers in the
+sections below come from an Apple M2 Max and are not comparable with it.
 
 ## Baseline
 

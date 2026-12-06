@@ -55,6 +55,7 @@ public class NewSpanBenchmark {
         if (traced == (mode == TracingMode.NONE)) {
             throw new IllegalStateException("Unexpected interceptor presence " + traced + " for " + mode);
         }
+        mode.verifySampler(context);
         service = context.getBean(TracedService.class);
     }
 

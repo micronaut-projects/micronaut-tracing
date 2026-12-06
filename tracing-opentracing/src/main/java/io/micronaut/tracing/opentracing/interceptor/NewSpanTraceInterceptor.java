@@ -36,6 +36,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Implements tracing logic for {@code ContinueSpan} and {@code NewSpan}
@@ -107,18 +108,20 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
                     // the propagated context with the span of the method, current while it is invoked
                     Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
                         PropagatedContext.getOrEmpty());
-                    // finish the span exactly once, on the terminal signal: completion, error or cancellation
+                    // finish the span exactly once, on the first terminal signal (completion, error or cancellation)
+                    // of the first subscription: the result can be subscribed to more than once
+                    SpanEnd spanEnd = new SpanEnd(span);
                     if (method.single) {
                         return interceptedMethod.handleResult(
                             Mono.from(publisher)
-                                .doOnError(throwable -> logError(span, throwable))
-                                .doFinally(signal -> span.finish())
+                                .doOnError(spanEnd::error)
+                                .doFinally(signal -> spanEnd.finish())
                         );
                     }
                     return interceptedMethod.handleResult(
                         Flux.from(publisher)
-                            .doOnError(throwable -> logError(span, throwable))
-                            .doFinally(signal -> span.finish())
+                            .doOnError(spanEnd::error)
+                            .doFinally(signal -> spanEnd.finish())
                     );
                 }
                 case COMPLETION_STAGE -> {
@@ -179,5 +182,29 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
                                  String operationName,
                                  boolean synchronous,
                                  boolean single) {
+    }
+
+    /**
+     * Logs the error and finishes the span of a reactive result once, whatever the number of subscriptions.
+     */
+    private static final class SpanEnd extends AtomicBoolean {
+
+        private final Span span;
+
+        SpanEnd(Span span) {
+            this.span = span;
+        }
+
+        void error(Throwable throwable) {
+            if (!get()) {
+                logError(span, throwable);
+            }
+        }
+
+        void finish() {
+            if (compareAndSet(false, true)) {
+                span.finish();
+            }
+        }
     }
 }

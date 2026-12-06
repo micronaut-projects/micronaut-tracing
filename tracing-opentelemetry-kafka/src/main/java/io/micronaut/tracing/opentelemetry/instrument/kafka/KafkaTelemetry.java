@@ -21,9 +21,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.util.CollectionUtils;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.context.Context;
@@ -67,6 +69,7 @@ public final class KafkaTelemetry {
 
     private final OpenTelemetry openTelemetry;
     private final Instrumenter<KafkaProducerRequest, RecordMetadata> producerInstrumenter;
+    private final Instrumenter<KafkaProducerRequest, RecordMetadata> producerInterceptorInstrumenter;
     private final Instrumenter<KafkaProcessRequest, Void> consumerProcessInstrumenter;
     @SuppressWarnings("rawtypes")
     private final Collection<KafkaTelemetryProducerTracingFilter> producerTracingFilters;
@@ -83,8 +86,34 @@ public final class KafkaTelemetry {
                           Collection<KafkaTelemetryConsumerTracingFilter> consumerTracingFilters,
                           KafkaTelemetryConfiguration kafkaTelemetryConfiguration,
                           boolean producerPropagationEnabled) {
+        this(openTelemetry, producerInstrumenter, producerInstrumenter, consumerProcessInstrumenter, producerTracingFilters,
+            consumerTracingFilters, kafkaTelemetryConfiguration, producerPropagationEnabled);
+    }
+
+    /**
+     * @param openTelemetry the OpenTelemetry instance
+     * @param producerInstrumenter the instrumenter of the wrapped producer sends, ended on the send completion
+     * @param producerInterceptorInstrumenter the instrumenter of the producer interceptor sends, ended when the
+     *     record is sent, without waiting for the acknowledgement
+     * @param consumerProcessInstrumenter the consumer process instrumenter
+     * @param producerTracingFilters the producer tracing filters
+     * @param consumerTracingFilters the consumer tracing filters
+     * @param kafkaTelemetryConfiguration the configuration
+     * @param producerPropagationEnabled whether the trace context is injected in the produced records
+     * @since 8.4.0
+     */
+    @SuppressWarnings("rawtypes")
+    public KafkaTelemetry(OpenTelemetry openTelemetry,
+                          Instrumenter<KafkaProducerRequest, RecordMetadata> producerInstrumenter,
+                          Instrumenter<KafkaProducerRequest, RecordMetadata> producerInterceptorInstrumenter,
+                          Instrumenter<KafkaProcessRequest, Void> consumerProcessInstrumenter,
+                          Collection<KafkaTelemetryProducerTracingFilter> producerTracingFilters,
+                          Collection<KafkaTelemetryConsumerTracingFilter> consumerTracingFilters,
+                          KafkaTelemetryConfiguration kafkaTelemetryConfiguration,
+                          boolean producerPropagationEnabled) {
         this.openTelemetry = openTelemetry;
         this.producerInstrumenter = producerInstrumenter;
+        this.producerInterceptorInstrumenter = producerInterceptorInstrumenter;
         this.consumerProcessInstrumenter = consumerProcessInstrumenter;
         this.producerTracingFilters = producerTracingFilters;
         this.consumerTracingFilters = consumerTracingFilters;
@@ -176,11 +205,11 @@ public final class KafkaTelemetry {
         Context parentContext = Context.current();
         KafkaProducerRequest request = KafkaProducerRequest.create(record, clientId, null);
 
-        if (!producerInstrumenter.shouldStart(parentContext, request)) {
+        if (!producerInterceptorInstrumenter.shouldStart(parentContext, request)) {
             return;
         }
 
-        Context context = producerInstrumenter.start(parentContext, request);
+        Context context = producerInterceptorInstrumenter.start(parentContext, request);
         if (producerPropagationEnabled) {
             try {
                 propagator().inject(context, record.headers(), SETTER);
@@ -189,7 +218,7 @@ public final class KafkaTelemetry {
                 LOG.warn("Failed to inject span context. sending record second time?", t);
             }
         }
-        producerInstrumenter.end(context, request, null, null);
+        producerInterceptorInstrumenter.end(context, request, null, null);
     }
 
     /**
@@ -223,13 +252,19 @@ public final class KafkaTelemetry {
                 }
             }
         }
-        producerInstrumenter.end(context, request, null, null);
         if (sendFn == null) {
+            producerInstrumenter.end(context, request, null, null);
             return EMPTY_FUTURE;
         }
 
-        callback = new ProducerCallback(callback, parentContext, context, request);
-        return sendFn.apply(record, callback);
+        // the span (and the send duration) ends once: on the send completion, or when the send fails synchronously
+        ProducerCallback producerCallback = new ProducerCallback(callback, parentContext, context, request);
+        try {
+            return sendFn.apply(record, producerCallback);
+        } catch (RuntimeException | Error e) {
+            producerCallback.end(null, e);
+            throw e;
+        }
     }
 
     public <K, V> void buildAndFinishSpan(ConsumerRecords<K, V> records, String consumerGroup, String clientId) {
@@ -369,6 +404,7 @@ public final class KafkaTelemetry {
         private final Context parentContext;
         private final Context context;
         private final KafkaProducerRequest request;
+        private final AtomicBoolean ended = new AtomicBoolean();
 
         private ProducerCallback(Callback callback, Context parentContext, Context context, KafkaProducerRequest request) {
             this.callback = callback;
@@ -379,12 +415,18 @@ public final class KafkaTelemetry {
 
         @Override
         public void onCompletion(RecordMetadata metadata, Exception exception) {
-            producerInstrumenter.end(context, request, metadata, exception);
+            end(metadata, exception);
 
             if (callback != null) {
                 try (Scope ignored = parentContext.makeCurrent()) {
                     callback.onCompletion(metadata, exception);
                 }
+            }
+        }
+
+        void end(@Nullable RecordMetadata metadata, @Nullable Throwable error) {
+            if (ended.compareAndSet(false, true)) {
+                producerInstrumenter.end(context, request, metadata, error);
             }
         }
     }

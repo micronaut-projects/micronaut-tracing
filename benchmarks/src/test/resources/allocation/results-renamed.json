@@ -1,0 +1,7 @@
+[
+    {
+        "benchmark": "io.micronaut.tracing.benchmarks.Bench.measured",
+        "params": {"tracing": "OTEL"},
+        "secondaryMetrics": {"gc.alloc.rate.norm": {"score": 100.0}}
+    }
+]

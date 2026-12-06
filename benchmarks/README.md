@@ -135,9 +135,9 @@ run for every request, sampled or not.
 | `mono` | 189M | 0 | 1.73M | 2,224 | 1.80M | 2,264 | 2.17M | 1,925 |
 | `flux` | 151M | 0 | 1.63M | 2,128 | 1.22M | 2,288 | 1.62M | 1,829 |
 
-Without tracing the interceptor chain is empty and the call costs nothing measurable. With tracing every call costs 1.1-2.3 KB, and an
-unsampled call (most of D) still allocates about 1.1 KB (sync) to 1.9 KB (`Mono`), the reactive variants
-about 800 B more than the synchronous one.
+Without tracing the interceptor chain is empty and the call costs nothing measurable. With tracing every call costs 1.1-2.3 KB.
+With 10% sampling (D) a call still allocates about 1.1 KB (sync) to 1.9 KB (`Mono`) on average over all the calls,
+the 10% sampled ones included, the reactive variants about 800 B more than the synchronous one.
 
 ### Micro-benchmarks
 

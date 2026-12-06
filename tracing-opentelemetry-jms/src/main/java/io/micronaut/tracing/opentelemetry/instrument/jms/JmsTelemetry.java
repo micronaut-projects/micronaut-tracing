@@ -174,7 +174,7 @@ final class JmsTelemetry {
             @Override
             public void onCompletion(Message sent) {
                 producerInstrumenter.end(context, request, null, null);
-                try (Scope _ = parentContext.makeCurrent()) {
+                try (var _ = parentContext.makeCurrent()) {
                     completionListener.onCompletion(sent);
                 }
             }
@@ -182,7 +182,7 @@ final class JmsTelemetry {
             @Override
             public void onException(Message failed, Exception exception) {
                 producerInstrumenter.end(context, request, null, exception);
-                try (Scope _ = parentContext.makeCurrent()) {
+                try (var _ = parentContext.makeCurrent()) {
                     completionListener.onException(failed, exception);
                 }
             }

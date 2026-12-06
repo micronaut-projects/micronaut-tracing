@@ -185,7 +185,9 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
     }
 
     /**
-     * Logs the error and finishes the span of a reactive result once, whatever the number of subscriptions.
+     * Logs the error and finishes the span of a reactive result once, whatever the number of subscriptions: the
+     * first terminal signal (error, completion or cancellation) of any subscription claims the span, and the
+     * signals of the other subscriptions, overlapping or later, leave it alone.
      */
     private static final class SpanEnd {
 
@@ -197,8 +199,12 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
         }
 
         void error(Throwable throwable) {
-            if (!finished.get()) {
-                logError(span, throwable);
+            if (finished.compareAndSet(false, true)) {
+                try {
+                    logError(span, throwable);
+                } finally {
+                    span.finish();
+                }
             }
         }
 

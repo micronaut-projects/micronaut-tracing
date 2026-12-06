@@ -66,6 +66,7 @@ public class HttpServerBenchmark {
         if (traced == (mode == TracingMode.NONE)) {
             throw new IllegalStateException("Unexpected tracing filter presence " + traced + " for " + mode);
         }
+        mode.verifySampler(context);
         client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build();
         request = HttpRequest.newBuilder(URI.create(server.getURL() + "/bench/hello/world")).GET().build();
         String body = request();

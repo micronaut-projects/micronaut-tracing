@@ -119,6 +119,18 @@ class NewSpanPublisherSpec extends Specification {
         1 * span.finish()
     }
 
+    void 'a failed Mono resubscribed from its own error handler logs the error and finishes the span once'() {
+        given:
+        def mono = interceptor.intercept(context(Mono, Mono.error(new IllegalStateException('boom')))) as Mono
+
+        when: 'the second subscription starts while the first one handles the error'
+        mono.onErrorResume { mono }.onErrorResume { Mono.empty() }.block()
+
+        then:
+        1 * span.log({ Map fields -> fields.message == 'boom' })
+        1 * span.finish()
+    }
+
     void 'a failing synchronous method logs the error and finishes the span once'() {
         given:
         MethodInvocationContext context = Stub() {

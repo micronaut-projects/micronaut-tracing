@@ -37,10 +37,11 @@ public final class TraceInspectorEnabledCondition implements Condition {
     public boolean matches(ConditionContext context) {
         Optional<Boolean> enabled = context.getProperty(TraceInspectorConfiguration.ENABLED, Boolean.class);
         if (enabled.isPresent()) {
-            if (!enabled.get()) {
+            boolean explicitlyEnabled = enabled.get();
+            if (!explicitlyEnabled) {
                 context.fail("Trace inspector disabled with " + TraceInspectorConfiguration.ENABLED + "=false");
             }
-            return enabled.get();
+            return explicitlyEnabled;
         }
         BeanContext beanContext = context.getBeanContext();
         if (beanContext instanceof ApplicationContext applicationContext

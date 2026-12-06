@@ -67,7 +67,7 @@ class HttpMetricsSupportSpec extends Specification {
     private static DefaultOperationMetrics defaultMetrics(OpenTelemetry openTelemetry, BeanContext beanContext) {
         // String stands in for the micronaut-micrometer web metrics filter class
         HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), null, openTelemetry, 'test', beanContext,
-            'server', String.name, 'http.server.request.duration')
+            new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration'))
     }
 
     private static List<Class<?>> metricsListeners(Instrumenter<?, ?> instrumenter) {

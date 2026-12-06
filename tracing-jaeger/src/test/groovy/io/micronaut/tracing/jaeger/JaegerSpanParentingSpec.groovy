@@ -101,7 +101,7 @@ class JaegerSpanParentingSpec extends Specification {
 
             assert IoSwitchFilter.seen.size() == 1
             Map seen = IoSwitchFilter.seen[0]
-            assert seen.thread != null && !seen.thread.contains('event-loop')
+            assert seen.thread != null && seen.thread != seen.filterThread: "the filter ran on ${seen.filterThread} and recorded on ${seen.thread}"
             assert seen.traceId == serverTraceId: "tracer.activeSpan() in filter after thread switch on ${seen.thread}"
             assert body == serverTraceId: 'tracer.activeSpan() in controller after filter thread switch'
             assert childSpan.context().traceId == serverSpan.context().traceId
@@ -153,8 +153,10 @@ class JaegerSpanParentingSpec extends Specification {
         @Override
         Publisher<MutableHttpResponse<?>> doFilter(HttpRequest<?> request, ServerFilterChain chain) {
             String mode = request.headers.get('X-Mode')
+            // the thread the filter is called on, to verify that each mode switches to another one
+            Thread filterThread = Thread.currentThread()
             final Mono<Boolean> record = Mono.fromCallable { ->
-                seen << [thread: Thread.currentThread().name, traceId: tracer.activeSpan()?.context()?.toTraceId()]
+                seen << [filterThread: filterThread, thread: Thread.currentThread(), traceId: tracer.activeSpan()?.context()?.toTraceId()]
                 true
             }
             Mono<Boolean> check = record

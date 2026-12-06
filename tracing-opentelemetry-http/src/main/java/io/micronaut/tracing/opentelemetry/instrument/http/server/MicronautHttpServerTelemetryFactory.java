@@ -204,9 +204,7 @@ public final class MicronautHttpServerTelemetryFactory {
             openTelemetry,
             INSTRUMENTATION_NAME,
             beanContext,
-            "server",
-            "io.micronaut.configuration.metrics.binder.web.ServerMetricsFilter",
-            "http.server.request.duration"
+            HttpMetricsSupport.Side.SERVER
         );
     }
 

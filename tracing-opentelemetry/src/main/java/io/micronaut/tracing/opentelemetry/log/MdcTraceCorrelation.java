@@ -61,13 +61,24 @@ public final class MdcTraceCorrelation {
 
     private final String[] keys;
 
+    /**
+     * @param traceIdKey    The MDC key of the trace id
+     * @param spanIdKey     The MDC key of the span id
+     * @param traceFlagsKey The MDC key of the trace flags
+     * @param baggageKeys   The baggage entries copied into the MDC: an entry named like one of the trace context
+     *                      keys is ignored, so that the trace context always takes precedence
+     */
     MdcTraceCorrelation(String traceIdKey, String spanIdKey, String traceFlagsKey, List<String> baggageKeys) {
-        keys = new String[FIRST_BAGGAGE + baggageKeys.size()];
+        List<String> traceKeys = List.of(traceIdKey, spanIdKey, traceFlagsKey);
+        List<String> copiedBaggageKeys = baggageKeys.stream()
+            .filter(key -> !traceKeys.contains(key))
+            .toList();
+        keys = new String[FIRST_BAGGAGE + copiedBaggageKeys.size()];
         keys[TRACE_ID] = traceIdKey;
         keys[SPAN_ID] = spanIdKey;
         keys[TRACE_FLAGS] = traceFlagsKey;
-        for (int i = 0; i < baggageKeys.size(); i++) {
-            keys[FIRST_BAGGAGE + i] = baggageKeys.get(i);
+        for (int i = 0; i < copiedBaggageKeys.size(); i++) {
+            keys[FIRST_BAGGAGE + i] = copiedBaggageKeys.get(i);
         }
     }
 
@@ -183,8 +194,8 @@ public final class MdcTraceCorrelation {
             try {
                 scope.close();
             } finally {
-                // in reverse order: a key can be configured more than once (e.g. a baggage key named like the trace
-                // id key), and its first write must be undone last
+                // in reverse order: a key can be configured more than once (e.g. a duplicate baggage key), and its
+                // first write must be undone last
                 for (int i = keys.length - 1; i >= 0; i--) {
                     set(keys[i], previous[i]);
                 }

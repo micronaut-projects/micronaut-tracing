@@ -131,7 +131,8 @@ public class OpenTelemetryMdcConfiguration {
     }
 
     /**
-     * Sets the names of the baggage entries copied into the MDC, under the same key. Default: none.
+     * Sets the names of the baggage entries copied into the MDC, under the same key. Default: none. An entry
+     * named like the trace id, span id or trace flags key is ignored: the trace context takes precedence.
      *
      * @param baggageKeys The baggage entry names
      */

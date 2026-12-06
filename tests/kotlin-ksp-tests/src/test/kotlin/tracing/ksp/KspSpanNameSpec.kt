@@ -53,6 +53,9 @@ class KspSpanNameSpec {
             assertEquals(listOf("name"), lowercase.tagNames.toList())
             assertEquals("plain", traced("plain").methodName)
             assertEquals("hyphen-name", traced("hyphen-name").methodName)
+            // the runtime fallback would strip the suffix, which looks like a mangling hash
+            assertEquals("lookup", MethodNameFormatter.format("lookup-abcdefg"))
+            assertEquals("lookup-abcdefg", traced("lookup-abcdefg").methodName)
         }
     }
 
@@ -67,6 +70,7 @@ class KspSpanNameSpec {
             service.lowercaseHash(Key1383("k"), "tagged")
             service.plain()
             service.`hyphen-name`()
+            service.`lookup-abcdefg`()
 
             val spans = ctx.getBean(InMemorySpanExporter::class.java).finishedSpanItems
             assertEquals(
@@ -77,7 +81,8 @@ class KspSpanNameSpec {
                     "KspTracedService.inlineReturn",
                     "KspTracedService.lowercaseHash",
                     "KspTracedService.plain",
-                    "KspTracedService.hyphen-name"
+                    "KspTracedService.hyphen-name",
+                    "KspTracedService.lookup-abcdefg"
                 ),
                 spans.map { it.name }
             )
@@ -117,6 +122,10 @@ open class KspTracedService {
 
     @NewSpan
     open fun `hyphen-name`(): String = "hyphen"
+
+    // not mangled, but its name looks like a mangled one: only the source name computed at compile time keeps it
+    @NewSpan
+    open fun `lookup-abcdefg`(): String = "lookup"
 }
 
 @Factory

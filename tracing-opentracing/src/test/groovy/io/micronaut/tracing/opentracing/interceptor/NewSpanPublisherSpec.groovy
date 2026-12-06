@@ -92,6 +92,33 @@ class NewSpanPublisherSpec extends Specification {
         1 * span.finish()
     }
 
+    void 'subscribing twice to a Flux finishes the span once'() {
+        given:
+        def flux = interceptor.intercept(context(Flux, Flux.range(1, 3))) as Flux
+
+        when:
+        def first = flux.collectList().block()
+        def second = flux.collectList().block()
+
+        then:
+        first == [1, 2, 3]
+        second == [1, 2, 3]
+        1 * span.finish()
+    }
+
+    void 'subscribing twice to a failed Mono logs the error and finishes the span once'() {
+        given:
+        def mono = interceptor.intercept(context(Mono, Mono.error(new IllegalStateException('boom')))) as Mono
+
+        when:
+        mono.onErrorResume { Mono.empty() }.block()
+        mono.onErrorResume { Mono.empty() }.block()
+
+        then:
+        1 * span.log({ Map fields -> fields.message == 'boom' })
+        1 * span.finish()
+    }
+
     void 'a failing synchronous method logs the error and finishes the span once'() {
         given:
         MethodInvocationContext context = Stub() {

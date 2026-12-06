@@ -25,6 +25,8 @@ These are the keys used by the OpenTelemetry logger MDC instrumentation, so exis
 
 The MDC is updated whenever Micronaut makes an OpenTelemetry context current through its context propagation: in the HTTP server and client filters, in `@NewSpan` and `@WithSpan` methods, in the Kafka and RabbitMQ instrumentation, when a route or a method runs on another executor (for example with `@ExecuteOn`), and in any code wrapped with `PropagatedContext` (`PropagatedContext.get().wrap(...)`). The previous MDC values are restored when the propagation ends, so a thread is never left with the trace context of a request that it no longer handles. Values set by the application under other keys are not touched.
 
+NOTE: Kafka record listeners get the trace context in the MDC only in the default thread-local propagation mode of `PropagatedContext`. In the scoped-value mode, the record span is made current with the OpenTelemetry API alone while the listener runs, so the MDC is not updated (see the note below).
+
 NOTE: A scope opened directly with the OpenTelemetry API (for example `span.makeCurrent()`) does not update the MDC: the log lines written in it carry the ids of the enclosing span propagated by Micronaut. Create the span with `@NewSpan` (or `@WithSpan`) to make it visible in the logs too. Code running on another thread without Micronaut's context propagation, such as a Reactor operator after a thread switch, has no trace context in the MDC; read it from the Reactor context with `OpenTelemetryReactorPropagation.currentContext(contextView)` instead.
 
 == Configuration
@@ -66,7 +68,7 @@ tracing:
 
 | `tracing.opentelemetry.logging.mdc.baggage-keys`
 | none
-| The names of the https://opentelemetry.io/docs/concepts/signals/baggage/[baggage] entries copied into the MDC, under the same key. An entry absent from the baggage of the current context is removed from the MDC.
+| The names of the https://opentelemetry.io/docs/concepts/signals/baggage/[baggage] entries copied into the MDC, under the same key. An entry absent from the baggage of the current context is removed from the MDC. An entry named like the trace id, span id or trace flags key is ignored: the trace context takes precedence.
 |===
 
 To turn the log correlation off, set `tracing.opentelemetry.logging.mdc.enabled` to `false`. It is also off when OpenTelemetry is disabled (`micronaut.otel.enabled: false`) and when the SLF4J provider does not support the MDC (for example `slf4j-nop`).

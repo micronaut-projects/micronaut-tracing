@@ -213,8 +213,8 @@ class OpenTelemetryMdcSpec extends Specification {
         MDC.get('tenant') == null
     }
 
-    void 'duplicate and colliding MDC keys are restored to their previous values'() {
-        given: 'a duplicate baggage key, and a baggage key named like the trace id key'
+    void 'duplicate baggage keys are restored to their previous values'() {
+        given: 'a duplicate baggage key, and a baggage key named like the trace id key, which is ignored'
         start('tracing.opentelemetry.logging.mdc.baggage-keys': ['tenant', 'tenant', 'trace_id'])
         Context outer = Baggage.builder().put('tenant', 'acme').put('trace_id', 'b1').build().storeInContext(Context.root())
         Context inner = Baggage.builder().put('tenant', 'globex').put('trace_id', 'b2').build().storeInContext(Context.root())
@@ -229,14 +229,42 @@ class OpenTelemetryMdcSpec extends Specification {
         Map<String, String> afterInner = [tenant: MDC.get('tenant'), trace_id: MDC.get('trace_id')]
         outerScope.close()
 
-        then:
-        inOuter == [tenant: 'acme', trace_id: 'b1']
-        inInner == [tenant: 'globex', trace_id: 'b2']
+        then: 'the contexts have no valid span: there is no trace id, whatever the baggage'
+        inOuter == [tenant: 'acme', trace_id: null]
+        inInner == [tenant: 'globex', trace_id: null]
         afterInner == inOuter
 
         and: 'the absent key is absent again and the preexisting value is back'
         MDC.get('tenant') == null
         MDC.get('trace_id') == 'previous'
+    }
+
+    void 'a baggage entry named like a trace context key does not replace the trace context'() {
+        given:
+        start('tracing.opentelemetry.logging.mdc.baggage-keys': ['trace_id', 'span_id', 'trace_flags', 'tenant'])
+        Span span = context.getBean(Tracer).spanBuilder('outer').startSpan()
+
+        when: 'the baggage has entries named like the trace context keys'
+        Context withEntries = Baggage.builder().put('trace_id', 'b1').put('span_id', 'b2').put('trace_flags', 'b3')
+            .put('tenant', 'acme').build().storeInContext(Context.root().with(span))
+        Map<String, String> withBaggage
+        try (Scope ignored = MdcTraceCorrelation.makeCurrent(withEntries)) {
+            withBaggage = MdcService.snapshot()
+        }
+
+        and: 'the baggage has no such entries'
+        Map<String, String> withoutBaggage
+        try (Scope ignored = MdcTraceCorrelation.makeCurrent(Context.root().with(span))) {
+            withoutBaggage = MdcService.snapshot()
+        }
+        span.end()
+
+        then:
+        withBaggage == [trace_id: span.spanContext.traceId, span_id: span.spanContext.spanId,
+                        trace_flags: span.spanContext.traceFlags.asHex(), tenant: 'acme']
+        withoutBaggage == [trace_id: span.spanContext.traceId, span_id: span.spanContext.spanId,
+                           trace_flags: span.spanContext.traceFlags.asHex()]
+        MdcService.snapshot().isEmpty()
     }
 
     void 'the MDC keys are configurable'() {

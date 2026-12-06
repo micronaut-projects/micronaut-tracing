@@ -91,6 +91,7 @@ class CoroutineTraceContextSpec {
         val someAsyncWork = spans.single { it.name.endsWith("someAsyncWork") }
         val someRoutineWork = spans.single { it.name.endsWith("someRoutineWork") }
         val clientSpan = spans.single { it.kind == SpanKind.CLIENT }
+        val downstreamServer = spans.single { it.kind == SpanKind.SERVER && it.name.contains("downstream") }
 
         assertEquals(1, spans.map { it.traceId }.toSet().size, "all spans must be in one trace: $spans")
         assertEquals(serverSpan.traceId, downstreamTraceId)
@@ -99,6 +100,7 @@ class CoroutineTraceContextSpec {
         assertEquals(someAsyncWork.spanId, someRoutineWork.parentSpanId)
         assertEquals(someRoutineWork.spanId, routineSpanIdSeen, "Span.current() inside @NewSpan suspend fun after delay")
         assertEquals(someAsyncWork.spanId, clientSpan.parentSpanId)
+        assertEquals(clientSpan.spanId, downstreamServer.parentSpanId, "the downstream server span is a child of the client span")
     }
 
     private fun awaitSpans(min: Int): List<SpanData> {

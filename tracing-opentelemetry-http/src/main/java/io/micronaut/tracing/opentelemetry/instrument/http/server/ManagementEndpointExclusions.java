@@ -62,7 +62,12 @@ final class ManagementEndpointExclusions {
                                  Environment properties,
                                  @Nullable OpenTelemetryHttpServerTracingConfig config) {
         boolean exclude = config == null ? OpenTelemetryHttpServerTracingConfig.DEFAULT_EXCLUDE_MANAGEMENT_ENDPOINTS : config.isExcludeManagementEndpoints();
-        this.patterns = exclude ? patterns(beanContext, properties, config == null ? List.of() : config.getTracedManagementEndpoints()) : List.of();
+        if (!exclude) {
+            this.patterns = List.of();
+            return;
+        }
+        List<String> traced = config == null ? List.of() : config.getTracedManagementEndpoints();
+        this.patterns = patterns(beanContext, properties, traced);
     }
 
     /**
@@ -90,12 +95,14 @@ final class ManagementEndpointExclusions {
      * not a valid path segment
      */
     private static String endpointPath(BeanDefinition<?> definition, @Nullable String id, Environment properties) {
-        String path = id == null ? null : properties.get(ENDPOINTS_PREFIX + id + ".path", String.class)
-            .filter(StringUtils::isNotEmpty)
-            .map(p -> p.startsWith(SLASH) ? p.substring(1) : p)
-            .orElse(null);
-        if (path != null) {
-            return path;
+        if (id != null) {
+            String path = properties.get(ENDPOINTS_PREFIX + id + ".path", String.class)
+                .filter(StringUtils::isNotEmpty)
+                .map(p -> p.startsWith(SLASH) ? p.substring(1) : p)
+                .orElse(null);
+            if (path != null) {
+                return path;
+            }
         }
         return id == null || !ENDPOINT_ID.matcher(id).matches() ? NameUtils.hyphenate(definition.getName()) : id;
     }

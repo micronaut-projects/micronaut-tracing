@@ -115,7 +115,7 @@ public class SamplerConfiguration {
             if (burst != null) {
                 return burst;
             }
-            return tracesPerSecond == null ? 1 : (int) Math.max(1, Math.min(Integer.MAX_VALUE, Math.ceil(tracesPerSecond)));
+            return tracesPerSecond == null ? 1 : (int) Math.clamp(Math.ceil(tracesPerSecond), 1, Integer.MAX_VALUE);
         }
     }
 }

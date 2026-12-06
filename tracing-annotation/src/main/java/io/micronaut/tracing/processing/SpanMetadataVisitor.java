@@ -126,7 +126,7 @@ public final class SpanMetadataVisitor implements TypeElementVisitor<Object, Obj
             Method asString = Class.forName(KSP_NAME, false, classLoader).getMethod("asString");
             Object value = asString.invoke(name);
             return value instanceof String s && !s.isEmpty() ? s : null;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError _) {
             return null;
         }
     }

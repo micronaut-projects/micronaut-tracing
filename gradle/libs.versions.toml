@@ -14,6 +14,11 @@ managed-opentelemetry-contrib-aws-xray-propagation = '1.61.0-alpha'
 managed-opentelemetry-contrib-aws-resources = '1.61.0-alpha'
 managed-opentelemetry-gcp-trace = '0.37.0-alpha'
 managed-opentelemetry-semconv = '1.44.0'
+# No longer used (#952): the artifacts are discontinued upstream. The version aliases are kept at their last
+# values through the 8.x line because the published catalog exports them; do not bump them.
+managed-opentelemetry-api-events = '1.36.0-alpha'
+managed-opentelemetry-instrumentation-api-semconv = '1.33.6-alpha'
+managed-opentelemetry-instrumentation-kafka-common = '2.13.3-alpha'
 # opentelemetry-exporter-zipkin is no longer published or listed in opentelemetry-bom after 1.64.0 (see #952).
 # Pinned and managed so versionless declarations keep resolving; do not bump with managed-opentelemetry.
 managed-opentelemetry-exporter-zipkin = '1.64.0'

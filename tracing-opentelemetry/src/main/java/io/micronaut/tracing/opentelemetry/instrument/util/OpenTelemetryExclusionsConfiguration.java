@@ -117,7 +117,7 @@ public class OpenTelemetryExclusionsConfiguration {
         }
         try {
             return Pattern.compile(alternation.toString());
-        } catch (PatternSyntaxException e) {
+        } catch (PatternSyntaxException _) {
             // e.g. the same named group in two patterns
             return null;
         }

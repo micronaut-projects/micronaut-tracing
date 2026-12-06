@@ -181,22 +181,23 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
     /**
      * Logs the error and finishes the span of a reactive result once, whatever the number of subscriptions.
      */
-    private static final class SpanEnd extends AtomicBoolean {
+    private static final class SpanEnd {
 
         private final Span span;
+        private final AtomicBoolean finished = new AtomicBoolean();
 
         SpanEnd(Span span) {
             this.span = span;
         }
 
         void error(Throwable throwable) {
-            if (!get()) {
+            if (!finished.get()) {
                 logError(span, throwable);
             }
         }
 
         void finish() {
-            if (compareAndSet(false, true)) {
+            if (finished.compareAndSet(false, true)) {
                 span.finish();
             }
         }

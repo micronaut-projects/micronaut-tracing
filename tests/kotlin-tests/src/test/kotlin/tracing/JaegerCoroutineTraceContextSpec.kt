@@ -63,6 +63,7 @@ class JaegerCoroutineTraceContextSpec {
         val someAsyncWork = spans.single { it.operationName.endsWith("someAsyncWork") }
         val someRoutineWork = spans.single { it.operationName.endsWith("someRoutineWork") }
         val clientSpan = spans.single { it.tags["http.client"] == true }
+        val downstreamServer = spans.single { it.tags["http.server"] == true && it.operationName.contains("downstream") }
 
         assertEquals(1, spans.map { it.context().traceId }.toSet().size, "all spans must be in one trace: $spans")
         assertEquals(serverSpan.context().toTraceId(), downstreamTraceId)
@@ -71,6 +72,7 @@ class JaegerCoroutineTraceContextSpec {
         assertEquals(someAsyncWork.context().spanId, someRoutineWork.context().parentId)
         assertEquals(someRoutineWork.context().toSpanId(), routineSpanIdSeen, "tracer.activeSpan() inside @NewSpan suspend fun after delay")
         assertEquals(someAsyncWork.context().spanId, clientSpan.context().parentId)
+        assertEquals(clientSpan.context().spanId, downstreamServer.context().parentId, "the downstream server span is a child of the client span")
     }
 
     private fun awaitSpans(min: Int): List<JaegerSpan> {

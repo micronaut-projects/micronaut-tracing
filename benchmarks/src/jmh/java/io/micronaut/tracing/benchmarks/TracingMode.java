@@ -18,6 +18,10 @@ package io.micronaut.tracing.benchmarks;
 import java.util.HashMap;
 import java.util.Map;
 
+import io.micronaut.context.BeanContext;
+import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.sdk.OpenTelemetrySdk;
+
 /**
  * The tracing configurations compared by the benchmarks. The {@code @Param} values of the benchmarks are
  * the {@link #name()}s of these constants.
@@ -54,8 +58,16 @@ public enum TracingMode {
         Map<String, Object> props = new HashMap<>();
         props.put("micronaut.server.port", -1);
         props.put("micronaut.application.name", "tracing-benchmarks");
+        if (this == NONE) {
+            props.put("micronaut.otel.enabled", false);
+            return props;
+        }
+        // pinned so that OTEL_* environment variables or system properties cannot change what a mode measures
+        props.put("otel.traces.sampler", "parentbased_always_on");
+        props.put("otel.traces.exporter", "none");
+        props.put("otel.metrics.exporter", "none");
+        props.put("otel.logs.exporter", "none");
         switch (this) {
-            case NONE -> props.put("micronaut.otel.enabled", false);
             case OTEL -> { }
             case OTEL_NOOP_EXPORTER -> props.put(NoopSpanProcessorFactory.PROPERTY, true);
             case OTEL_RATIO_10 -> {
@@ -65,5 +77,25 @@ public enum TracingMode {
             default -> throw new IllegalStateException("Unknown mode " + this);
         }
         return props;
+    }
+
+    /**
+     * Fails unless the context traces with the sampler of this mode, so that a benchmark cannot silently
+     * measure another configuration.
+     *
+     * @param context the started benchmark context
+     */
+    public void verifySampler(BeanContext context) {
+        if (this == NONE) {
+            return;
+        }
+        if (!(context.getBean(OpenTelemetry.class) instanceof OpenTelemetrySdk sdk)) {
+            throw new IllegalStateException("No OpenTelemetry SDK for " + this);
+        }
+        String sampler = sdk.getSdkTracerProvider().getSampler().getDescription();
+        String expectedRoot = this == OTEL_RATIO_10 ? "root:TraceIdRatioBased{0.1" : "root:AlwaysOnSampler";
+        if (!sampler.startsWith("ParentBased{" + expectedRoot)) {
+            throw new IllegalStateException("Unexpected sampler " + sampler + " for " + this);
+        }
     }
 }

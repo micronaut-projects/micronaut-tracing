@@ -111,7 +111,7 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
         // does not run with the client span as its current context.
         PropagatedContext callerContext = PropagatedContext.getOrEmpty();
         CompletionStage<HttpResponse<?>> downstream;
-        try (PropagatedContext.Scope ignore = callerContext
+        try (var _ = callerContext
             .plus(new OpenTelemetryPropagationContext(context))
             .propagate()) {
             downstream = continuation.proceed();

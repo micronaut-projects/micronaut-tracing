@@ -73,6 +73,8 @@ tracing:
 
 To turn the log correlation off, set `tracing.opentelemetry.logging.mdc.enabled` to `false`. It is also off when OpenTelemetry is disabled (`micronaut.otel.enabled: false`) and when the SLF4J provider does not support the MDC (for example `slf4j-nop`).
 
+NOTE: The log correlation is shared by the JVM. When several application contexts run at the same time in one JVM, for example in tests, the MDC configuration of the most recently started one that is still running applies to the spans of all of them, including those of an application context where the log correlation is turned off.
+
 == OpenTelemetry Logback MDC appender
 
 Before this integration, the trace context was added to Logback output by wrapping the appenders with the OpenTelemetry Logback MDC appender (`io.opentelemetry.instrumentation:opentelemetry-logback-mdc-1.0`):

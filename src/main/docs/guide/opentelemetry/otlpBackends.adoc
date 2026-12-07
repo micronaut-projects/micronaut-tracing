@@ -71,7 +71,22 @@ For a local Jaeger: `docker run --rm -p 16686:16686 -p 4317:4317 -p 4318:4318 ja
 
 == Zipkin
 
-The Zipkin server does not receive OTLP. Run an OpenTelemetry Collector with the `otlp` receiver and the `zipkin` exporter, and point the application at the Collector. The OpenTelemetry Zipkin exporter is discontinued, see <<exporters, OpenTelemetry Exporters>>.
+The OpenTelemetry Zipkin exporter is discontinued, see <<exporters, OpenTelemetry Exporters>>. Send traces to Zipkin over OTLP instead, in one of two ways.
+
+Zipkin with the experimental https://github.com/openzipkin-contrib/zipkin-otel[zipkin-otel] module receives OTLP/HTTP (Protobuf or JSON) traces on the Zipkin server port, `9411`. Use the `http/protobuf` protocol. For a local Zipkin: `docker run --rm -p 9411:9411 ghcr.io/openzipkin-contrib/zipkin-otel`, then open the UI at http://localhost:9411.
+
+[configuration]
+----
+otel:
+  traces:
+    exporter: otlp
+  exporter:
+    otlp:
+      endpoint: http://localhost:9411
+      protocol: http/protobuf
+----
+
+For a Zipkin server without the module, run an OpenTelemetry Collector with the `otlp` receiver and the `zipkin` exporter, and point the application at the Collector.
 
 == Grafana Tempo and the Grafana LGTM stack
 

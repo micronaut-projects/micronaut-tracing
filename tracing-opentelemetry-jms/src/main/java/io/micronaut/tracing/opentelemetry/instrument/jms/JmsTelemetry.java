@@ -23,6 +23,8 @@ import io.micronaut.jms.observation.JMSMessageObserver;
 import io.micronaut.jms.observation.JMSObservation;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.opentelemetry.api.OpenTelemetry;
+import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.propagation.TextMapPropagator;
 import io.opentelemetry.instrumentation.api.incubator.semconv.messaging.MessagingAttributesExtractor;
@@ -31,6 +33,7 @@ import io.opentelemetry.instrumentation.api.incubator.semconv.messaging.Messagin
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 import io.opentelemetry.instrumentation.api.instrumenter.SpanKindExtractor;
 import jakarta.inject.Singleton;
+import jakarta.jms.Destination;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import org.slf4j.Logger;
@@ -63,13 +66,25 @@ final class JmsTelemetry implements JMSMessageObserver {
 
     /**
      * The maximum number of message attributes of an Amazon SQS message, to which the SQS JMS provider maps the
-     * message properties.
+     * message properties and some headers.
      */
     static final int SQS_MAX_PROPERTIES = 10;
 
+    /**
+     * The OpenTelemetry attribute of the JMS correlation ID.
+     */
+    static final AttributeKey<String> CONVERSATION_ID = AttributeKey.stringKey("messaging.message.conversation_id");
+
     private static final String SQS_MESSAGE_PACKAGE = "com.amazon.sqs.javamessaging.";
-    private static final String JMS_DEFINED_PREFIX = "JMSX";
-    private static final String PROVIDER_DEFINED_PREFIX = "JMS_";
+    private static final String SQS_QUEUE_DESTINATION = SQS_MESSAGE_PACKAGE + "SQSQueueDestination";
+    // the properties that the SQS JMS provider does not send as message attributes (SQSMessageProducer 2.x)
+    private static final String SQS_DELIVERY_COUNT = "JMSXDeliveryCount";
+    private static final String SQS_DEDUPLICATION_ID = "JMS_SQS_DeduplicationId";
+    // the message attributes that the SQS JMS provider adds: the message type, always, the two reply-to queue
+    // attributes for an SQS reply-to queue and the correlation ID when it is set
+    private static final int SQS_MESSAGE_TYPE_ATTRIBUTES = 1;
+    private static final int SQS_REPLY_TO_ATTRIBUTES = 2;
+    private static final int SQS_CORRELATION_ID_ATTRIBUTES = 1;
     private static final Logger LOG = LoggerFactory.getLogger(JmsTelemetry.class);
 
     private final Instrumenter<JmsRequest, Void> producerInstrumenter;
@@ -137,7 +152,7 @@ final class JmsTelemetry implements JMSMessageObserver {
             return;
         }
         if (isSqs(message)) {
-            int count = propertyCount(message, fields);
+            int count = sqsAttributeCount(message, fields);
             if (count < 0 || count + fields.size() > SQS_MAX_PROPERTIES) {
                 LOG.debug("The trace context is not added to the JMS message: Amazon SQS accepts at most {} message attributes",
                     SQS_MAX_PROPERTIES);
@@ -152,26 +167,55 @@ final class JmsTelemetry implements JMSMessageObserver {
     }
 
     /**
-     * @return the number of application properties of the message other than the propagation fields, which are
-     * replaced, or {@code -1} if they cannot be read. The properties defined by JMS ({@code JMSX}) and by the
-     * provider ({@code JMS_}) are not sent as message attributes.
+     * Counts the message attributes that the SQS JMS provider sends for the message, as its
+     * {@code SQSMessageProducer} maps them: every property but the delivery count and the deduplication ID, the
+     * message type, the reply-to queue and the correlation ID. The propagation fields are not counted: they are
+     * replaced.
+     *
+     * @return the number of message attributes, or {@code -1} if the message cannot be read
      */
-    private static int propertyCount(Message message, Map<String, String> fields) {
+    private static int sqsAttributeCount(Message message, Map<String, String> fields) {
         try {
+            int count = SQS_MESSAGE_TYPE_ATTRIBUTES;
             Enumeration<?> names = message.getPropertyNames();
-            int count = 0;
             while (names != null && names.hasMoreElements()) {
                 Object name = names.nextElement();
                 if (name instanceof String s
-                    && !s.startsWith(JMS_DEFINED_PREFIX)
-                    && !s.startsWith(PROVIDER_DEFINED_PREFIX)
+                    && !s.equals(SQS_DELIVERY_COUNT)
+                    && !s.equals(SQS_DEDUPLICATION_ID)
                     && !fields.containsKey(s.replace(JmsMessagePropertyAccessor.DASH, "-"))) {
                     count++;
                 }
             }
+            Destination replyTo = message.getJMSReplyTo();
+            if (replyTo != null && replyTo.getClass().getName().equals(SQS_QUEUE_DESTINATION)) {
+                count += SQS_REPLY_TO_ATTRIBUTES;
+            }
+            if (message.getJMSCorrelationID() != null) {
+                count += SQS_CORRELATION_ID_ATTRIBUTES;
+            }
             return count;
         } catch (JMSException | RuntimeException _) {
             return -1;
+        }
+    }
+
+    /**
+     * Records the JMS correlation ID of the message on the producer span: the message, with its headers, only
+     * exists once the span has started, after OpenTelemetry read the attributes of the span start.
+     */
+    private static void recordConversationId(Context context, Message message) {
+        Span span = Span.fromContext(context);
+        if (!span.isRecording()) {
+            return;
+        }
+        try {
+            String correlationId = message.getJMSCorrelationID();
+            if (correlationId != null) {
+                span.setAttribute(CONVERSATION_ID, correlationId);
+            }
+        } catch (JMSException | RuntimeException _) {
+            // the span keeps its other attributes
         }
     }
 
@@ -191,6 +235,7 @@ final class JmsTelemetry implements JMSMessageObserver {
         @Override
         public void beforeSend(Message message) {
             request.message(message);
+            recordConversationId(context, message);
             inject(context, message);
         }
 

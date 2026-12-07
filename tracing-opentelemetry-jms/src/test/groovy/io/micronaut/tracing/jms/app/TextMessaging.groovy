@@ -10,7 +10,9 @@ import io.micronaut.jms.listener.GlobalJMSListenerSuccessHandler
 import io.micronaut.jms.model.JMSDestinationType
 import io.micronaut.jms.observation.JMSMessageObserver
 import io.micronaut.jms.observation.JMSObservation
+import io.micronaut.jms.model.JMSHeaders
 import io.micronaut.messaging.annotation.MessageBody
+import io.micronaut.messaging.annotation.MessageHeader
 import io.micronaut.tracing.annotation.NewSpan
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
 import io.opentelemetry.api.trace.Span
@@ -32,6 +34,9 @@ interface TextProducer {
 
     @Queue("queue_text")
     void send(@MessageBody String body)
+
+    @Queue("queue_text")
+    void sendCorrelated(@MessageBody String body, @MessageHeader(JMSHeaders.JMS_CORRELATION_ID) String correlationId)
 
     @Topic("topic_text")
     void publish(@MessageBody String body)

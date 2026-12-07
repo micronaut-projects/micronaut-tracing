@@ -125,6 +125,27 @@ class JmsTelemetrySpec extends Specification implements TestPropertyProvider {
         process.events.any { it.name == "exception" && it.attributes.get(AttributeKey.stringKey("exception.type")) == AssertionError.name }
     }
 
+    void "the JMS correlation ID is the conversation ID of the producer and consumer spans"() {
+        when:
+        producer.sendCorrelated("correlated", "order-42")
+        List<SpanData> finished = awaitSpans { List<SpanData> s -> s.any { it.kind == SpanKind.CONSUMER } }
+        SpanData publish = finished.find { it.kind == SpanKind.PRODUCER }
+        SpanData process = finished.find { it.kind == SpanKind.CONSUMER }
+
+        then: 'the message, with its correlation ID, only exists once the producer span has started'
+        publish.attributes.get(JmsTelemetry.CONVERSATION_ID) == "order-42"
+        process.attributes.get(JmsTelemetry.CONVERSATION_ID) == "order-42"
+    }
+
+    void "a producer span without a correlation ID has no conversation ID"() {
+        when:
+        producer.send("uncorrelated")
+        List<SpanData> finished = awaitSpans { List<SpanData> s -> s.any { it.kind == SpanKind.CONSUMER } }
+
+        then:
+        finished.find { it.kind == SpanKind.PRODUCER }.attributes.get(JmsTelemetry.CONVERSATION_ID) == null
+    }
+
     void "an error that fails a send is recorded on the producer span"() {
         when:
         producer.sendError("fatal")

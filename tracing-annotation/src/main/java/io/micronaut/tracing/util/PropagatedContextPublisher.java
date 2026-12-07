@@ -25,6 +25,8 @@ import reactor.core.CoreSubscriber;
 import reactor.core.publisher.Operators;
 import reactor.util.context.Context;
 
+import java.util.function.UnaryOperator;
+
 /**
  * The publisher returned by a {@code NewSpan} method, in the context of the span of the method.
  *
@@ -33,7 +35,12 @@ import reactor.util.context.Context;
  * subscription (e.g. an HTTP client call in a {@code flatMap}), so it is subscribed with the propagated
  * context of the method current and in its Reactor context, which makes the span of the method the parent of
  * that work instead of the span of the caller. The signals are emitted to the subscriber in the propagated
- * context of the caller, so the code consuming them does not run with the span of the method current.</p>
+ * context of the caller, so the code consuming them does not run with the span of the method current. The
+ * demand ({@code request} and {@code cancel}) of the subscriber is forwarded upstream in the propagated context
+ * of the method.</p>
+ *
+ * <p>The interceptors adapt a single result with {@code Mono.fromDirect}, not {@code Mono.from}: this publisher
+ * is not a {@code Mono}, and {@code Mono.from} would cancel it after its value.</p>
  *
  * <p>Requires Reactor and {@code micronaut-core-reactive} on the classpath, which the tracing modules using it
  * provide.</p>
@@ -45,10 +52,14 @@ public final class PropagatedContextPublisher implements Publisher<Object> {
 
     private final Publisher<?> source;
     private final PropagatedContext propagatedContext;
+    private final UnaryOperator<PropagatedContext> callerContext;
 
-    private PropagatedContextPublisher(Publisher<?> source, PropagatedContext propagatedContext) {
+    private PropagatedContextPublisher(Publisher<?> source,
+                                       PropagatedContext propagatedContext,
+                                       UnaryOperator<PropagatedContext> callerContext) {
         this.source = source;
         this.propagatedContext = propagatedContext;
+        this.callerContext = callerContext;
     }
 
     /**
@@ -60,7 +71,28 @@ public final class PropagatedContextPublisher implements Publisher<Object> {
      * @return The publisher subscribed in the propagated context of the method
      */
     public static Publisher<Object> of(Publisher<?> source, PropagatedContext propagatedContext) {
-        return new PropagatedContextPublisher(source, propagatedContext);
+        return of(source, propagatedContext, UnaryOperator.identity());
+    }
+
+    /**
+     * Wraps the publisher returned by a {@code NewSpan} method so that it is subscribed in the propagated
+     * context of the method and emits its signals in the propagated context of the caller.
+     *
+     * <p>Propagating a context restores the thread state of its own elements only, so a caller context without
+     * the tracing element of the method would leave the span of the method current during a synchronous
+     * signal. The given function completes the context of the caller, on the subscribing thread, with the
+     * tracing state of the caller (e.g. the current OpenTelemetry context when it has no OpenTelemetry
+     * element).</p>
+     *
+     * @param source            The publisher returned by the method
+     * @param propagatedContext The propagated context of the method, with its span
+     * @param callerContext     Completes the propagated context of the caller with its tracing state
+     * @return The publisher subscribed in the propagated context of the method
+     */
+    public static Publisher<Object> of(Publisher<?> source,
+                                       PropagatedContext propagatedContext,
+                                       UnaryOperator<PropagatedContext> callerContext) {
+        return new PropagatedContextPublisher(source, propagatedContext, callerContext);
     }
 
     @SuppressWarnings("unchecked")
@@ -69,7 +101,8 @@ public final class PropagatedContextPublisher implements Publisher<Object> {
         CoreSubscriber<? super Object> actual = Operators.toCoreSubscriber(subscriber);
         Subscriber<Object> inContext = new CallerContextSubscriber(actual,
             ReactorPropagation.addPropagatedContext(actual.currentContext(), propagatedContext),
-            PropagatedContext.getOrEmpty());
+            callerContext.apply(PropagatedContext.getOrEmpty()),
+            propagatedContext);
         propagatedContext.propagate(() -> ((Publisher<Object>) source).subscribe(inContext));
     }
 
@@ -80,10 +113,12 @@ public final class PropagatedContextPublisher implements Publisher<Object> {
      * @param actual        The subscriber
      * @param context       The Reactor context of the publisher, with the propagated context of the method
      * @param callerContext The propagated context of the caller, current when it subscribed
+     * @param methodContext The propagated context of the method, for the demand of the subscriber
      */
     private record CallerContextSubscriber(CoreSubscriber<? super Object> actual,
                                            Context context,
-                                           PropagatedContext callerContext) implements CoreSubscriber<Object> {
+                                           PropagatedContext callerContext,
+                                           PropagatedContext methodContext) implements CoreSubscriber<Object> {
 
         @Override
         public Context currentContext() {
@@ -95,10 +130,11 @@ public final class PropagatedContextPublisher implements Publisher<Object> {
 
         @Override
         public void onSubscribe(Subscription subscription) {
+            Subscription inMethodContext = new MethodContextSubscription(subscription, methodContext);
             if (inCallerContext()) {
-                actual.onSubscribe(subscription);
+                actual.onSubscribe(inMethodContext);
             } else {
-                callerContext.propagate(() -> actual.onSubscribe(subscription));
+                callerContext.propagate(() -> actual.onSubscribe(inMethodContext));
             }
         }
 
@@ -135,6 +171,35 @@ public final class PropagatedContextPublisher implements Publisher<Object> {
          */
         private boolean inCallerContext() {
             return callerContext.isBound() || callerContext.isEmpty() && !PropagatedContext.exists();
+        }
+    }
+
+    /**
+     * Forwards the demand of the subscriber upstream in the propagated context of the method, which a
+     * subscriber requesting later (e.g. after {@code subscribe} returned) may not have current.
+     *
+     * @param subscription  The upstream subscription
+     * @param methodContext The propagated context of the method
+     */
+    private record MethodContextSubscription(Subscription subscription,
+                                             PropagatedContext methodContext) implements Subscription {
+
+        @Override
+        public void request(long n) {
+            if (methodContext.isBound()) {
+                subscription.request(n);
+            } else {
+                methodContext.propagate(() -> subscription.request(n));
+            }
+        }
+
+        @Override
+        public void cancel() {
+            if (methodContext.isBound()) {
+                subscription.cancel();
+            } else {
+                methodContext.propagate(subscription::cancel);
+            }
         }
     }
 }

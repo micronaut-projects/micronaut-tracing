@@ -190,22 +190,27 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
                     Publisher<Object> source = (Publisher<Object>) interceptedMethod.interceptResultAsPublisher();
                     // the publisher is subscribed after the handler returned: subscribe it with the span of the
                     // handler current, and in its Reactor context, so the work it starts on subscription is traced
-                    Publisher<Object> publisher = Flux.from(subscriber -> propagatedContext.propagate(() -> source.subscribe(subscriber)))
-                        .contextWrite(reactorContext -> ReactorPropagation.addPropagatedContext(reactorContext, propagatedContext));
+                    Publisher<Object> propagating = subscriber -> propagatedContext.propagate(() -> source.subscribe(subscriber));
                     if (method.single()) {
-                        return interceptedMethod.handleResult(Mono.from(publisher)
+                        // fromDirect: Mono.from would cancel the single-valued source on its first value
+                        return interceptedMethod.handleResult(Mono.fromDirect(propagating)
+                            .contextWrite(reactorContext -> ReactorPropagation.addPropagatedContext(reactorContext, propagatedContext))
                             .doOnSuccess(spanEnd::success)
                             .doOnError(spanEnd)
                             .doOnCancel(spanEnd));
                     }
-                    return interceptedMethod.handleResult(Flux.from(publisher)
+                    return interceptedMethod.handleResult(Flux.from(propagating)
+                        .contextWrite(reactorContext -> ReactorPropagation.addPropagatedContext(reactorContext, propagatedContext))
                         .doOnComplete(spanEnd)
                         .doOnError(spanEnd)
                         .doOnCancel(spanEnd));
                 }
                 case COMPLETION_STAGE -> {
                     CompletionStage<?> completionStage = interceptedMethod.interceptResultAsCompletionStage();
-                    return interceptedMethod.handleResult(completionStage.whenComplete(spanEnd::end));
+                    // the callback is attached to the stage of the handler, which is returned as is: cancelling it
+                    // cancels the work of the handler and ends the span
+                    completionStage.whenComplete(spanEnd::end);
+                    return interceptedMethod.handleResult(completionStage);
                 }
                 case SYNCHRONOUS -> {
                     Object result = context.proceed();

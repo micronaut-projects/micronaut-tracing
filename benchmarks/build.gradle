@@ -91,6 +91,11 @@ def readAllocations = { File results ->
 // pass silently. Returns [rows: table rows, failures: messages, warnings: messages].
 def compareAllocations = { baselineJson, current, defaultThreshold, tolerance, subset ->
     Map<String, Number> baseline = baselineJson.benchmarks ?: [:]
+    if (baseline.isEmpty()) {
+        // nothing to compare with: every measurement would only be NEW
+        return [rows: [], failures: ['The baseline has no benchmarks entry: run updateAllocationBaseline to write one'],
+                warnings: []]
+    }
     // optional per-benchmark thresholds in percent, matched on the key prefix (longest wins)
     Map<String, Number> thresholds = baselineJson.thresholds ?: [:]
     def rows = []
@@ -116,7 +121,7 @@ def compareAllocations = { baselineJson, current, defaultThreshold, tolerance, s
                  failed ? "FAIL (> +${threshold}%)" : 'ok']
     }
     def missing = baseline.keySet().findAll { !current.containsKey(it) }
-    if (!baseline.isEmpty() && missing.size() == baseline.size()) {
+    if (missing.size() == baseline.size()) {
         failures << 'No baseline entry is in the JMH result: check the benchmark names and parameters'
     } else if (subset) {
         missing.each { warnings << "Baseline entry ${it} is not in the JMH result".toString() }
@@ -151,14 +156,20 @@ tasks.register('checkAllocationBaseline') {
     def defaultThreshold = providers.gradleProperty('allocation.threshold').map { it as double }.orElse(10d)
     def tolerance = providers.gradleProperty('allocation.toleranceBytes').map { it as double }.orElse(16d)
     def subset = providers.gradleProperty('allocation.subset').map { Boolean.parseBoolean(it) }.orElse(false)
-    inputs.file(allocationBaselineFile)
+    // inputs.files rather than inputs.file: a missing baseline fails in the action, with a message saying how
+    // to write one
+    inputs.files(allocationBaselineFile)
     inputs.property('threshold', defaultThreshold)
     inputs.property('tolerance', tolerance)
     inputs.property('subset', subset)
     def results = jmhResultsFile
     outputs.upToDateWhen { false }
     doLast {
-        def baselineJson = new groovy.json.JsonSlurper().parse(allocationBaselineFile.asFile)
+        def baselineFile = allocationBaselineFile.asFile
+        if (!baselineFile.file) {
+            throw new GradleException("No allocation baseline at ${baselineFile}: run updateAllocationBaseline to write one")
+        }
+        def baselineJson = new groovy.json.JsonSlurper().parse(baselineFile)
         def current = readAllocations(results.get().asFile)
         if (baselineJson.note) {
             logger.lifecycle("Baseline note: ${baselineJson.note}")
@@ -242,6 +253,15 @@ def testAllocationBaseline = tasks.register('testAllocationBaseline') {
         def regression = compareAllocations(baselineJson, partial + ['Bench.measured [mode=OTEL]': 200d], 10d, 16d, true)
         check(regression.failures == ['Bench.measured [mode=OTEL] allocates more than the baseline allows'],
             "a check must fail when an entry allocates more than the baseline allows: ${regression.failures}")
+
+        def emptyBaseline = 'The baseline has no benchmarks entry: run updateAllocationBaseline to write one'
+        [false, true].each { boolean subsetRun ->
+            [[benchmarks: [:]], [:]].each { Map empty ->
+                def none = compareAllocations(empty, partial, 10d, 16d, subsetRun)
+                check(none.failures == [emptyBaseline],
+                    "a check must fail on a baseline without entries (subset=${subsetRun}, ${empty}): ${none.failures}")
+            }
+        }
 
         def kept = mergeAllocations(baselineJson.benchmarks, partial, false)
         check(kept.benchmarks == ['Bench.measured [mode=OTEL]': 104.0d, 'Bench.missing [mode=OTEL]': 50],

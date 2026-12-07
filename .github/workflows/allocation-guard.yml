@@ -38,11 +38,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       # Only where the benchmarks exist: whether a change is based on a given branch is not a stable marker, as
-      # a stack is often a few commits behind its base branch.
+      # a stack is often a few commits behind its base branch. A missing allocation-baseline.json is not a
+      # reason to skip: the check fails on it, and a run with update-baseline recreates it.
       - name: "🔎 Check the benchmarks are present"
         id: stacked
         run: |
-          if [ -f benchmarks/build.gradle ] && [ -f benchmarks/allocation-baseline.json ]; then
+          if [ -f benchmarks/build.gradle ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

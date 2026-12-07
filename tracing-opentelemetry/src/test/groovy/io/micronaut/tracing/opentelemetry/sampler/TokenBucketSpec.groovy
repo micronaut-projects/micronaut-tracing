@@ -115,6 +115,18 @@ class TokenBucketSpec extends Specification {
         Double.NaN               | 1
         Double.POSITIVE_INFINITY | 1
         1                        | 0
+        0.000001                 | 10000
+        Double.MIN_VALUE         | 1
+    }
+
+    void "a bucket with a very long refill period starts full"() {
+        given: 'one trace every 1e9 seconds, about 32 years'
+        TokenBucket bucket = new TokenBucket(1e-9d, 2, clock)
+
+        expect: 'the bucket starts full'
+        bucket.tryAcquire()
+        bucket.tryAcquire()
+        !bucket.tryAcquire()
     }
 
     static class FakeClock implements Clock {

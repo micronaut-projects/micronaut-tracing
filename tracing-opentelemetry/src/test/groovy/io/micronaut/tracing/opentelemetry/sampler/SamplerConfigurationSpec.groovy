@@ -62,6 +62,16 @@ class SamplerConfigurationSpec extends Specification {
         e.message.contains("Invalid pattern of tracing.opentelemetry.sampler.rules[0]")
     }
 
+    void "a rate limit whose capacity cannot be represented fails at startup"() {
+        when:
+        sampler(['tracing.opentelemetry.sampler.rate-limit.traces-per-second': 0.000001,
+                 'tracing.opentelemetry.sampler.rate-limit.burst'            : 10000])
+
+        then:
+        def e = thrown(BeanInstantiationException)
+        e.message.contains("Invalid tracing.opentelemetry.sampler.rate-limit")
+    }
+
     private static String sampler(Map<String, Object> properties) {
         ApplicationContext context = ApplicationContext.run(properties)
         try {

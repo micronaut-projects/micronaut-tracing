@@ -68,14 +68,13 @@ public record TraceQuery(
         if (httpStatus != null && !httpStatus.equals(summary.httpStatus())) {
             return false;
         }
-        if (minDuration != null && summary.durationNanos() < minDuration.toNanos()) {
+        // compared as Duration and Instant: converting the filters to nanos overflows for a large duration or
+        // a distant date
+        if (minDuration != null && Duration.ofNanos(summary.durationNanos()).compareTo(minDuration) < 0) {
             return false;
         }
-        if (since != null) {
-            long sinceNanos = since.getEpochSecond() * 1_000_000_000L + since.getNano();
-            if (summary.startEpochNanos() < sinceNanos) {
-                return false;
-            }
+        if (since != null && Instant.ofEpochSecond(0, summary.startEpochNanos()).isBefore(since)) {
+            return false;
         }
         if (name != null && !name.isEmpty()) {
             String needle = name.toLowerCase(Locale.ROOT);

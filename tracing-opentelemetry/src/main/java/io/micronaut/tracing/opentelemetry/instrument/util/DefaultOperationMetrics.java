@@ -131,12 +131,15 @@ public final class DefaultOperationMetrics implements OperationMetrics {
      * instrument that the default metrics record to, so that an SDK view dropping other instruments (for
      * example {@code micronaut.*}) or only this one decides for it.
      *
-     * <p>The histogram is built with the name, unit and description of the instrument of the default metrics,
-     * so the SDK resolves it to that same instrument instead of registering a conflicting one. It is never
+     * <p>The default metrics register their instruments first, so that the SDK keeps their advice (such as the
+     * bucket boundaries of a histogram), which only the first registration of an instrument sets. The probe
+     * histogram is then built with the name, unit and description of the instrument of the default metrics, so
+     * the SDK resolves it to that same instrument instead of registering a conflicting one. It is never
      * recorded to.</p>
      *
      * @param openTelemetry       the OpenTelemetry instance
      * @param instrumentationName the instrumentation scope name of the default metrics
+     * @param metrics             the default metrics, which register the histogram
      * @param histogramName       the name of the histogram of the default metrics
      * @param unit                the unit of that histogram
      * @param description         the description of that histogram
@@ -144,11 +147,17 @@ public final class DefaultOperationMetrics implements OperationMetrics {
      */
     public static boolean recordsHistogram(@NonNull OpenTelemetry openTelemetry,
                                            @NonNull String instrumentationName,
+                                           @NonNull OperationMetrics metrics,
                                            @NonNull String histogramName,
                                            @NonNull String unit,
                                            @NonNull String description) {
         Meter meter = recordingMeter(openTelemetry, instrumentationName);
-        return meter != null && meter.histogramBuilder(histogramName)
+        if (meter == null) {
+            return false;
+        }
+        // registers the instruments with their advice; the listener itself is not used
+        metrics.create(meter);
+        return meter.histogramBuilder(histogramName)
             .setUnit(unit)
             .setDescription(description)
             .build()

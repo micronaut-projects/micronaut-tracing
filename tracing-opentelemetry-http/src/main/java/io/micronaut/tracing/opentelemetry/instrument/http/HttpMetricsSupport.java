@@ -61,9 +61,10 @@ public final class HttpMetricsSupport {
                                                          @NonNull String instrumentationName,
                                                          @NonNull BeanContext beanContext,
                                                          @NonNull Side side) {
-        boolean enabled = DefaultOperationMetrics.isEnabled(configured, openTelemetry, instrumentationName);
+        boolean records = side.recordedBy(openTelemetry, instrumentationName);
+        boolean enabled = configured != null ? configured : records;
         if (enabled
-            && (configured == null || DefaultOperationMetrics.recordsMetrics(openTelemetry, instrumentationName))
+            && records
             && micrometerWebMetricsActive(beanContext, side.micrometerFilterClassName())) {
             LOG.warn("HTTP {} requests are timed twice: by OpenTelemetry ({}) and by the Micronaut Micrometer web metrics binder (http.{}.requests). "
                     + "Set tracing.opentelemetry.http.{}.metrics.enabled=false or micronaut.metrics.binders.web.enabled=false to record only one of them.",
@@ -90,19 +91,36 @@ public final class HttpMetricsSupport {
      * @param side                      {@code server} or {@code client}
      * @param micrometerFilterClassName the micronaut-micrometer web metrics filter class for this side
      * @param metricName                the OpenTelemetry metric name
+     * @param metricDescription         the description of the OpenTelemetry metric, as the OpenTelemetry
+     *                                  instrumentation registers it
      */
-    public record Side(@NonNull String side, @NonNull String micrometerFilterClassName, @NonNull String metricName) {
+    public record Side(@NonNull String side,
+                       @NonNull String micrometerFilterClassName,
+                       @NonNull String metricName,
+                       @NonNull String metricDescription) {
 
         /**
          * The HTTP server.
          */
         public static final Side SERVER = new Side("server",
-            "io.micronaut.configuration.metrics.binder.web.ServerMetricsFilter", "http.server.request.duration");
+            "io.micronaut.configuration.metrics.binder.web.ServerMetricsFilter", "http.server.request.duration", "Duration of HTTP server requests.");
 
         /**
          * The HTTP client.
          */
         public static final Side CLIENT = new Side("client",
-            "io.micronaut.configuration.metrics.binder.web.ClientMetricsFilter", "http.client.request.duration");
+            "io.micronaut.configuration.metrics.binder.web.ClientMetricsFilter", "http.client.request.duration", "Duration of HTTP client requests.");
+
+        /**
+         * Checks whether the meter provider records the request duration histogram of this side: an SDK view
+         * dropping other instruments does not disable the HTTP metrics, and one dropping this histogram does.
+         *
+         * @param openTelemetry       the OpenTelemetry instance
+         * @param instrumentationName the instrumentation scope name
+         * @return whether the meter provider records the request duration
+         */
+        public boolean recordedBy(@NonNull OpenTelemetry openTelemetry, @NonNull String instrumentationName) {
+            return DefaultOperationMetrics.recordsHistogram(openTelemetry, instrumentationName, metricName, "s", metricDescription);
+        }
     }
 }

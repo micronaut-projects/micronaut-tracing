@@ -90,6 +90,8 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
             .propagate(() -> interceptWithSpan(context, method, span));
     }
 
+    // errors such as AssertionError must finish the span too; the throwable is rethrown unchanged
+    @SuppressWarnings("java:S1181")
     private Object interceptWithSpan(MethodInvocationContext<Object, Object> context, NewSpanMethod method, Span span) {
         if (method.synchronous) {
             try {

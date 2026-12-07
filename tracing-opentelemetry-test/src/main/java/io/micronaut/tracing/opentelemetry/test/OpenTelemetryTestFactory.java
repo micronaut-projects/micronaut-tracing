@@ -36,6 +36,8 @@ import jakarta.inject.Singleton;
  * {@code false}. They deliberately do not require the {@code test} environment, because many tests start an
  * {@code ApplicationContext} without it; add this module to the test classpath only.</p>
  *
+ * <p>{@link OpenTelemetryTestConfiguration} describes the settings.</p>
+ *
  * @since 8.4.0
  */
 @Factory

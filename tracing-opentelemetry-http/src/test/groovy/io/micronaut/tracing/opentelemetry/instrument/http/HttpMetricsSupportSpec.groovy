@@ -86,6 +86,21 @@ class HttpMetricsSupportSpec extends Specification {
         0 * beanContext.containsBean(_)
     }
 
+    void 'explicitly disabled metrics do not probe the meter provider'() {
+        given:
+        OpenTelemetry openTelemetry = Mock()
+        BeanContext beanContext = Mock()
+
+        when:
+        def metrics = HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), false, openTelemetry, 'test',
+            beanContext, HttpMetricsSupport.Side.SERVER)
+
+        then:
+        !metrics.enabled
+        0 * openTelemetry._
+        0 * beanContext._
+    }
+
     void 'explicitly enabled metrics that are recorded check the Micrometer web metrics'() {
         given:
         BeanContext beanContext = Mock()

@@ -26,6 +26,7 @@ import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.inject.ExecutableMethod;
 import io.micronaut.scheduling.ScheduledExecution;
+import io.micronaut.scheduling.annotation.Async;
 import io.micronaut.scheduling.annotation.Scheduled;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.annotation.ScheduledSpan;
@@ -61,6 +62,12 @@ import java.util.concurrent.CompletionStage;
  * processor adds to the scheduled methods. A direct call of a scheduled method by the application is not traced:
  * the interceptor only starts a span when the {@link ScheduledExecution} of the current propagated context is the
  * invocation of the intercepted method.</p>
+ *
+ * <p>The run of an {@code @Async} scheduled method is traced on the thread that runs it, by
+ * {@link AsyncScheduledSpanInterceptor}, which is ordered after the {@code AsyncInterceptor}: the span covers the
+ * work of the method, also of a {@code void} method, and not only its dispatch. The scheduled invocation reaches
+ * that thread through the propagated context, so a run on an executor that does not propagate the context is not
+ * traced.</p>
  *
  * <p>Disabled with {@code tracing.opentelemetry.scheduled.enabled=false}.</p>
  *
@@ -121,13 +128,30 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
 
     @Override
     public @Nullable Object intercept(MethodInvocationContext<Object, Object> context) {
+        return intercept(context, false);
+    }
+
+    /**
+     * Traces the run of a scheduled method.
+     *
+     * @param context    the invocation
+     * @param asyncPhase whether the invocation is intercepted after the {@code AsyncInterceptor}, on the thread
+     *                   that runs an {@code @Async} method
+     * @return the result of the method
+     */
+    @Nullable Object intercept(MethodInvocationContext<Object, Object> context, boolean asyncPhase) {
         ScheduledExecution execution = ScheduledExecution.current().orElse(null);
         if (execution == null
             || !isInvocationOf(execution.method(), context)
             || Context.current().get(EXECUTION) == execution) {
             return context.proceed();
         }
-        ScheduledRun run = new ScheduledRun(methods.get(context), execution.schedule());
+        ScheduledMethod method = methods.get(context);
+        if (method.async() != asyncPhase) {
+            // an @Async method is traced where it runs, after the AsyncInterceptor dispatched it
+            return context.proceed();
+        }
+        ScheduledRun run = new ScheduledRun(method, execution.schedule());
         // a run is the root of a new trace, whatever the context of the scheduler thread
         Context parentContext = Context.root();
         if (!instrumenter.shouldStart(parentContext, run)) {
@@ -140,7 +164,7 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
             // the callback form works in both the thread-local and the scoped-value propagation modes
             Object result = propagatedContext.propagate(() -> context.proceed());
             if (result instanceof CompletionStage<?> stage) {
-                // e.g. a @Scheduled @Async method: the run ends when the stage completes, not when it is dispatched
+                // the run ends when the stage of the method completes, not when it returns
                 stage.whenComplete((value, error) -> instrumenter.end(spanContext, run, value, unwrap(error)));
             } else {
                 instrumenter.end(spanContext, run, result, null);
@@ -170,7 +194,7 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
         Class<?> declaringType = context.getDeclaringType();
         String methodName = TracedMethod.methodName(context.getExecutableMethod());
         String spanName = NAMES.extract(ClassAndMethod.create(declaringType, methodName));
-        return new ScheduledMethod(spanName, declaringType.getName() + '.' + methodName);
+        return new ScheduledMethod(spanName, declaringType.getName() + '.' + methodName, context.hasStereotype(Async.class));
     }
 
     /**
@@ -178,8 +202,9 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      *
      * @param spanName     the span name
      * @param functionName the fully qualified name of the method, the {@code code.function.name} attribute
+     * @param async        whether the method is {@code @Async}, so traced by {@link AsyncScheduledSpanInterceptor}
      */
-    record ScheduledMethod(String spanName, String functionName) {
+    record ScheduledMethod(String spanName, String functionName, boolean async) {
     }
 
     /**

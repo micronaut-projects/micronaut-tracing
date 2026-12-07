@@ -21,11 +21,10 @@
  */
 @Configuration
 @Requires(property = JmsTelemetryConfiguration.PREFIX + ".enabled", notEquals = StringUtils.FALSE)
-@Requires(classes = {JMSConnectionPool.class, JMSListenerRegistry.class})
+@Requires(classes = JMSMessageObserver.class)
 package io.micronaut.tracing.opentelemetry.instrument.jms;
 
 import io.micronaut.context.annotation.Configuration;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.util.StringUtils;
-import io.micronaut.jms.listener.JMSListenerRegistry;
-import io.micronaut.jms.pool.JMSConnectionPool;
+import io.micronaut.jms.observation.JMSMessageObserver;

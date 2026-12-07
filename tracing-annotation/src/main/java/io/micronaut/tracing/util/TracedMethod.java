@@ -39,6 +39,7 @@ public final class TracedMethod {
 
     private static final int[] NO_INDEXES = new int[0];
     private static final String[] NO_NAMES = new String[0];
+    private static final Argument<?>[] NO_ARGUMENTS = new Argument<?>[0];
     /**
      * The OpenTelemetry annotation whose {@code @SpanAttribute} parameters keep the type of their value.
      */
@@ -52,6 +53,7 @@ public final class TracedMethod {
     private final String[] tagNames;
     private final boolean precomputed;
     private final boolean typedTags;
+    private final Argument<?>[] tagArguments;
 
     private TracedMethod(boolean newSpan,
                          @Nullable String newSpanValue,
@@ -59,7 +61,8 @@ public final class TracedMethod {
                          int[] tagIndexes,
                          String[] tagNames,
                          boolean precomputed,
-                         boolean typedTags) {
+                         boolean typedTags,
+                         Argument<?>[] arguments) {
         this.newSpan = newSpan;
         this.newSpanValue = newSpanValue;
         this.methodName = methodName;
@@ -67,6 +70,7 @@ public final class TracedMethod {
         this.tagNames = tagNames;
         this.precomputed = precomputed;
         this.typedTags = typedTags;
+        this.tagArguments = typedTags ? tagArguments(arguments, tagIndexes) : NO_ARGUMENTS;
     }
 
     /**
@@ -85,7 +89,8 @@ public final class TracedMethod {
             int[] tagIndexes = metadata.intValues(SpanMetadata.MEMBER_TAG_INDEXES);
             String[] tagNames = metadata.stringValues(SpanMetadata.MEMBER_TAG_NAMES);
             if (methodName != null && tagIndexes.length == tagNames.length) {
-                return new TracedMethod(newSpan != null, newSpanValue, methodName, tagIndexes, tagNames, true, typedTags);
+                return new TracedMethod(newSpan != null, newSpanValue, methodName, tagIndexes, tagNames, true, typedTags,
+                    method.getArguments());
             }
         }
         return runtime(method, newSpan != null, newSpanValue, typedTags);
@@ -107,6 +112,14 @@ public final class TracedMethod {
             }
         }
         return MethodNameFormatter.format(method.getMethodName());
+    }
+
+    private static Argument<?>[] tagArguments(Argument<?>[] arguments, int[] tagIndexes) {
+        Argument<?>[] result = new Argument<?>[tagIndexes.length];
+        for (int i = 0; i < tagIndexes.length; i++) {
+            result[i] = arguments[tagIndexes[i]];
+        }
+        return result;
     }
 
     private static TracedMethod runtime(ExecutableMethod<?, ?> method, boolean newSpan, @Nullable String newSpanValue, boolean typedTags) {
@@ -131,7 +144,8 @@ public final class TracedMethod {
             tagIndexes = indexes.stream().mapToInt(Integer::intValue).toArray();
             tagNames = names.toArray(NO_NAMES);
         }
-        return new TracedMethod(newSpan, newSpanValue, MethodNameFormatter.format(method.getMethodName()), tagIndexes, tagNames, false, typedTags);
+        return new TracedMethod(newSpan, newSpanValue, MethodNameFormatter.format(method.getMethodName()), tagIndexes, tagNames, false, typedTags,
+            arguments);
     }
 
     /**
@@ -185,5 +199,15 @@ public final class TracedMethod {
      */
     public boolean isTypedTags() {
         return typedTags;
+    }
+
+    /**
+     * @return the declared arguments of the tags, in the order of {@link #getTagIndexes()}, when
+     * {@link #isTypedTags()}: the OpenTelemetry type of an attribute comes from the declared type of its
+     * parameter, not from the value passed. Empty otherwise, do not modify
+     * @since 8.4.0
+     */
+    public Argument<?>[] getTagArguments() {
+        return tagArguments;
     }
 }

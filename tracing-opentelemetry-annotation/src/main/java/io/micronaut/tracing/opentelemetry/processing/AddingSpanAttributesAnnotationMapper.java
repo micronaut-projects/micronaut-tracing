@@ -17,7 +17,7 @@ package io.micronaut.tracing.opentelemetry.processing;
 
 import io.micronaut.aop.InterceptorBinding;
 import io.micronaut.core.annotation.AnnotationValue;
-import io.micronaut.inject.annotation.TypedAnnotationTransformer;
+import io.micronaut.inject.annotation.TypedAnnotationMapper;
 import io.micronaut.inject.visitor.VisitorContext;
 import io.micronaut.tracing.annotation.ContinueSpan;
 import io.opentelemetry.instrumentation.annotations.AddingSpanAttributes;
@@ -25,13 +25,15 @@ import io.opentelemetry.instrumentation.annotations.AddingSpanAttributes;
 import java.util.List;
 
 /**
- * Transforms OpenTelemetry {@link AddingSpanAttributes} into {@link ContinueSpan}: the
- * {@code @SpanAttribute} parameters of the method are added to the current span and no span is created.
+ * Adds {@link ContinueSpan} to OpenTelemetry {@link AddingSpanAttributes}: the {@code @SpanAttribute}
+ * parameters of the method are added to the current span and no span is created. {@link AddingSpanAttributes}
+ * is kept, so that the attributes keep the OpenTelemetry type of their value (see
+ * {@code TracedMethod#isTypedTags()}).
  *
  * @author Graeme Rocher
  * @since 8.4.0
  */
-public class AddingSpanAttributesAnnotationTransformer implements TypedAnnotationTransformer<AddingSpanAttributes> {
+public class AddingSpanAttributesAnnotationMapper implements TypedAnnotationMapper<AddingSpanAttributes> {
 
     @Override
     public Class<AddingSpanAttributes> annotationType() {
@@ -39,7 +41,7 @@ public class AddingSpanAttributesAnnotationTransformer implements TypedAnnotatio
     }
 
     @Override
-    public List<AnnotationValue<?>> transform(AnnotationValue<AddingSpanAttributes> annotation, VisitorContext visitorContext) {
+    public List<AnnotationValue<?>> map(AnnotationValue<AddingSpanAttributes> annotation, VisitorContext visitorContext) {
         AnnotationValue<InterceptorBinding> interceptBinding = AnnotationValue.builder(InterceptorBinding.class)
             .build();
 

@@ -95,7 +95,13 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
             .plus(new OpenTelemetryPropagationContext(newContext));
         try {
-            // a callback rather than a scope: the scoped-value propagation mode doesn't support scopes
+            if (PropagatedContext.supportsScopes()) {
+                // thread-local mode: a scope avoids allocating a capturing callback on every call
+                try (var _ = spanPropagatedContext.propagate()) {
+                    return proceedInSpan(context, method, interceptedMethod, newContext, spanEnd, spanPropagatedContext);
+                }
+            }
+            // the scoped-value propagation mode doesn't support scopes, so it needs a callback
             return spanPropagatedContext.propagate(() -> proceedInSpan(context, method, interceptedMethod,
                 newContext, spanEnd, spanPropagatedContext));
         } catch (Exception e) {
@@ -159,13 +165,22 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         ClassAndMethod classAndMethod = method.classAndMethod;
         Context newContext = instrumenter.start(currentContext, classAndMethod);
         try {
-            // a callback rather than a scope: the scoped-value propagation mode doesn't support scopes
-            Object response = PropagatedContext.getOrEmpty()
-                .plus(new OpenTelemetryPropagationContext(newContext))
-                .propagate(() -> {
+            PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
+                .plus(new OpenTelemetryPropagationContext(newContext));
+            Object response;
+            if (PropagatedContext.supportsScopes()) {
+                // thread-local mode: a scope avoids allocating a capturing callback on every call
+                try (var _ = spanPropagatedContext.propagate()) {
+                    tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
+                    response = context.proceed();
+                }
+            } else {
+                // the scoped-value propagation mode doesn't support scopes, so it needs a callback
+                response = spanPropagatedContext.propagate(() -> {
                     tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
                     return context.proceed();
                 });
+            }
             instrumenter.end(newContext, classAndMethod, response, null);
             return response;
         } catch (Throwable e) {

@@ -4,6 +4,9 @@ import io.micronaut.context.BeanContext
 import io.micronaut.tracing.opentelemetry.instrument.http.server.MicronautHttpServerTelemetryFactory
 import io.micronaut.tracing.opentelemetry.instrument.util.DefaultOperationMetrics
 import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.api.metrics.Meter
+import io.opentelemetry.api.metrics.MeterBuilder
+import io.opentelemetry.api.metrics.MeterProvider
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
 import io.opentelemetry.instrumentation.api.semconv.http.HttpServerMetrics
 import io.opentelemetry.sdk.OpenTelemetrySdk
@@ -55,6 +58,48 @@ class HttpMetricsSupportSpec extends Specification {
         DefaultOperationMetrics.recordsMetrics(recording, 'test')
     }
 
+    void 'a no-op meter wrapped by a bridge, as by the Java agent, does not record'() {
+        given:
+        OpenTelemetry wrapped = Stub() {
+            getMeterProvider() >> new WrappingMeterProvider(MeterProvider.noop())
+        }
+        OpenTelemetry wrappedRecording = Stub() {
+            getMeterProvider() >> new WrappingMeterProvider(recording.meterProvider)
+        }
+
+        expect:
+        !DefaultOperationMetrics.recordsMetrics(wrapped, 'test')
+        !defaultMetrics(wrapped, Mock(BeanContext)).enabled
+        DefaultOperationMetrics.recordsMetrics(wrappedRecording, 'test')
+    }
+
+    void 'explicitly enabled metrics that are not recorded do not warn about the Micrometer web metrics'() {
+        given:
+        BeanContext beanContext = Mock()
+
+        when:
+        def metrics = HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), true, OpenTelemetry.noop(), 'test',
+            beanContext, new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration'))
+
+        then:
+        metrics.enabled
+        0 * beanContext.containsBean(_)
+    }
+
+    void 'explicitly enabled metrics that are recorded check the Micrometer web metrics'() {
+        given:
+        BeanContext beanContext = Mock()
+        beanContext.getClassLoader() >> getClass().classLoader
+
+        when:
+        def metrics = HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), true, recording, 'test',
+            beanContext, new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration'))
+
+        then:
+        metrics.enabled
+        1 * beanContext.containsBean(String) >> true
+    }
+
     void 'the deprecated server instrumenter factory method adds the metrics only when they are recorded'() {
         given:
         def factory = new MicronautHttpServerTelemetryFactory()
@@ -68,6 +113,36 @@ class HttpMetricsSupportSpec extends Specification {
         // String stands in for the micronaut-micrometer web metrics filter class
         HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), null, openTelemetry, 'test', beanContext,
             new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration'))
+    }
+
+    /**
+     * Wraps every meter in another class, as the API bridge of the OpenTelemetry Java agent does.
+     */
+    static class WrappingMeterProvider implements MeterProvider {
+        private final MeterProvider delegate
+
+        WrappingMeterProvider(MeterProvider delegate) {
+            this.delegate = delegate
+        }
+
+        @Override
+        MeterBuilder meterBuilder(String instrumentationScopeName) {
+            delegate.meterBuilder(instrumentationScopeName)
+        }
+
+        @Override
+        Meter get(String instrumentationScopeName) {
+            new WrappedMeter(delegate.get(instrumentationScopeName))
+        }
+    }
+
+    static class WrappedMeter implements Meter {
+        @Delegate
+        private final Meter delegate
+
+        WrappedMeter(Meter delegate) {
+            this.delegate = delegate
+        }
     }
 
     private static List<Class<?>> metricsListeners(Instrumenter<?, ?> instrumenter) {

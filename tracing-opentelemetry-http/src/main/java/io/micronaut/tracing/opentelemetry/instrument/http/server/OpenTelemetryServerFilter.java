@@ -50,9 +50,12 @@ import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
  * <p>
  * One filter in the {@link io.micronaut.http.filter.ServerFilterPhase#TRACING TRACING} phase, with two hooks:
  * <ul>
- *     <li>{@link #startSpan}, an around request filter, starts the server span and makes it the propagated
- *     context of the downstream filters (request and response) and of the route. It ends the span when the
- *     request is cancelled or the downstream fails.</li>
+ *     <li>{@link #startSpan}, an around request filter, starts the server span and propagates it to the
+ *     downstream filters (request and response) and to the route. It ends the span when the request is
+ *     cancelled or the downstream fails. The span is propagated around the continuation rather than added to
+ *     the {@link MutablePropagatedContext} of this filter: the filter runner reapplies a mutated context when
+ *     the result of an around filter completes, which would drop the context elements added by the request
+ *     filters ordered after this one before their response filters run.</li>
  *     <li>{@link #endSpan}, a response filter, ends the span with the response. A filter continuation
  *     yields the response once the route produced it, before any response filter runs, so the span is ended
  *     by the response filter of this filter, which runs after the response filters ordered after it (such
@@ -104,8 +107,13 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     public Publisher<HttpResponse<?>> startSpan(HttpRequest<?> request,
                                                 MutablePropagatedContext propagatedContext,
                                                 FilterContinuation<Publisher<HttpResponse<?>>> continuation) {
-        if (shouldExclude(request.getPath()) || request.getAttribute(SPAN).isPresent()) {
+        if (shouldExclude(request.getPath())) {
             return continuation.proceed();
+        }
+        if (request.getAttribute(SPAN).orElse(null) instanceof ServerSpan inFlight) {
+            // the chain runs again for the request (e.g. an error raised while the route still runs): the
+            // error handler and its filters are traced by the span already in flight
+            return propagate(propagatedContext, inFlight.context, continuation);
         }
 
         Context parentContext = parentContext(propagatedContext);
@@ -116,15 +124,31 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         Context context = instrumenter.start(parentContext, request);
         ServerSpan span = new ServerSpan(instrumenter, request, context);
         request.setAttribute(SPAN, span);
-        propagatedContext.add(new OpenTelemetryPropagationContext(context));
         // A reactive continuation rather than a CompletionStage one: the downstream of a stage continuation
         // runs eagerly, outside of the subscription of the upstream filters, so the Reactor context written
         // by an upstream reactive filter (contextWrite) would no longer reach the route, e.g. the
         // ReactorContext of a suspended Kotlin route.
-        return Mono.from(continuation.proceed())
+        return Mono.from(propagate(propagatedContext, context, continuation))
             .doOnNext(span::responded)
             .doOnError(span::failed)
             .doOnCancel(span::cancelled);
+    }
+
+    /**
+     * Proceeds with the given span propagated to the downstream. The continuation reads the current propagated
+     * context when the {@link MutablePropagatedContext} of this filter is unchanged.
+     *
+     * @param propagatedContext The propagated context of the filter
+     * @param context           The span context
+     * @param continuation      The continuation
+     * @return The response publisher
+     */
+    private static Publisher<HttpResponse<?>> propagate(MutablePropagatedContext propagatedContext,
+                                                        Context context,
+                                                        FilterContinuation<Publisher<HttpResponse<?>>> continuation) {
+        return propagatedContext.getContext()
+            .plus(new OpenTelemetryPropagationContext(context))
+            .propagate(continuation::proceed);
     }
 
     /**

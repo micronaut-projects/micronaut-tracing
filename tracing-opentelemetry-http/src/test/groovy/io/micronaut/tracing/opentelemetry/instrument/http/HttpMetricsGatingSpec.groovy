@@ -14,6 +14,11 @@ import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
 import io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics
 import io.opentelemetry.instrumentation.api.semconv.http.HttpClientMetrics
 import io.opentelemetry.instrumentation.api.semconv.http.HttpServerMetrics
+import io.micronaut.context.annotation.Value
+import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer
+import io.opentelemetry.sdk.metrics.Aggregation
+import io.opentelemetry.sdk.metrics.InstrumentSelector
+import io.opentelemetry.sdk.metrics.View
 import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import jakarta.inject.Singleton
@@ -66,6 +71,34 @@ class HttpMetricsGatingSpec extends Specification {
             names.contains("http.server.request.duration")
             names.contains("http.client.request.duration")
         }
+    }
+
+    void "HTTP metrics are recorded when an SDK view drops only other instruments"() {
+        given: "a view dropping every micronaut.* instrument"
+        start(["test.drop-view": "micronaut.*"])
+
+        expect:
+        metricsListeners("micronautHttpServerTelemetryInstrumenter").size() == 1
+        metricsListeners("micronautHttpClientTelemetryInstrumenter").size() == 1
+
+        when:
+        context.getBean(MetricsClient).hello()
+
+        then:
+        new PollingConditions().eventually {
+            def names = context.getBean(InMemoryMetricReader).collectAllMetrics()*.name
+            names.contains("http.server.request.duration")
+            names.contains("http.client.request.duration")
+        }
+    }
+
+    void "HTTP server metrics are not registered when an SDK view drops the server request duration"() {
+        given:
+        start(["test.drop-view": "http.server.request.duration"])
+
+        expect:
+        metricsListeners("micronautHttpServerTelemetryInstrumenter").empty
+        metricsListeners("micronautHttpClientTelemetryInstrumenter").size() == 1
     }
 
     void "HTTP metrics are enabled when otel.metrics.exporter is configured"() {
@@ -155,6 +188,23 @@ class HttpMetricsGatingSpec extends Specification {
         @Get("/metrics-gating")
         String hello() {
             "ok"
+        }
+    }
+
+    @Factory
+    @Requires(property = "spec.name", value = SPEC_NAME)
+    @Requires(property = "test.drop-view")
+    static class DropViewFactory {
+
+        @Singleton
+        OpenTelemetryBuilderCustomizer dropView(@Value('${test.drop-view}') String instrumentName) {
+            return { builder ->
+                builder.addMeterProviderCustomizer { meterProviderBuilder, ignored ->
+                    meterProviderBuilder.registerView(
+                        InstrumentSelector.builder().setName(instrumentName).build(),
+                        View.builder().setAggregation(Aggregation.drop()).build())
+                }
+            } as OpenTelemetryBuilderCustomizer
         }
     }
 

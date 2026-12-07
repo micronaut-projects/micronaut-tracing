@@ -25,7 +25,11 @@ Its version is managed by the OpenTelemetry instrumentation BOM that Micronaut T
 |Compute Engine, GKE, Cloud Run, Cloud Functions and App Engine.
 |===
 
-The opentelemetry-java-contrib libraries are not managed by Micronaut Tracing, so declare their version. Use the release of opentelemetry-java-contrib built against the OpenTelemetry version used by Micronaut Tracing.
+The AWS detector is managed by the Micronaut Tracing BOM, so declare it without a version:
+
+dependency:opentelemetry-aws-resources[groupId=io.opentelemetry.contrib]
+
+The Google Cloud detector is not managed by Micronaut Tracing, so declare its version. Use the release of `opentelemetry-gcp-resources` built against the OpenTelemetry version used by Micronaut Tracing.
 
 == Kubernetes
 
@@ -48,7 +52,7 @@ env:
 
 == Enabling and disabling detectors
 
-All the detectors found on the classpath are used. To choose them, list their fully qualified class names in `otel.java.enabled.resource.providers` (only those are used) or in `otel.java.disabled.resource.providers` (all the others are used). To drop individual attributes, list their keys in `otel.resource.disabled.keys`:
+All the detectors found on the classpath are used. To choose them, list their fully qualified class names in `otel.java.enabled.resource.providers` (only those are used) or in `otel.java.disabled.resource.providers` (all the others are used). When you list providers in `otel.java.enabled.resource.providers`, include `io.opentelemetry.sdk.autoconfigure.EnvironmentResourceProvider` as well, otherwise `otel.resource.attributes` and `otel.service.name` (and the fallback of the service name to the Micronaut application name) are no longer applied. To drop individual attributes, list their keys in `otel.resource.disabled.keys`:
 
 [configuration]
 ----

@@ -79,7 +79,7 @@ class HttpMetricsSupportSpec extends Specification {
 
         when:
         def metrics = HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), true, OpenTelemetry.noop(), 'test',
-            beanContext, new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration'))
+            beanContext, new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration', 'Duration of HTTP server requests.'))
 
         then:
         metrics.enabled
@@ -93,7 +93,7 @@ class HttpMetricsSupportSpec extends Specification {
 
         when:
         def metrics = HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), true, recording, 'test',
-            beanContext, new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration'))
+            beanContext, new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration', 'Duration of HTTP server requests.'))
 
         then:
         metrics.enabled
@@ -112,7 +112,7 @@ class HttpMetricsSupportSpec extends Specification {
     private static DefaultOperationMetrics defaultMetrics(OpenTelemetry openTelemetry, BeanContext beanContext) {
         // String stands in for the micronaut-micrometer web metrics filter class
         HttpMetricsSupport.defaultMetrics(HttpServerMetrics.get(), null, openTelemetry, 'test', beanContext,
-            new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration'))
+            new HttpMetricsSupport.Side('server', String.name, 'http.server.request.duration', 'Duration of HTTP server requests.'))
     }
 
     /**

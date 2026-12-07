@@ -207,6 +207,8 @@ public final class TracedMethod {
      * parameter, not from the value passed. Empty otherwise, do not modify
      * @since 8.4.0
      */
+    // the arguments have different types, as in ExecutableMethod#getArguments()
+    @SuppressWarnings("java:S1452")
     public Argument<?>[] getTagArguments() {
         return tagArguments;
     }

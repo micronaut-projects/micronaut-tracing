@@ -4,6 +4,7 @@ import io.micronaut.context.ApplicationContext
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
+import io.opentelemetry.api.common.Value
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanContext
 import io.opentelemetry.api.trace.SpanKind
@@ -239,6 +240,34 @@ class TraceInspectorSpec extends Specification {
         span.status() == "ERROR"
         span.statusDescription() == "faile"
         inspector.traces()[0].error()
+    }
+
+    void "complex attribute values are kept as truncated strings"() {
+        given:
+        start('tracing.opentelemetry.inspector.max-attribute-length': 5)
+
+        when:
+        Span root = tracer.spanBuilder("root").startSpan()
+        root.setAttribute(AttributeKey.valueKey("payload"), Value.of("0123456789"))
+        root.setAttribute(AttributeKey.valueKey("bytes"), Value.of([1, 2, 3, 4, 5, 6, 7, 8] as byte[]))
+        root.end()
+        Map<String, Object> attributes = inspector.trace(root.spanContext.traceId).get().spans()[0].attributes()
+
+        then:
+        attributes.payload == "01234"
+        attributes.bytes instanceof String
+        (attributes.bytes as String).length() == 5
+    }
+
+    void "a query with extreme bounds does not overflow"() {
+        given:
+        start()
+        httpTrace("GET /hello", "/hello", 200, Instant.now().minusSeconds(10), Duration.ofMillis(5), false)
+
+        expect:
+        inspector.traces(TraceQuery.builder().minDuration(Duration.ofDays(110000)).build()).isEmpty()
+        inspector.traces(TraceQuery.builder().since(Instant.parse("2500-01-01T00:00:00Z")).build()).isEmpty()
+        inspector.traces(TraceQuery.builder().since(Instant.parse("1500-01-01T00:00:00Z")).build())*.name() == ["GET /hello"]
     }
 
     void "links are recorded"() {

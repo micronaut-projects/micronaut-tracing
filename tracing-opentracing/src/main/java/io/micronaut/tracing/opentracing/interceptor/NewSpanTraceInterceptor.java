@@ -114,7 +114,7 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
                     SpanEnd spanEnd = new SpanEnd(span);
                     if (method.single) {
                         return interceptedMethod.handleResult(
-                            Mono.from(publisher)
+                            Mono.fromDirect(publisher)
                                 .doOnError(spanEnd::error)
                                 .doFinally(signal -> spanEnd.finish())
                         );

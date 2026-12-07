@@ -18,6 +18,7 @@ package io.micronaut.tracing.opentelemetry.inspector;
 import io.micronaut.core.annotation.Internal;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.common.Value;
 import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.sdk.trace.data.EventData;
 import io.opentelemetry.sdk.trace.data.LinkData;
@@ -216,20 +217,38 @@ public final class DefaultTraceInspector implements TraceInspector {
         return Collections.unmodifiableMap(map);
     }
 
+    /**
+     * Copies an attribute value with bounded size. Only immutable scalars are kept as they are: any other value,
+     * such as a complex {@code Value} attribute (bytes, a map, nested arrays), is retained as a truncated string,
+     * so it can neither exceed the limits nor expose a mutable object of the application (e.g. a
+     * {@code ByteBuffer}).
+     *
+     * @param value the attribute value
+     * @return the bounded copy
+     */
     private Object truncateValue(Object value) {
-        if (value instanceof String string) {
-            return truncate(string);
-        }
-        if (value instanceof List<?> list && !list.isEmpty()) {
+        if (value instanceof List<?> list) {
             int size = Math.min(list.size(), maxAttributeArrayLength);
             List<Object> truncated = new ArrayList<>(size);
             for (int i = 0; i < size; i++) {
-                Object element = list.get(i);
-                truncated.add(element instanceof String string ? truncate(string) : element);
+                truncated.add(truncateScalar(list.get(i)));
             }
             return Collections.unmodifiableList(truncated);
         }
-        return value;
+        return truncateScalar(value);
+    }
+
+    private Object truncateScalar(@Nullable Object value) {
+        if (value instanceof Long || value instanceof Double || value instanceof Boolean) {
+            return value;
+        }
+        if (value instanceof String string) {
+            return truncate(string);
+        }
+        if (value instanceof Value<?> complex) {
+            return truncate(complex.asString());
+        }
+        return truncate(String.valueOf(value));
     }
 
     private String truncate(String value) {

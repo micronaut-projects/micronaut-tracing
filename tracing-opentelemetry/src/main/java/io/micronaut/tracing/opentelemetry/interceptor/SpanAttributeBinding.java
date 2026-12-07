@@ -21,6 +21,7 @@ import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.Span;
 
 import java.lang.reflect.Array;
+import java.util.AbstractList;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -35,7 +36,9 @@ import java.util.function.Function;
  *     {@code double}, {@code float} and their wrappers as a {@code double}, {@code boolean} and
  *     {@code Boolean} as a {@code boolean}</li>
  *     <li>arrays and {@link List}s of those types as arrays of the matching type, other arrays and lists as
- *     string arrays</li>
+ *     string arrays. The element type of a list is taken from the type argument of a JDK list type such as
+ *     {@code List<Long>}; the elements of any other list type, whose type arguments need not be its element
+ *     type, and of a list holding elements of another type (e.g. through a raw type) are recorded as strings</li>
  *     <li>any other declared type, {@code Object} included, as the string of the value</li>
  * </ul>
  *
@@ -72,23 +75,46 @@ final class SpanAttributeBinding {
         } else if (type.isArray()) {
             setArrayAttribute(span, name, type.getComponentType(), value);
         } else if (List.class.isAssignableFrom(type)) {
-            Class<?> elementType = argument.getFirstTypeVariable().<Class<?>>map(Argument::getType).orElse(Object.class);
-            setListAttribute(span, name, elementType, (List<?>) value);
+            setListAttribute(span, name, listElementType(argument), (List<?>) value);
         } else {
             span.setAttribute(name, value.toString());
         }
     }
 
+    /**
+     * The declared element type of a list parameter. Only the type argument of a JDK list type is known to be the
+     * element type: for a custom type such as {@code Labels<K> extends ArrayList<String>} it is not, so the
+     * elements are then recorded as strings.
+     */
+    private static Class<?> listElementType(Argument<?> argument) {
+        if (!argument.getType().getName().startsWith("java.")) {
+            return Object.class;
+        }
+        return argument.getFirstTypeVariable().<Class<?>>map(Argument::getType).orElse(Object.class);
+    }
+
     private static void setArrayAttribute(Span span, String name, Class<?> componentType, Object array) {
         int length = Array.getLength(array);
-        List<Object> elements = new ArrayList<>(length);
-        for (int i = 0; i < length; i++) {
-            elements.add(Array.get(array, i));
-        }
+        // a view of the array, so that the elements are copied once, into the attribute value
+        List<Object> elements = new AbstractList<>() {
+            @Override
+            public Object get(int index) {
+                return Array.get(array, index);
+            }
+
+            @Override
+            public int size() {
+                return length;
+            }
+        };
         setListAttribute(span, name, componentType, elements);
     }
 
     private static void setListAttribute(Span span, String name, Class<?> elementType, List<?> elements) {
+        if (elementType != Object.class && !allInstances(elements, elementType)) {
+            // e.g. a raw list: tracing must not fail the call, so the elements are recorded as strings
+            elementType = Object.class;
+        }
         if (elementType == String.class) {
             span.setAttribute(AttributeKey.stringArrayKey(name), map(elements, String.class::cast));
         } else if (elementType == long.class || elementType == Long.class) {
@@ -104,6 +130,16 @@ final class SpanAttributeBinding {
         } else {
             span.setAttribute(AttributeKey.stringArrayKey(name), map(elements, Object::toString));
         }
+    }
+
+    private static boolean allInstances(List<?> elements, Class<?> elementType) {
+        Class<?> boxed = elementType.isPrimitive() ? Argument.of(elementType).getWrapperType() : elementType;
+        for (Object element : elements) {
+            if (element != null && !boxed.isInstance(element)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

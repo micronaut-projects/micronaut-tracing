@@ -49,7 +49,7 @@ micronaut-sql = "7.2.1"
 micronaut-kafka = "6.2.0"
 micronaut-rabbitmq = "5.1.0"
 micronaut-redis = "7.2.0"
-micronaut-jms = "5.1.0"
+micronaut-jms = "5.2.0"
 micronaut-gradle-plugin = "5.0.2"
 micronaut-r2dbc = "7.2.0"
 

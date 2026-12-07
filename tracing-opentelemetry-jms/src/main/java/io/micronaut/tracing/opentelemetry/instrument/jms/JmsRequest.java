@@ -26,15 +26,25 @@ import jakarta.jms.TemporaryTopic;
 import jakarta.jms.Topic;
 
 /**
- * A JMS message sent to or received from a destination, as seen by the instrumentation.
+ * A JMS message sent to or received from a destination, as seen by the instrumentation. The message of a send is
+ * only known once it is created, after the span started.
  *
- * @param message              The message
- * @param destinationName      The name of the destination, if known
- * @param temporaryDestination Whether the destination is a temporary queue or topic
  * @since 8.4.0
  */
 @Internal
-record JmsRequest(Message message, @Nullable String destinationName, boolean temporaryDestination) {
+final class JmsRequest {
+
+    @Nullable
+    private final String destinationName;
+    private final boolean temporaryDestination;
+    @Nullable
+    private Message message;
+
+    private JmsRequest(@Nullable Message message, @Nullable String destinationName, boolean temporaryDestination) {
+        this.message = message;
+        this.destinationName = destinationName;
+        this.temporaryDestination = temporaryDestination;
+    }
 
     /**
      * Creates a request for a message and the destination it is sent to.
@@ -60,6 +70,46 @@ record JmsRequest(Message message, @Nullable String destinationName, boolean tem
      */
     static JmsRequest of(Message message, @Nullable String destinationName) {
         return new JmsRequest(message, destinationName, false);
+    }
+
+    /**
+     * Creates a request for a message to send to a destination, before the message exists.
+     *
+     * @param destinationName The name of the destination
+     * @return the request
+     */
+    static JmsRequest send(@Nullable String destinationName) {
+        return new JmsRequest(null, destinationName, false);
+    }
+
+    /**
+     * @return the message, {@code null} for a send whose message is not created yet
+     */
+    @Nullable
+    Message message() {
+        return message;
+    }
+
+    /**
+     * @param message the message created for the send
+     */
+    void message(Message message) {
+        this.message = message;
+    }
+
+    /**
+     * @return the name of the destination, if known
+     */
+    @Nullable
+    String destinationName() {
+        return destinationName;
+    }
+
+    /**
+     * @return whether the destination is a temporary queue or topic
+     */
+    boolean temporaryDestination() {
+        return temporaryDestination;
     }
 
     @Nullable

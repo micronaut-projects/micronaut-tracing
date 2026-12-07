@@ -156,6 +156,24 @@ class AddingSpanAttributesSpec extends Specification {
             .findMethod('typed', Object, int[], List).get()).precomputed
     }
 
+    void 'list @AddingSpanAttributes parameters whose elements are not of the type argument are string arrays'() {
+        given:
+        def service = context.getBean(AddingSpanAttributesJavaService)
+        def labels = new AddingSpanAttributesJavaService.Labels<Integer>()
+        labels.addAll(['a', 'b'])
+        // Groovy does not check type arguments, so this is a List<Long> holding strings, as a raw list can be
+        List<Long> raw = ['x', 1L] as List<Long>
+
+        when:
+        def result = inSpan { service.lists(labels, raw) }
+
+        then: 'the method runs'
+        result == 'called'
+        def attributes = exporter.finishedSpanItems[0].attributes
+        attributes.get(AttributeKey.stringArrayKey('labels')) == ['a', 'b']
+        attributes.get(AttributeKey.stringArrayKey('raw')) == ['x', '1']
+    }
+
     void 'an @AddingSpanAttributes method in a context without a recording span does not read its arguments'() {
         given:
         def service = context.getBean(GroovyService)

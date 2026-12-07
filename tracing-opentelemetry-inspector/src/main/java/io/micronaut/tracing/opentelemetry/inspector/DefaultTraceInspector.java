@@ -18,7 +18,9 @@ package io.micronaut.tracing.opentelemetry.inspector;
 import io.micronaut.core.annotation.Internal;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
+import io.opentelemetry.api.common.KeyValue;
 import io.opentelemetry.api.common.Value;
+import io.opentelemetry.api.common.ValueType;
 import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.sdk.trace.data.EventData;
 import io.opentelemetry.sdk.trace.data.LinkData;
@@ -26,7 +28,9 @@ import io.opentelemetry.sdk.trace.data.SpanData;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -52,6 +56,10 @@ import java.util.Optional;
 @Singleton
 public final class DefaultTraceInspector implements TraceInspector {
 
+    /**
+     * The maximum number of nested levels of a complex attribute value that are rendered.
+     */
+    private static final int MAX_VALUE_DEPTH = 8;
     private static final AttributeKey<String> SERVICE_NAME = AttributeKey.stringKey("service.name");
     private static final AttributeKey<String> HTTP_REQUEST_METHOD = AttributeKey.stringKey("http.request.method");
     private static final AttributeKey<String> HTTP_ROUTE = AttributeKey.stringKey("http.route");
@@ -246,9 +254,99 @@ public final class DefaultTraceInspector implements TraceInspector {
             return truncate(string);
         }
         if (value instanceof Value<?> complex) {
-            return truncate(complex.asString());
+            return render(complex);
         }
         return truncate(String.valueOf(value));
+    }
+
+    /**
+     * Renders a complex value as a string of at most {@code maxAttributeLength} characters. Unlike
+     * {@link Value#asString()}, the rendering stops at the limit and at {@link #MAX_VALUE_DEPTH} nested levels,
+     * so neither a large value (e.g. a big byte array or map) nor a deeply nested one costs more than the limit.
+     *
+     * @param value the complex value
+     * @return the bounded rendering
+     */
+    private String render(Value<?> value) {
+        StringBuilder out = new StringBuilder(Math.min(maxAttributeLength, 64));
+        if (value.getType() == ValueType.STRING) {
+            // a plain string value is shown as it is, like a string attribute
+            appendBounded(out, (String) value.getValue());
+        } else {
+            append(out, value, 0);
+        }
+        return truncate(out.toString());
+    }
+
+    private void append(StringBuilder out, Value<?> value, int depth) {
+        if (out.length() >= maxAttributeLength) {
+            return;
+        }
+        ValueType type = value.getType();
+        if (depth >= MAX_VALUE_DEPTH && (type == ValueType.ARRAY || type == ValueType.KEY_VALUE_LIST)) {
+            out.append("...");
+            return;
+        }
+        switch (type) {
+            case STRING -> appendQuoted(out, (String) value.getValue());
+            case BYTES -> appendBytes(out, (ByteBuffer) value.getValue());
+            case ARRAY -> {
+                out.append('[');
+                List<?> elements = (List<?>) value.getValue();
+                for (int i = 0; i < elements.size() && out.length() < maxAttributeLength; i++) {
+                    if (i > 0) {
+                        out.append(',');
+                    }
+                    append(out, (Value<?>) elements.get(i), depth + 1);
+                }
+                out.append(']');
+            }
+            case KEY_VALUE_LIST -> {
+                out.append('{');
+                List<?> entries = (List<?>) value.getValue();
+                for (int i = 0; i < entries.size() && out.length() < maxAttributeLength; i++) {
+                    if (i > 0) {
+                        out.append(',');
+                    }
+                    KeyValue entry = (KeyValue) entries.get(i);
+                    appendQuoted(out, entry.getKey());
+                    out.append(':');
+                    append(out, entry.getValue(), depth + 1);
+                }
+                out.append('}');
+            }
+            case EMPTY -> out.append("null");
+            default -> appendBounded(out, String.valueOf(value.getValue()));
+        }
+    }
+
+    private void appendBounded(StringBuilder out, String value) {
+        int remaining = maxAttributeLength - out.length();
+        if (remaining > 0) {
+            out.append(value, 0, Math.min(value.length(), remaining));
+        }
+    }
+
+    private void appendQuoted(StringBuilder out, String value) {
+        out.append('"');
+        for (int i = 0; i < value.length() && out.length() < maxAttributeLength; i++) {
+            char c = value.charAt(i);
+            if (c == '"' || c == '\\') {
+                out.append('\\');
+            }
+            out.append(c);
+        }
+        out.append('"');
+    }
+
+    private void appendBytes(StringBuilder out, ByteBuffer bytes) {
+        // base64 as Value#asString, of only as many bytes as fit: 3 bytes take 4 characters
+        int remaining = maxAttributeLength - out.length();
+        int length = Math.min(bytes.remaining(), (remaining / 4 + 1) * 3);
+        byte[] prefix = new byte[length];
+        // a duplicate leaves the position of the application's buffer unchanged
+        bytes.duplicate().get(prefix);
+        out.append(Base64.getEncoder().encodeToString(prefix));
     }
 
     private String truncate(String value) {

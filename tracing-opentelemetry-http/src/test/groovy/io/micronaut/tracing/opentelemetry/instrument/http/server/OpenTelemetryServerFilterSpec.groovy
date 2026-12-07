@@ -74,15 +74,19 @@ class OpenTelemetryServerFilterSpec extends Specification {
         MutableHttpResponse<Object> response = HttpResponse.ok()
         Context spanContext = Context.root().with(SPAN, 'first')
         def propagatedContext = emptyContext()
+        def continuation = new TestContinuation(Mono.just(response))
 
         when:
-        Mono.from(filter.startSpan(request, propagatedContext, new TestContinuation(Mono.just(response)))).block()
+        Mono.from(filter.startSpan(request, propagatedContext, continuation)).block()
 
         then:
         1 * instrumenter.shouldStart(_, request) >> true
         1 * instrumenter.start(_, request) >> spanContext
         0 * instrumenter.end(_, _, _, _)
-        propagatedContext.context.findOrNull(OpenTelemetryPropagationContext).context() == spanContext
+        continuation.proceededContext.findOrNull(OpenTelemetryPropagationContext).context() == spanContext
+
+        and: 'the context of the filter is left to the downstream'
+        propagatedContext.context.findOrNull(OpenTelemetryPropagationContext) == null
 
         when:
         filter.endSpan(request, response)
@@ -162,14 +166,20 @@ class OpenTelemetryServerFilterSpec extends Specification {
         Context first = Context.root().with(SPAN, 'first')
         Publisher<HttpResponse<?>> second = Mono.never()
 
+        def secondContinuation = new TestContinuation(second)
+
         when:
         filter.startSpan(request, emptyContext(), new TestContinuation(Mono.never()))
-        def secondResult = filter.startSpan(request, emptyContext(), new TestContinuation(second))
+        def secondResult = filter.startSpan(request, emptyContext(), secondContinuation)
 
         then:
         1 * instrumenter.shouldStart(_, request) >> true
         1 * instrumenter.start(_, request) >> first
+        0 * instrumenter.start(_, _)
         secondResult.is(second)
+
+        and: 'the second pass, e.g. the error handler, is traced by the span in flight'
+        secondContinuation.proceededContext.findOrNull(OpenTelemetryPropagationContext).context() == first
     }
 
     private static MutablePropagatedContext emptyContext() {
@@ -179,6 +189,7 @@ class OpenTelemetryServerFilterSpec extends Specification {
     static class TestContinuation implements FilterContinuation<Publisher<HttpResponse<?>>> {
 
         final Publisher<HttpResponse<?>> downstream
+        PropagatedContext proceededContext
 
         TestContinuation(Publisher<HttpResponse<?>> downstream) {
             this.downstream = downstream
@@ -191,6 +202,7 @@ class OpenTelemetryServerFilterSpec extends Specification {
 
         @Override
         Publisher<HttpResponse<?>> proceed() {
+            proceededContext = PropagatedContext.getOrEmpty()
             return downstream
         }
     }

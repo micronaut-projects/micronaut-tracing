@@ -19,6 +19,7 @@ import io.micronaut.core.annotation.Internal;
 import io.opentelemetry.context.propagation.TextMapGetter;
 import io.opentelemetry.context.propagation.TextMapSetter;
 import jakarta.jms.JMSException;
+import jakarta.jms.Message;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -47,11 +48,21 @@ enum JmsMessagePropertyAccessor implements TextMapSetter<JmsRequest>, TextMapGet
 
     @Override
     public void set(@Nullable JmsRequest carrier, String key, String value) {
-        if (carrier == null) {
-            return;
+        if (carrier != null && carrier.message() != null) {
+            set(carrier.message(), key, value);
         }
+    }
+
+    /**
+     * Writes a propagation field into the properties of a message.
+     *
+     * @param message The message
+     * @param key     The propagation field
+     * @param value   The value
+     */
+    static void set(Message message, String key, String value) {
         try {
-            carrier.message().setStringProperty(propertyName(key), value);
+            message.setStringProperty(propertyName(key), value);
         } catch (JMSException | RuntimeException _) {
             // for example a read-only message being re-sent: the message is sent without the trace context
         }
@@ -59,8 +70,12 @@ enum JmsMessagePropertyAccessor implements TextMapSetter<JmsRequest>, TextMapGet
 
     @Override
     public Iterable<String> keys(JmsRequest carrier) {
+        Message message = carrier.message();
+        if (message == null) {
+            return Collections.emptyList();
+        }
         try {
-            Enumeration<?> names = carrier.message().getPropertyNames();
+            Enumeration<?> names = message.getPropertyNames();
             if (names == null) {
                 return Collections.emptyList();
             }
@@ -80,11 +95,12 @@ enum JmsMessagePropertyAccessor implements TextMapSetter<JmsRequest>, TextMapGet
     @Override
     @Nullable
     public String get(@Nullable JmsRequest carrier, String key) {
-        if (carrier == null) {
+        Message message = carrier == null ? null : carrier.message();
+        if (message == null) {
             return null;
         }
         try {
-            Object value = carrier.message().getObjectProperty(propertyName(key));
+            Object value = message.getObjectProperty(propertyName(key));
             return value == null ? null : value.toString();
         } catch (JMSException | RuntimeException _) {
             return null;

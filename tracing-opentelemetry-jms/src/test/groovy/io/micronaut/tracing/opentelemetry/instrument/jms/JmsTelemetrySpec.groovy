@@ -2,13 +2,12 @@ package io.micronaut.tracing.opentelemetry.instrument.jms
 
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Property
-import io.micronaut.jms.listener.JMSListenerRegistry
-import io.micronaut.jms.pool.JMSConnectionPool
+import io.micronaut.jms.observation.JMSMessageObserver
 import io.micronaut.test.extensions.spock.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
-import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.tracing.jms.app.TextListener
 import io.micronaut.tracing.jms.app.TextProducer
+import io.micronaut.tracing.jms.app.SpanRecordingSuccessHandler
 import io.micronaut.tracing.jms.app.TextService
 import io.micronaut.tracing.opentelemetry.test.TestSpans
 import io.opentelemetry.api.common.AttributeKey
@@ -18,8 +17,6 @@ import io.opentelemetry.sdk.trace.data.SpanData
 import jakarta.inject.Inject
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
-
-import static io.micronaut.jms.activemq.classic.configuration.ActiveMqClassicConfiguration.CONNECTION_FACTORY_BEAN_NAME
 
 @MicronautTest
 @Property(name = "spec.name", value = "JmsTelemetrySpec")
@@ -46,6 +43,9 @@ class JmsTelemetrySpec extends Specification implements TestPropertyProvider {
     @Inject
     ApplicationContext context
 
+    @Inject
+    SpanRecordingSuccessHandler successHandler
+
     PollingConditions conditions = new PollingConditions(timeout: 30)
 
     void setup() {
@@ -69,10 +69,9 @@ class JmsTelemetrySpec extends Specification implements TestPropertyProvider {
         ]
     }
 
-    void "the pool and the listener registry are instrumented"() {
+    void "the instrumentation is a message observer of Micronaut JMS"() {
         expect:
-        context.getBean(JMSConnectionPool, Qualifiers.byName(CONNECTION_FACTORY_BEAN_NAME)) instanceof TracingJMSConnectionPool
-        context.getBean(JMSListenerRegistry) instanceof TracingJMSListenerRegistry
+        context.getBeansOfType(JMSMessageObserver).any { it instanceof JmsTelemetry }
     }
 
     void "a message sent inside a span is processed by the listener in the same trace"() {
@@ -107,6 +106,69 @@ class JmsTelemetrySpec extends Specification implements TestPropertyProvider {
         and: 'the consumer span is current in the listener, also through the propagated context'
         listener.spanIds["hello"] == process.spanId
         listener.propagatedSpanIds["hello"] == process.spanId
+
+        and: 'and in the global success handlers'
+        successHandler.spanIds["hello"] == process.spanId
+    }
+
+    void "an error thrown by the listener is recorded on the consumer span"() {
+        when:
+        producer.error("fatal")
+        List<SpanData> finished = awaitSpans { List<SpanData> s -> s.any { it.kind == SpanKind.CONSUMER } }
+        SpanData publish = finished.find { it.kind == SpanKind.PRODUCER }
+        SpanData process = finished.find { it.kind == SpanKind.CONSUMER }
+
+        then:
+        process.name == "queue_error process"
+        process.parentSpanId == publish.spanId
+        process.status.statusCode == StatusCode.ERROR
+        process.events.any { it.name == "exception" && it.attributes.get(AttributeKey.stringKey("exception.type")) == AssertionError.name }
+    }
+
+    void "an error that fails a send is recorded on the producer span"() {
+        when:
+        producer.sendError("fatal")
+
+        then:
+        thrown(AssertionError)
+
+        when:
+        SpanData publish = awaitSpans { List<SpanData> s -> s.any { it.kind == SpanKind.PRODUCER } }
+            .find { it.kind == SpanKind.PRODUCER }
+
+        then:
+        publish.name == "queue_send_error publish"
+        publish.status.statusCode == StatusCode.ERROR
+        publish.events.any { it.name == "exception" && it.attributes.get(AttributeKey.stringKey("exception.type")) == AssertionError.name }
+    }
+
+    void "the trace context is propagated whether the producer sessions are pooled (#pooled) or not"() {
+        given:
+        ApplicationContext other = ApplicationContext.run(brokerProperties() + [
+                'spec.name'                                : 'JmsTelemetrySpec',
+                'micronaut.jms.producer-sessions.enabled': pooled.toString(),
+        ])
+        TestSpans testSpans = other.getBean(TestSpans)
+
+        when:
+        other.getBean(TextService).send("pooled-" + pooled)
+        new PollingConditions(timeout: 30).eventually {
+            assert testSpans.finishedSpans().any { it.kind == SpanKind.CONSUMER }
+        }
+        List<SpanData> finished = testSpans.finishedSpans()
+        SpanData parent = finished.find { it.name.endsWith("send-text") }
+        SpanData publish = finished.find { it.kind == SpanKind.PRODUCER }
+        SpanData process = finished.find { it.kind == SpanKind.CONSUMER }
+
+        then:
+        publish.parentSpanId == parent.spanId
+        process.parentSpanId == publish.spanId
+
+        cleanup:
+        other?.close()
+
+        where:
+        pooled << [true, false]
     }
 
     void "a message sent outside a span starts a new trace"() {
@@ -168,8 +230,6 @@ class JmsTelemetrySpec extends Specification implements TestPropertyProvider {
             assert disabledListener.messages == ["untraced"]
         }
         !disabled.containsBean(JmsTelemetry)
-        !(disabled.getBean(JMSConnectionPool, Qualifiers.byName(CONNECTION_FACTORY_BEAN_NAME)) instanceof TracingJMSConnectionPool)
-        !(disabled.getBean(JMSListenerRegistry) instanceof TracingJMSListenerRegistry)
         testSpans.finishedSpans().findAll { it.kind in [SpanKind.PRODUCER, SpanKind.CONSUMER] }.isEmpty()
 
         cleanup:

@@ -122,15 +122,47 @@ public final class DefaultOperationMetrics implements OperationMetrics {
      * @return {@code false} if the meter provider only hands out no-op meters
      */
     public static boolean recordsMetrics(@NonNull OpenTelemetry openTelemetry, @NonNull String instrumentationName) {
+        Meter meter = recordingMeter(openTelemetry, instrumentationName);
+        return meter != null && meter.histogramBuilder(PROBE_INSTRUMENT).build().isEnabled();
+    }
+
+    /**
+     * Checks whether the meter provider of the given {@link OpenTelemetry} records the given histogram: the
+     * instrument that the default metrics record to, so that an SDK view dropping other instruments (for
+     * example {@code micronaut.*}) or only this one decides for it.
+     *
+     * <p>The histogram is built with the name, unit and description of the instrument of the default metrics,
+     * so the SDK resolves it to that same instrument instead of registering a conflicting one. It is never
+     * recorded to.</p>
+     *
+     * @param openTelemetry       the OpenTelemetry instance
+     * @param instrumentationName the instrumentation scope name of the default metrics
+     * @param histogramName       the name of the histogram of the default metrics
+     * @param unit                the unit of that histogram
+     * @param description         the description of that histogram
+     * @return whether the meter provider records the histogram
+     */
+    public static boolean recordsHistogram(@NonNull OpenTelemetry openTelemetry,
+                                           @NonNull String instrumentationName,
+                                           @NonNull String histogramName,
+                                           @NonNull String unit,
+                                           @NonNull String description) {
+        Meter meter = recordingMeter(openTelemetry, instrumentationName);
+        return meter != null && meter.histogramBuilder(histogramName)
+            .setUnit(unit)
+            .setDescription(description)
+            .build()
+            .isEnabled();
+    }
+
+    @Nullable
+    private static Meter recordingMeter(OpenTelemetry openTelemetry, String instrumentationName) {
         MeterProvider meterProvider = openTelemetry.getMeterProvider();
         MeterProvider noop = MeterProvider.noop();
         if (meterProvider == null || meterProvider == noop) {
-            return false;
+            return null;
         }
         Meter meter = meterProvider.get(instrumentationName);
-        if (meter.getClass() == noop.get(instrumentationName).getClass()) {
-            return false;
-        }
-        return meter.histogramBuilder(PROBE_INSTRUMENT).build().isEnabled();
+        return meter.getClass() == noop.get(instrumentationName).getClass() ? null : meter;
     }
 }

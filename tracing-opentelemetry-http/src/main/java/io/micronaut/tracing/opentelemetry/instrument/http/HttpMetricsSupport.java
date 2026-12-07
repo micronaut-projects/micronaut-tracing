@@ -61,10 +61,13 @@ public final class HttpMetricsSupport {
                                                          @NonNull String instrumentationName,
                                                          @NonNull BeanContext beanContext,
                                                          @NonNull Side side) {
-        boolean records = side.recordedBy(openTelemetry, instrumentationName);
-        boolean enabled = configured != null ? configured : records;
-        if (enabled
-            && records
+        if (Boolean.FALSE.equals(configured)) {
+            // disabled explicitly: nothing is registered
+            return new DefaultOperationMetrics(metrics, false);
+        }
+        boolean records = side.recordedBy(openTelemetry, instrumentationName, metrics);
+        boolean enabled = configured != null || records;
+        if (records
             && micrometerWebMetricsActive(beanContext, side.micrometerFilterClassName())) {
             LOG.warn("HTTP {} requests are timed twice: by OpenTelemetry ({}) and by the Micronaut Micrometer web metrics binder (http.{}.requests). "
                     + "Set tracing.opentelemetry.http.{}.metrics.enabled=false or micronaut.metrics.binders.web.enabled=false to record only one of them.",
@@ -115,12 +118,16 @@ public final class HttpMetricsSupport {
          * Checks whether the meter provider records the request duration histogram of this side: an SDK view
          * dropping other instruments does not disable the HTTP metrics, and one dropping this histogram does.
          *
+         * <p>The given metrics register the histogram first, so that it keeps their advice, such as the HTTP
+         * request duration bucket boundaries.</p>
+         *
          * @param openTelemetry       the OpenTelemetry instance
          * @param instrumentationName the instrumentation scope name
+         * @param metrics             the HTTP metrics of this side
          * @return whether the meter provider records the request duration
          */
-        public boolean recordedBy(@NonNull OpenTelemetry openTelemetry, @NonNull String instrumentationName) {
-            return DefaultOperationMetrics.recordsHistogram(openTelemetry, instrumentationName, metricName, "s", metricDescription);
+        public boolean recordedBy(@NonNull OpenTelemetry openTelemetry, @NonNull String instrumentationName, @NonNull OperationMetrics metrics) {
+            return DefaultOperationMetrics.recordsHistogram(openTelemetry, instrumentationName, metrics, metricName, "s", metricDescription);
         }
     }
 }

@@ -16,6 +16,9 @@
 package io.micronaut.tracing.opentelemetry.inspector;
 
 import io.micronaut.context.annotation.ConfigurationProperties;
+import io.micronaut.context.env.Environment;
+import io.micronaut.core.annotation.Nullable;
+import jakarta.inject.Inject;
 
 /**
  * Configuration of the trace inspector.
@@ -61,7 +64,9 @@ public class TraceInspectorConfiguration {
      */
     public static final int DEFAULT_MAX_ATTRIBUTE_ARRAY_LENGTH = 128;
 
-    private boolean inspectorEnabled;
+    @Nullable
+    private Boolean inspectorEnabled;
+    private final boolean developmentEnvironment;
     private int maxTraces = DEFAULT_MAX_TRACES;
     private int maxPendingTraces = DEFAULT_MAX_PENDING_TRACES;
     private int maxSpansPerTrace = DEFAULT_MAX_SPANS_PER_TRACE;
@@ -69,10 +74,26 @@ public class TraceInspectorConfiguration {
     private int maxAttributeArrayLength = DEFAULT_MAX_ATTRIBUTE_ARRAY_LENGTH;
 
     /**
-     * @return whether the trace inspector is enabled
+     * A configuration outside of the {@code dev} environment.
+     */
+    public TraceInspectorConfiguration() {
+        this.developmentEnvironment = false;
+    }
+
+    /**
+     * @param environment the environment, which decides whether the inspector is enabled by default
+     */
+    @Inject
+    public TraceInspectorConfiguration(Environment environment) {
+        this.developmentEnvironment = environment.getActiveNames().contains(Environment.DEVELOPMENT);
+    }
+
+    /**
+     * @return whether the trace inspector is enabled: the configured value, or, when it is not set, whether
+     * the {@code dev} environment is active
      */
     public boolean isEnabled() {
-        return inspectorEnabled;
+        return inspectorEnabled != null ? inspectorEnabled : developmentEnvironment;
     }
 
     /**

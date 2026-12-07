@@ -21,6 +21,7 @@ import java.util.Map;
 import io.micronaut.context.BeanContext;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.sdk.OpenTelemetrySdk;
+import io.opentelemetry.sdk.trace.samplers.Sampler;
 
 /**
  * The tracing configurations compared by the benchmarks. The {@code @Param} values of the benchmarks are
@@ -93,9 +94,10 @@ public enum TracingMode {
             throw new IllegalStateException("No OpenTelemetry SDK for " + this);
         }
         String sampler = sdk.getSdkTracerProvider().getSampler().getDescription();
-        String expectedRoot = this == OTEL_RATIO_10 ? "root:TraceIdRatioBased{0.1" : "root:AlwaysOnSampler";
-        if (!sampler.startsWith("ParentBased{" + expectedRoot)) {
-            throw new IllegalStateException("Unexpected sampler " + sampler + " for " + this);
+        Sampler expectedRoot = this == OTEL_RATIO_10 ? Sampler.traceIdRatioBased(0.1) : Sampler.alwaysOn();
+        String expected = Sampler.parentBased(expectedRoot).getDescription();
+        if (!sampler.equals(expected)) {
+            throw new IllegalStateException("Unexpected sampler " + sampler + " for " + this + ", expected " + expected);
         }
     }
 }

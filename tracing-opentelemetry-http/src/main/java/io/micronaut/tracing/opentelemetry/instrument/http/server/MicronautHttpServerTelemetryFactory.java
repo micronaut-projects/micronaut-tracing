@@ -134,7 +134,7 @@ public final class MicronautHttpServerTelemetryFactory {
             Instrumenter.builder(openTelemetry, INSTRUMENTATION_NAME,
                 HttpSpanNameExtractor.create(MicronautHttpServerAttributesGetter.INSTANCE));
 
-        if (DefaultOperationMetrics.recordsMetrics(openTelemetry, INSTRUMENTATION_NAME)) {
+        if (HttpMetricsSupport.Side.SERVER.recordedBy(openTelemetry, INSTRUMENTATION_NAME)) {
             builder.addOperationMetrics(HttpServerMetrics.get());
         }
         return builder

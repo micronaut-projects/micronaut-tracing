@@ -101,11 +101,11 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
             switch (interceptedMethod.resultType()) {
                 case PUBLISHER -> {
                     Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
-                        spanPropagatedContext);
+                        spanPropagatedContext, NewSpanOpenTelemetryTraceInterceptor::withCurrentOpenTelemetryContext);
                     // end the span exactly once, on the terminal signal: completion, error or cancellation
                     if (method.single) {
                         return interceptedMethod.handleResult(
-                            Mono.from(publisher)
+                            Mono.fromDirect(publisher)
                                 .doOnSuccess(spanEnd::success)
                                 .doOnError(spanEnd)
                                 .doOnCancel(spanEnd)
@@ -187,6 +187,21 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
                                  @Nullable ClassAndMethod classAndMethod,
                                  boolean synchronous,
                                  boolean single) {
+    }
+
+    /**
+     * Completes the propagated context of the caller of a reactive method with its current OpenTelemetry
+     * context, when it has no OpenTelemetry element (e.g. a call outside of an HTTP request), so that the
+     * span of the method is not left current while the caller consumes the signals.
+     *
+     * @param callerContext the propagated context of the caller
+     * @return the propagated context of the caller, with its OpenTelemetry context
+     */
+    private static PropagatedContext withCurrentOpenTelemetryContext(PropagatedContext callerContext) {
+        if (callerContext.find(OpenTelemetryPropagationContext.class).isPresent()) {
+            return callerContext;
+        }
+        return callerContext.plus(new OpenTelemetryPropagationContext(Context.current()));
     }
 
     /**

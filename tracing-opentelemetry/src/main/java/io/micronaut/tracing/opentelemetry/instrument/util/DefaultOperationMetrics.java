@@ -43,6 +43,12 @@ import java.util.Objects;
 @Internal
 public final class DefaultOperationMetrics implements OperationMetrics {
 
+    /**
+     * The name of the histogram used to probe whether a meter records metrics. It is never recorded to,
+     * so the SDK exports no point for it.
+     */
+    private static final String PROBE_INSTRUMENT = "micronaut.tracing.metrics.probe";
+
     private final OperationMetrics delegate;
     private final boolean enabled;
 
@@ -108,6 +114,11 @@ public final class DefaultOperationMetrics implements OperationMetrics {
      *
      * @param openTelemetry       the OpenTelemetry instance
      * @param instrumentationName the instrumentation scope name used to probe the meter provider
+     * <p>A meter whose class is not the no-op meter class can still drop everything, for example the
+     * {@code ApplicationMeter} of the OpenTelemetry Java agent that wraps the agent's no-op meter when
+     * {@code otel.metrics.exporter=none}, so this also asks a probe instrument whether it is
+     * {@link io.opentelemetry.api.metrics.DoubleHistogram#isEnabled() enabled}.</p>
+     *
      * @return {@code false} if the meter provider only hands out no-op meters
      */
     public static boolean recordsMetrics(@NonNull OpenTelemetry openTelemetry, @NonNull String instrumentationName) {
@@ -116,6 +127,10 @@ public final class DefaultOperationMetrics implements OperationMetrics {
         if (meterProvider == null || meterProvider == noop) {
             return false;
         }
-        return meterProvider.get(instrumentationName).getClass() != noop.get(instrumentationName).getClass();
+        Meter meter = meterProvider.get(instrumentationName);
+        if (meter.getClass() == noop.get(instrumentationName).getClass()) {
+            return false;
+        }
+        return meter.histogramBuilder(PROBE_INSTRUMENT).build().isEnabled();
     }
 }

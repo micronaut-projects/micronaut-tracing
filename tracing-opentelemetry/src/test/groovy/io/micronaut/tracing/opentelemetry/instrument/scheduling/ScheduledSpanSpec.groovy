@@ -145,6 +145,33 @@ class ScheduledSpanSpec extends Specification {
         job.spanId == span.spanContext.spanId
     }
 
+    void 'the @NewSpan span of an asynchronous scheduled method is a child of its run, which ends after the work'() {
+        given:
+        start()
+        def job = context.getBean(AsyncNewSpanScheduledJavaJob)
+
+        expect:
+        new PollingConditions(timeout: 10).eventually {
+            assert spansNamed('AsyncNewSpanScheduledJavaJob.run').size() == 1
+            assert exporter.finishedSpanItems.any { it.name.endsWith('async-work') }
+        }
+
+        when:
+        def run = spansNamed('AsyncNewSpanScheduledJavaJob.run')[0]
+        def work = exporter.finishedSpanItems.find { it.name.endsWith('async-work') }
+
+        then: 'one trace: the run is the root and the parent of the @NewSpan span'
+        !run.parentSpanContext.valid
+        work.traceId == run.traceId
+        work.parentSpanId == run.spanId
+        exporter.finishedSpanItems.count { it.traceId != run.traceId && it.name.endsWith('async-work') } == 0
+
+        and: 'the run lasts until the method finished on the thread of the executor'
+        run.endEpochNanos - run.startEpochNanos >= TimeUnit.MILLISECONDS.toNanos(AsyncNewSpanScheduledJavaJob.DELAY_MILLIS)
+        run.endEpochNanos >= work.endEpochNanos
+        job.spanId == work.spanContext.spanId
+    }
+
     void 'each run of a Groovy scheduled method is traced, with its cron'() {
         given:
         start()
@@ -209,7 +236,8 @@ class ScheduledSpanSpec extends Specification {
             assert job.failures.get() >= 2
         }
         !context.getBean(OpenTelemetryScheduledConfig).enabled
-        exporter.finishedSpanItems.isEmpty()
+        // only the @NewSpan spans of AsyncNewSpanScheduledJavaJob remain
+        exporter.finishedSpanItems.every { it.instrumentationScopeInfo.name != 'io.micronaut.scheduling' }
     }
 
     void 'a nested invocation of a scheduled method within its run does not start another span'() {

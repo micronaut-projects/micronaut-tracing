@@ -71,6 +71,15 @@ class HttpMetricsGatingSpec extends Specification {
             names.contains("http.server.request.duration")
             names.contains("http.client.request.duration")
         }
+
+        when: "the probe of the meter provider ran before the listeners were created"
+        def boundaries = context.getBean(InMemoryMetricReader).collectAllMetrics()
+            .findAll { it.name in ["http.server.request.duration", "http.client.request.duration"] }
+            .collectEntries { [it.name, it.histogramData.points*.boundaries.flatten().unique()] }
+
+        then: "the histograms keep the HTTP bucket boundaries"
+        boundaries.size() == 2
+        boundaries.values().every { it.take(3) == [0.005d, 0.01d, 0.025d] }
     }
 
     void "HTTP metrics are recorded when an SDK view drops only other instruments"() {

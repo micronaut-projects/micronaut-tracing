@@ -77,6 +77,24 @@ class OpenTelemetryClientFilterSpec extends Specification {
         result.toCompletableFuture().isCompletedExceptionally()
     }
 
+    void 'the returned stage completes when ending the span throws'() {
+        given:
+        MutableHttpRequest<Object> request = HttpRequest.GET('/test')
+        HttpResponse<Object> response = HttpResponse.ok()
+        Context spanContext = Context.root().with(SPAN, 'client')
+        def continuation = new TestContinuation()
+
+        when:
+        def result = filter.doFilter(request, continuation)
+        continuation.downstream.complete(response)
+
+        then:
+        1 * instrumenter.shouldStart(_, request) >> true
+        1 * instrumenter.start(_, request) >> spanContext
+        1 * instrumenter.end(spanContext, request, response, null) >> { throw new IllegalStateException('end failed') }
+        result.toCompletableFuture().get(3, TimeUnit.SECONDS) == response
+    }
+
     void 'the client span is current for the downstream only'() {
         given:
         MutableHttpRequest<Object> request = HttpRequest.GET('/test')

@@ -146,6 +146,9 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      *                   that runs an {@code @Async} method
      * @return the result of the method
      */
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged.
+    // context::proceed is ambiguous: proceed is overloaded and propagate takes a Supplier or a Runnable
+    @SuppressWarnings({"java:S1181", "java:S1612"})
     @Nullable Object intercept(MethodInvocationContext<Object, Object> context, boolean asyncPhase) {
         ScheduledExecution execution = ScheduledExecution.current().orElse(null);
         if (execution == null || !isInvocationOf(execution.method(), context)) {
@@ -204,6 +207,8 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      * Runs an {@code @Async} scheduled method on the thread of its executor, in the run started before its
      * dispatch, and ends the run when the method returns, or when its stage completes.
      */
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
+    @SuppressWarnings("java:S1181")
     private @Nullable Object proceedInAsyncRun(MethodInvocationContext<Object, Object> context, ScheduledExecution execution) {
         AsyncRun asyncRun = Context.current().get(ASYNC_RUN);
         // only the dispatched invocation ends the run, not a nested invocation of the method within it

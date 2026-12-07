@@ -42,8 +42,9 @@ public final class HttpMetricsSupport {
 
     /**
      * Creates the default HTTP metrics, enabled according to the configuration and the meter provider. When
-     * they are enabled and the micronaut-micrometer web metrics filter is active too, logs that every request
-     * is timed twice.
+     * they are enabled, the meter provider records them and the micronaut-micrometer web metrics filter is active
+     * too, logs that every request is timed twice. Metrics enabled explicitly on a meter provider that drops
+     * them do not log it: Micrometer then supplies the only request timings.
      *
      * @param metrics                   the metrics
      * @param configured                the configured {@code enabled} value, {@code null} if not configured
@@ -61,7 +62,9 @@ public final class HttpMetricsSupport {
                                                          @NonNull BeanContext beanContext,
                                                          @NonNull Side side) {
         boolean enabled = DefaultOperationMetrics.isEnabled(configured, openTelemetry, instrumentationName);
-        if (enabled && micrometerWebMetricsActive(beanContext, side.micrometerFilterClassName())) {
+        if (enabled
+            && (configured == null || DefaultOperationMetrics.recordsMetrics(openTelemetry, instrumentationName))
+            && micrometerWebMetricsActive(beanContext, side.micrometerFilterClassName())) {
             LOG.warn("HTTP {} requests are timed twice: by OpenTelemetry ({}) and by the Micronaut Micrometer web metrics binder (http.{}.requests). "
                     + "Set tracing.opentelemetry.http.{}.metrics.enabled=false or micronaut.metrics.binders.web.enabled=false to record only one of them.",
                 side.side(), side.metricName(), side.side(), side.side());

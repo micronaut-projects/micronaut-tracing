@@ -27,6 +27,7 @@ class TraceInspectorEnablementSpec extends Specification {
         context.containsBean(TraceInspectorConfiguration) == enabled
         context.containsBean(OpenTelemetryBuilderCustomizer, Qualifiers.byName("traceInspector")) == enabled
         context.containsBean(TracesEndpoint) == enabled
+        !enabled || context.getBean(TraceInspectorConfiguration).enabled
 
         cleanup:
         context.close()

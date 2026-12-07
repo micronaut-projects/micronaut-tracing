@@ -34,6 +34,12 @@ import java.util.concurrent.atomic.AtomicLong;
 @Internal
 final class TokenBucket {
 
+    /**
+     * The largest capacity, in nanoseconds (about 73 years), so that the arithmetic on the timestamps cannot
+     * overflow.
+     */
+    static final long MAX_CAPACITY_NANOS = Long.MAX_VALUE / 4;
+
     private static final double NANOS_PER_SECOND = 1_000_000_000d;
 
     private final Clock clock;
@@ -53,9 +59,15 @@ final class TokenBucket {
         if (burst < 1) {
             throw new IllegalArgumentException("The burst must be at least 1: " + burst);
         }
+        double interval = Math.max(1d, Math.floor(NANOS_PER_SECOND / tokensPerSecond));
+        if (interval * burst > MAX_CAPACITY_NANOS) {
+            throw new IllegalArgumentException("The burst of " + burst + " traces at " + tokensPerSecond
+                + " traces per second takes longer than " + (MAX_CAPACITY_NANOS / (long) NANOS_PER_SECOND)
+                + " seconds to refill");
+        }
         this.clock = clock;
-        this.nanosPerToken = Math.max(1L, (long) (NANOS_PER_SECOND / tokensPerSecond));
-        this.capacityNanos = nanosPerToken * burst;
+        this.nanosPerToken = (long) interval;
+        this.capacityNanos = Math.multiplyExact(nanosPerToken, (long) burst);
         this.emptyAt = new AtomicLong(clock.nanoTime() - capacityNanos);
     }
 

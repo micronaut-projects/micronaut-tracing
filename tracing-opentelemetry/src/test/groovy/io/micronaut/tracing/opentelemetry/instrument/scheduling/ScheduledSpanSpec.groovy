@@ -122,6 +122,29 @@ class ScheduledSpanSpec extends Specification {
         span.endEpochNanos - span.startEpochNanos >= TimeUnit.MILLISECONDS.toNanos(AsyncScheduledJavaJob.DELAY_MILLIS)
     }
 
+    void 'the run of an asynchronous void scheduled method is traced where it runs, until it fails'() {
+        given:
+        start()
+        def job = context.getBean(AsyncVoidScheduledJavaJob)
+
+        expect:
+        new PollingConditions(timeout: 10).eventually {
+            assert spansNamed('AsyncVoidScheduledJavaJob.run').size() == 1
+        }
+
+        when:
+        def span = spansNamed('AsyncVoidScheduledJavaJob.run')[0]
+
+        then: 'the failure after the dispatch is recorded on the span, which is current while the method runs'
+        !span.parentSpanContext.valid
+        span.status.statusCode == StatusCode.ERROR
+        span.events.any {
+            it.name == 'exception' && it.attributes.get(ExceptionAttributes.EXCEPTION_MESSAGE) == 'late void failure'
+        }
+        span.endEpochNanos - span.startEpochNanos >= TimeUnit.MILLISECONDS.toNanos(AsyncVoidScheduledJavaJob.DELAY_MILLIS)
+        job.spanId == span.spanContext.spanId
+    }
+
     void 'each run of a Groovy scheduled method is traced, with its cron'() {
         given:
         start()
@@ -156,6 +179,9 @@ class ScheduledSpanSpec extends Specification {
             assert spansNamed('parent').size() == 1
         }
         exporter.finishedSpanItems.every { it.parentSpanId != parent.spanContext.spanId }
+
+        and: 'the method ran in the trace of the caller, not in a new trace'
+        job.traceIds.contains(parent.spanContext.traceId)
     }
 
     void 'the scheduled method of a final class runs untraced'() {

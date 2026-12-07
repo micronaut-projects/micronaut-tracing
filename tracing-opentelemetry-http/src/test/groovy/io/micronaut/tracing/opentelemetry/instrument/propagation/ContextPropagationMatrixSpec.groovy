@@ -52,8 +52,8 @@ import java.util.function.Supplier
  * and schedulers whose threads are reused have a single thread so that the leak check runs on the thread that
  * did the work.</p>
  *
- * <p>The executor beans are instrumented by {@code micronaut-context-propagation} (on the test classpath), which
- * {@code @Async} and executors injected as beans rely on.</p>
+ * <p>The executor beans are instrumented by {@code micronaut-context} (Micronaut Core 5.3+, unless
+ * {@code propagate-context} is disabled), which {@code @Async} and executors injected as beans rely on.</p>
  */
 class ContextPropagationMatrixSpec extends Specification {
 
@@ -140,7 +140,7 @@ class ContextPropagationMatrixSpec extends Specification {
         !body.after_valid
     }
 
-    void 'virtual thread executor bean, instrumented by micronaut-context-propagation'() {
+    void 'virtual thread executor bean, instrumented by micronaut-context'() {
         when:
         Map body = get('/matrix/virtual-bean')
 
@@ -275,9 +275,8 @@ class ContextPropagationMatrixSpec extends Specification {
         List<SpanData> clients = testSpans.spansOfKind(SpanKind.CLIENT)
         clients.size() == 4
         clients.every { it.traceId == server.traceId && it.parentSpanId == server.spanId }
-        testSpans.spansNamed('GET /matrix/downstream').every { downstream ->
-            clients.any { it.spanId == downstream.parentSpanId }
-        }
+        and: 'each downstream request is the child of its own client span'
+        testSpans.spansNamed('GET /matrix/downstream')*.parentSpanId.sort() == clients*.spanId.sort()
         (body.downstream_traces as List).every { it == server.traceId }
     }
 

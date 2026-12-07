@@ -33,7 +33,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.fail
 import org.junit.jupiter.api.BeforeEach
-import org.junit.jupiter.api.Disabled
 import org.junit.jupiter.api.Test
 import java.util.concurrent.Executors
 import kotlin.coroutines.EmptyCoroutineContext
@@ -130,11 +129,9 @@ open class CoroutineContextMatrixSpec {
 /**
  * Runs [CoroutineContextMatrixSpec] in the scoped-value propagation mode of Micronaut Core 5.3.
  *
- * Disabled: Micronaut Core's coroutine context element (`MicronautPropagatedContext`) brings the propagated
- * context into scope with `PropagatedContext.propagate()`, which throws in the scoped-value mode, so every
- * dispatched suspend function fails with a `CoroutinesInternalError` and the request never completes.
+ * Micronaut Core's coroutine context element binds the propagated context to the thread on resume and
+ * restores the previous one on suspension, so the coroutine cases behave as in the thread-local mode.
  */
-@Disabled("Micronaut Core 5.3: MicronautPropagatedContext uses PropagatedContext.propagate(), unsupported in the scoped-value mode")
 class ScopedValueCoroutineContextMatrixSpec : CoroutineContextMatrixSpec() {
 
     override fun configuration(): Map<String, Any> = super.configuration() + ("micronaut.propagation" to "scoped-value")

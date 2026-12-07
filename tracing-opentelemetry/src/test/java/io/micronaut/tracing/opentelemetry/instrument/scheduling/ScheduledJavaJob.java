@@ -31,10 +31,12 @@ public class ScheduledJavaJob {
     final AtomicInteger ticks = new AtomicInteger();
     final AtomicInteger failures = new AtomicInteger();
     final Set<String> traceIds = ConcurrentHashMap.newKeySet();
+    final Set<String> spanIds = ConcurrentHashMap.newKeySet();
 
     @Scheduled(fixedDelay = "50ms")
     public void tick() {
         traceIds.add(Span.current().getSpanContext().getTraceId());
+        spanIds.add(Span.current().getSpanContext().getSpanId());
         ticks.incrementAndGet();
     }
 

@@ -259,6 +259,30 @@ class TraceInspectorSpec extends Specification {
         (attributes.bytes as String).length() == 5
     }
 
+    void "large and deeply nested complex attribute values are rendered within the limit"() {
+        given:
+        start('tracing.opentelemetry.inspector.max-attribute-length': 40)
+        Value<?> nested = Value.of(1L)
+        100.times { nested = Value.of([nested]) }
+        Map<String, Value<?>> map = (0..<10000).collectEntries { ["k$it".toString(), Value.of(it as long)] }
+
+        when:
+        Span root = tracer.spanBuilder("root").startSpan()
+        root.setAttribute(AttributeKey.valueKey("bytes"), Value.of(new byte[1_000_000]))
+        root.setAttribute(AttributeKey.valueKey("nested"), nested)
+        root.setAttribute(AttributeKey.valueKey("map"), Value.of(map))
+        root.setAttribute(AttributeKey.valueKey("quoted"), Value.of([Value.of('a"b'), Value.of(true)]))
+        root.end()
+        Map<String, Object> attributes = inspector.trace(root.spanContext.traceId).get().spans()[0].attributes()
+
+        then:
+        attributes.bytes == "A" * 40
+        attributes.nested == "[[[[[[[[...]]]]]]]]"
+        (attributes.map as String).length() == 40
+        (attributes.map as String).startsWith('{"k0":0,"k1":1,')
+        attributes.quoted == '["a\\"b",true]'
+    }
+
     void "a query with extreme bounds does not overflow"() {
         given:
         start()

@@ -145,20 +145,22 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
                                         Context currentContext) {
         ClassAndMethod classAndMethod = method.classAndMethod;
         Context newContext = instrumenter.start(currentContext, classAndMethod);
-        try {
-            // a callback rather than a scope: the scoped-value propagation mode doesn't support scopes
-            Object response = PropagatedContext.getOrEmpty()
-                .plus(new OpenTelemetryPropagationContext(newContext))
-                .propagate(() -> {
+        // a callback rather than a scope: the scoped-value propagation mode doesn't support scopes. The span
+        // ends inside it, so that the end listeners see the span as the current context
+        return PropagatedContext.getOrEmpty()
+            .plus(new OpenTelemetryPropagationContext(newContext))
+            .propagate(() -> {
+                Object response;
+                try {
                     tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
-                    return context.proceed();
-                });
-            instrumenter.end(newContext, classAndMethod, response, null);
-            return response;
-        } catch (Throwable e) {
-            instrumenter.end(newContext, classAndMethod, null, e);
-            throw e;
-        }
+                    response = context.proceed();
+                } catch (Throwable e) {
+                    instrumenter.end(newContext, classAndMethod, null, e);
+                    throw e;
+                }
+                instrumenter.end(newContext, classAndMethod, response, null);
+                return response;
+            });
     }
 
     private NewSpanMethod resolve(MethodInvocationContext<?, ?> context) {

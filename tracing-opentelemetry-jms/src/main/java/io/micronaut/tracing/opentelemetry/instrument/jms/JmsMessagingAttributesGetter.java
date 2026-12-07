@@ -19,6 +19,7 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.opentelemetry.instrumentation.api.incubator.semconv.messaging.MessagingAttributesGetter;
 import jakarta.jms.JMSException;
+import jakarta.jms.Message;
 
 /**
  * Exposes the messaging attributes of a JMS message.
@@ -65,8 +66,12 @@ enum JmsMessagingAttributesGetter implements MessagingAttributesGetter<JmsReques
     @Override
     @Nullable
     public String getConversationId(JmsRequest request) {
+        Message message = request.message();
+        if (message == null) {
+            return null;
+        }
         try {
-            return request.message().getJMSCorrelationID();
+            return message.getJMSCorrelationID();
         } catch (JMSException | RuntimeException _) {
             return null;
         }
@@ -87,8 +92,12 @@ enum JmsMessagingAttributesGetter implements MessagingAttributesGetter<JmsReques
     @Override
     @Nullable
     public String getMessageId(JmsRequest request, @Nullable Void unused) {
+        Message message = request.message();
+        if (message == null) {
+            return null;
+        }
         try {
-            return request.message().getJMSMessageID();
+            return message.getJMSMessageID();
         } catch (JMSException | RuntimeException _) {
             return null;
         }

@@ -81,9 +81,79 @@ class AddingSpanAttributesSpec extends Specification {
         attributes.get(AttributeKey.doubleKey('double')) == 1.5d
         attributes.get(AttributeKey.doubleKey('float')) == 2.5d
         attributes.get(AttributeKey.booleanKey('boolean')) == true
-        attributes.get(AttributeKey.longKey('short')) == 3L
-        attributes.get(AttributeKey.longKey('byte')) == 4L
+        // as in OpenTelemetry, short and byte parameters have no numeric binding
+        attributes.get(AttributeKey.stringKey('short')) == '3'
+        attributes.get(AttributeKey.stringKey('byte')) == '4'
         attributes.get(AttributeKey.stringKey('other')) == 'text'
+    }
+
+    void 'the attribute type of an @AddingSpanAttributes parameter comes from its declared type, not its value'() {
+        given:
+        def service = context.getBean(GroovyService)
+
+        when:
+        inSpan { service.object(42) }
+        inSpan { service.object('text') }
+
+        then:
+        def first = exporter.finishedSpanItems[0].attributes
+        first.get(AttributeKey.stringKey('object')) == '42'
+        first.get(AttributeKey.longKey('object')) == null
+        exporter.finishedSpanItems[1].attributes.get(AttributeKey.stringKey('object')) == 'text'
+    }
+
+    void 'array @AddingSpanAttributes parameters are array attributes of their elements'() {
+        given:
+        def service = context.getBean(GroovyService)
+
+        when:
+        inSpan {
+            service.arrays([1, 2] as int[], [3L, null] as Long[], [1.5d] as double[], [true, false] as boolean[],
+                ['a', 'b'] as String[], [new StringBuilder('x'), null] as Object[], [(short) 5] as short[])
+        }
+
+        then:
+        def attributes = exporter.finishedSpanItems[0].attributes
+        attributes.get(AttributeKey.longArrayKey('ints')) == [1L, 2L]
+        attributes.get(AttributeKey.longArrayKey('longs')) == [3L, null]
+        attributes.get(AttributeKey.doubleArrayKey('doubles')) == [1.5d]
+        attributes.get(AttributeKey.booleanArrayKey('booleans')) == [true, false]
+        attributes.get(AttributeKey.stringArrayKey('strings')) == ['a', 'b']
+        attributes.get(AttributeKey.stringArrayKey('objects')) == ['x', null]
+        attributes.get(AttributeKey.stringArrayKey('shorts')) == ['5']
+    }
+
+    void 'List @AddingSpanAttributes parameters are array attributes of the declared element type'() {
+        given:
+        def service = context.getBean(GroovyService)
+
+        when:
+        inSpan { service.lists([1, 2], [2.5f], ['a'], [new StringBuilder('x')], [3, 4] as Set) }
+
+        then:
+        def attributes = exporter.finishedSpanItems[0].attributes
+        attributes.get(AttributeKey.longArrayKey('integers')) == [1L, 2L]
+        attributes.get(AttributeKey.doubleArrayKey('floats')) == [2.5d]
+        attributes.get(AttributeKey.stringArrayKey('strings')) == ['a']
+        attributes.get(AttributeKey.stringArrayKey('sequences')) == ['x']
+        // as in OpenTelemetry, only a List is an array attribute
+        attributes.get(AttributeKey.stringKey('set')) == '[3, 4]'
+    }
+
+    void 'Java @AddingSpanAttributes parameters bind by their declared type'() {
+        given:
+        def service = context.getBean(AddingSpanAttributesJavaService)
+
+        when:
+        inSpan { service.typed(42, [7, 8] as int[], [9, null]) }
+
+        then:
+        def attributes = exporter.finishedSpanItems[0].attributes
+        attributes.get(AttributeKey.stringKey('id')) == '42'
+        attributes.get(AttributeKey.longArrayKey('values')) == [7L, 8L]
+        attributes.get(AttributeKey.longArrayKey('list')) == [9L, null]
+        TracedMethod.of(context.getBeanDefinition(AddingSpanAttributesJavaService)
+            .findMethod('typed', Object, int[], List).get()).precomputed
     }
 
     void 'an @AddingSpanAttributes method in a context without a recording span does not read its arguments'() {
@@ -175,6 +245,19 @@ class AddingSpanAttributesSpec extends Specification {
         @AddingSpanAttributes
         String object(@SpanAttribute('object') Object value) {
             'called'
+        }
+
+        @AddingSpanAttributes
+        void arrays(@SpanAttribute('ints') int[] ints, @SpanAttribute('longs') Long[] longs,
+                    @SpanAttribute('doubles') double[] doubles, @SpanAttribute('booleans') boolean[] booleans,
+                    @SpanAttribute('strings') String[] strings, @SpanAttribute('objects') Object[] objects,
+                    @SpanAttribute('shorts') short[] shorts) {
+        }
+
+        @AddingSpanAttributes
+        void lists(@SpanAttribute('integers') List<Integer> integers, @SpanAttribute('floats') List<Float> floats,
+                   @SpanAttribute('strings') List<String> strings, @SpanAttribute('sequences') List<CharSequence> sequences,
+                   @SpanAttribute('set') Set<Integer> set) {
         }
     }
 }

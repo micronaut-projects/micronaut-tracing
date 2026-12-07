@@ -1,7 +1,9 @@
 package io.micronaut.tracing.opentelemetry.instrument.http.server
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.annotation.Replaces
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.io.socket.SocketUtils
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
@@ -10,10 +12,14 @@ import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.management.endpoint.annotation.Endpoint
 import io.micronaut.management.endpoint.annotation.Read
 import io.micronaut.runtime.server.EmbeddedServer
+import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
+import jakarta.inject.Singleton
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
+
+import java.util.function.Predicate
 
 class ManagementEndpointExclusionsSpec extends Specification {
 
@@ -34,8 +40,15 @@ class ManagementEndpointExclusionsSpec extends Specification {
         start()
 
         expect:
-        context.getBean(ManagementEndpointExclusions).patterns().containsAll(['/health(?:/.*)?', '/custom(?:/.*)?'])
         tracedPaths('/health', '/health/liveness', '/custom', '/healthy') == ['/healthy'] as Set
+    }
+
+    void "an application route under the path of an endpoint is traced"() {
+        given:
+        start()
+
+        expect:
+        tracedPaths('/custom', '/custom/orders') == ['/custom/orders'] as Set
     }
 
     void "the management endpoints are traced when the exclusion is disabled"() {
@@ -43,7 +56,6 @@ class ManagementEndpointExclusionsSpec extends Specification {
         start('tracing.opentelemetry.http.server.exclude-management-endpoints': false)
 
         expect:
-        context.getBean(ManagementEndpointExclusions).patterns().empty
         tracedPaths('/health', '/custom', '/healthy') == ['/health', '/custom', '/healthy'] as Set
     }
 
@@ -60,8 +72,38 @@ class ManagementEndpointExclusionsSpec extends Specification {
         start('endpoints.all.path': '/manage', 'endpoints.custom.path': '/other', 'otel.exclusions[0]': '/healthy')
 
         expect:
-        context.getBean(ManagementEndpointExclusions).patterns().containsAll(['/manage/health(?:/.*)?', '/manage/other(?:/.*)?'])
         tracedPaths('/manage/health', '/manage/other', '/healthy', '/hello') == ['/hello'] as Set
+    }
+
+    void "the management endpoints are excluded under the endpoints context path, not an application route at their path"() {
+        given:
+        start('endpoints.all.context-path': '/admin', 'spec.health-controller': true)
+
+        expect:
+        tracedPaths('/admin/health', '/admin/custom', '/health') == ['/health'] as Set
+    }
+
+    void "the management endpoints are excluded on the management port, not an application route at their path"() {
+        given:
+        int managementPort = SocketUtils.findAvailableTcpPort()
+        start('endpoints.all.port': managementPort, 'spec.health-controller': true)
+        HttpClient management = context.createBean(HttpClient, new URL("http://localhost:$managementPort"))
+
+        when:
+        management.toBlocking().exchange(HttpRequest.GET('/health'), String)
+        management.close()
+
+        then:
+        tracedPaths('/health') == ['/health'] as Set
+        serverSpans().size() == 2
+    }
+
+    void "a replacement exclusions configuration keeps its exclusion test"() {
+        given:
+        start('spec.custom-exclusions': true)
+
+        expect:
+        tracedPaths('/hello', '/healthy', '/health') == ['/healthy'] as Set
     }
 
     private void start(Map<String, Object> properties = [:]) {
@@ -93,9 +135,12 @@ class ManagementEndpointExclusionsSpec extends Specification {
         serverSpanPaths() - '/done'
     }
 
+    private List serverSpans() {
+        context.getBean(InMemorySpanExporter).finishedSpanItems.findAll { it.kind == SpanKind.SERVER }
+    }
+
     private Set<String> serverSpanPaths() {
-        context.getBean(InMemorySpanExporter).finishedSpanItems
-            .findAll { it.kind == SpanKind.SERVER }
+        serverSpans()
             .collect { it.attributes.asMap().find { k, v -> k.key == 'url.path' }?.value as String }
             .toSet()
     }
@@ -117,6 +162,34 @@ class ManagementEndpointExclusionsSpec extends Specification {
         @Get("/done")
         String done() {
             "done"
+        }
+
+        @Get("/custom/orders")
+        String orders() {
+            "orders"
+        }
+    }
+
+    @Controller
+    @Requires(property = "spec.name", value = SPEC_NAME)
+    @Requires(property = "spec.health-controller")
+    static class HealthController {
+
+        @Get("/health")
+        String health() {
+            "application health"
+        }
+    }
+
+    @Singleton
+    @Replaces(OpenTelemetryExclusionsConfiguration)
+    @Requires(property = "spec.name", value = SPEC_NAME)
+    @Requires(property = "spec.custom-exclusions")
+    static class CustomExclusionsConfiguration extends OpenTelemetryExclusionsConfiguration {
+
+        @Override
+        Predicate<String> exclusionTest() {
+            { String path -> path == '/hello' } as Predicate<String>
         }
     }
 

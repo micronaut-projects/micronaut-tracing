@@ -67,11 +67,39 @@ public abstract sealed class AbstractOpenTelemetryTraceInterceptor implements Me
             return;
         }
         String[] tagNames = tracedMethod.getTagNames();
+        boolean typed = tracedMethod.isTypedTags();
         for (int i = 0; i < tagIndexes.length; i++) {
             Object value = parameterValues[tagIndexes[i]];
-            if (value != null) {
+            if (value == null) {
+                continue;
+            }
+            if (typed) {
+                setTypedAttribute(span, tagNames[i], value);
+            } else {
                 span.setAttribute(tagNames[i], value.toString());
             }
+        }
+    }
+
+    /**
+     * Sets an attribute with the OpenTelemetry type of the value, as the OpenTelemetry instrumentation does
+     * for {@code @SpanAttribute} parameters: integral numbers as {@code long}, floating-point numbers as
+     * {@code double}, booleans as {@code boolean} and other values as strings.
+     *
+     * @param span  the span
+     * @param name  the attribute name
+     * @param value the value
+     */
+    private static void setTypedAttribute(Span span, String name, Object value) {
+        switch (value) {
+            case Long l -> span.setAttribute(name, l);
+            case Integer n -> span.setAttribute(name, n.longValue());
+            case Short n -> span.setAttribute(name, n.longValue());
+            case Byte n -> span.setAttribute(name, n.longValue());
+            case Double d -> span.setAttribute(name, d);
+            case Float f -> span.setAttribute(name, f.doubleValue());
+            case Boolean b -> span.setAttribute(name, b);
+            default -> span.setAttribute(name, value.toString());
         }
     }
 

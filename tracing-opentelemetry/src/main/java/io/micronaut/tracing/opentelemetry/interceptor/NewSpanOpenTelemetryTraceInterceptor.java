@@ -94,7 +94,7 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         SpanEnd spanEnd = new SpanEnd(instrumenter, newContext, classAndMethod);
         PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
             .plus(new OpenTelemetryPropagationContext(newContext));
-        try (PropagatedContext.Scope ignore = spanPropagatedContext.propagate()) {
+        try (var _ = spanPropagatedContext.propagate()) {
 
             tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
 

@@ -17,6 +17,7 @@ package io.micronaut.tracing.opentracing;
 
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.NonNull;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.core.propagation.ThreadPropagatedContextElement;
 import io.opentracing.Scope;
@@ -29,7 +30,7 @@ import java.util.List;
  * The open tracing propagated context.
  *
  * @param tracer The tracer
- * @param span   The span
+ * @param span   The span, or {@code null} for no active span (since 8.4.0)
  * @author Denis Stepanov
  * @deprecated OpenTracing is archived. Use Micronaut Tracing OpenTelemetry instead. See the
  * "Migrating from OpenTracing" section of the user guide.
@@ -37,20 +38,20 @@ import java.util.List;
 @Deprecated(since = "8.4.0", forRemoval = true)
 @Internal
 public record OpenTracingPropagationContext(Tracer tracer,
-                                            Span span) implements ThreadPropagatedContextElement<Scope> {
+                                            @Nullable Span span) implements ThreadPropagatedContextElement<Scope> {
 
     /**
      * Creates a propagated context with the current OpenTracing span.
      *
      * @param context The propagated context
      * @param tracer  The tracer
-     * @param span    The span
+     * @param span    The span, or {@code null} for no active span (since 8.4.0)
      * @return A propagated context with a single OpenTracing context element
      */
     @NonNull
     public static PropagatedContext withSpan(@NonNull PropagatedContext context,
                                              @NonNull Tracer tracer,
-                                             @NonNull Span span) {
+                                             @Nullable Span span) {
         OpenTracingPropagationContext element = new OpenTracingPropagationContext(tracer, span);
         PropagatedContext newContext = context;
         List<OpenTracingPropagationContext> existingContexts = context.findAll(OpenTracingPropagationContext.class).toList();

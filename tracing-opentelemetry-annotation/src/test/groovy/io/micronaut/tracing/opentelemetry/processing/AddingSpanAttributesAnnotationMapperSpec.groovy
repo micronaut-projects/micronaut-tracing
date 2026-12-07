@@ -7,7 +7,7 @@ import io.micronaut.tracing.annotation.NewSpan
 import io.micronaut.tracing.annotation.SpanTag
 import io.micronaut.tracing.util.TracedMethod
 
-class AddingSpanAttributesAnnotationTransformerSpec extends AbstractTypeElementSpec {
+class AddingSpanAttributesAnnotationMapperSpec extends AbstractTypeElementSpec {
 
     void 'AddingSpanAttributes is mapped to ContinueSpan'() {
         given:
@@ -39,6 +39,7 @@ class Test {
         traced.methodName == 'test'
         traced.tagIndexes == [1] as int[]
         traced.tagNames == ['attr'] as String[]
+        traced.typedTags
     }
 
     void 'an AddingSpanAttributes method is intercepted'() {

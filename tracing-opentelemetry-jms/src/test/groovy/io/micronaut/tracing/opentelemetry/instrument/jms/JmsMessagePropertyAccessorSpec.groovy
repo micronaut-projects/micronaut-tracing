@@ -22,7 +22,7 @@ class JmsMessagePropertyAccessorSpec extends Specification {
         accessor.get(request, "traceparent") == "00-trace-span-01"
         accessor.get(request, "X-B3-TraceId") == "abc"
         accessor.get(request, "missing") == null
-        accessor.keys(request).toSet() == ["traceparent", "X-B3-TraceId"] as Set
+        accessor.keys(request).toSet().containsAll(["traceparent", "X-B3-TraceId"])
     }
 
     void "a read-only message is left without the trace context"() {

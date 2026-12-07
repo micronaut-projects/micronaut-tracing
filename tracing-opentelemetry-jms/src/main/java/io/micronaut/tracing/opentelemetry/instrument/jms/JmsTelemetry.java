@@ -17,240 +17,211 @@ package io.micronaut.tracing.opentelemetry.instrument.jms;
 
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.propagation.PropagatedContext;
+import io.micronaut.jms.model.JMSDestinationType;
+import io.micronaut.jms.observation.JMSMessageObserver;
+import io.micronaut.jms.observation.JMSObservation;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.context.Context;
-import io.opentelemetry.context.Scope;
+import io.opentelemetry.context.propagation.TextMapPropagator;
 import io.opentelemetry.instrumentation.api.incubator.semconv.messaging.MessagingAttributesExtractor;
 import io.opentelemetry.instrumentation.api.incubator.semconv.messaging.MessagingOperationType;
 import io.opentelemetry.instrumentation.api.incubator.semconv.messaging.MessagingSpanNameExtractor;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
+import io.opentelemetry.instrumentation.api.instrumenter.SpanKindExtractor;
 import jakarta.inject.Singleton;
-import jakarta.jms.CompletionListener;
-import jakarta.jms.Connection;
-import jakarta.jms.Destination;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
-import jakarta.jms.MessageListener;
-import jakarta.jms.MessageProducer;
-import jakarta.jms.Session;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
 
+import java.util.Enumeration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
- * Creates the OpenTelemetry spans of the messages sent and received through Micronaut JMS.
+ * Creates the OpenTelemetry spans of the messages sent and received through Micronaut JMS, as a
+ * {@link JMSMessageObserver}.
  *
- * <p>Sending a message creates a {@code PRODUCER} span ({@code publish}) and writes the trace
- * context into the message properties. Processing a message in a listener creates a
- * {@code CONSUMER} span ({@code process}) that continues the trace read from the message
- * properties, and that is current, also through Micronaut's {@link PropagatedContext}, while the
- * listener runs.</p>
+ * <p>Sending a message with a {@code @JMSProducer} client or a {@code JmsProducer} template creates a
+ * {@code PRODUCER} span ({@code publish}), started before the connection is taken, and writes the trace context into
+ * the message properties once the message is created. Processing a message in a listener creates a {@code CONSUMER}
+ * span ({@code process}) that continues the trace read from the message properties, and that is current, through
+ * Micronaut's {@link PropagatedContext}, while the listener method and the success and error handlers run. Micronaut
+ * JMS completes the observations with the exception or {@link Error} that the send or the processing failed with.</p>
  *
  * @since 8.4.0
  */
 @Internal
 @Singleton
-final class JmsTelemetry {
+final class JmsTelemetry implements JMSMessageObserver {
 
     static final String INSTRUMENTATION_NAME = "io.micronaut.tracing.jms";
     static final String PUBLISH = "publish";
     static final String PROCESS = "process";
 
+    /**
+     * The maximum number of message attributes of an Amazon SQS message, to which the SQS JMS provider maps the
+     * message properties.
+     */
+    static final int SQS_MAX_PROPERTIES = 10;
+
+    private static final String SQS_MESSAGE_PACKAGE = "com.amazon.sqs.javamessaging.";
+    private static final String JMS_DEFINED_PREFIX = "JMSX";
+    private static final String PROVIDER_DEFINED_PREFIX = "JMS_";
+    private static final Logger LOG = LoggerFactory.getLogger(JmsTelemetry.class);
+
     private final Instrumenter<JmsRequest, Void> producerInstrumenter;
     private final Instrumenter<JmsRequest, Void> consumerInstrumenter;
+    private final TextMapPropagator propagator;
 
     JmsTelemetry(OpenTelemetry openTelemetry) {
         JmsMessagingAttributesGetter getter = JmsMessagingAttributesGetter.INSTANCE;
+        // the trace context is written into the message in beforeSend, once the message exists
         producerInstrumenter = Instrumenter.<JmsRequest, Void>builder(
                 openTelemetry,
                 INSTRUMENTATION_NAME,
                 MessagingSpanNameExtractor.create(getter, MessagingOperationType.SEND, PUBLISH))
             .addAttributesExtractor(MessagingAttributesExtractor.create(getter, MessagingOperationType.SEND, PUBLISH))
-            .buildProducerInstrumenter(JmsMessagePropertyAccessor.INSTANCE);
+            .buildInstrumenter(SpanKindExtractor.alwaysProducer());
         consumerInstrumenter = Instrumenter.<JmsRequest, Void>builder(
                 openTelemetry,
                 INSTRUMENTATION_NAME,
                 MessagingSpanNameExtractor.create(getter, MessagingOperationType.PROCESS, PROCESS))
             .addAttributesExtractor(MessagingAttributesExtractor.create(getter, MessagingOperationType.PROCESS, PROCESS))
             .buildConsumerInstrumenter(JmsMessagePropertyAccessor.INSTANCE);
+        propagator = openTelemetry.getPropagators().getTextMapPropagator();
     }
 
-    /**
-     * @param connection The connection
-     * @return a connection whose sessions trace the messages sent through their producers
-     */
-    Connection wrap(Connection connection) {
-        if (connection instanceof TracingConnection) {
-            return connection;
-        }
-        return new TracingConnection(connection, this);
-    }
-
-    /**
-     * @param session The session
-     * @return a session whose producers trace the messages they send
-     */
-    Session wrap(Session session) {
-        if (session instanceof TracingSession) {
-            return session;
-        }
-        return new TracingSession(session, this);
-    }
-
-    /**
-     * @param producer The producer
-     * @return a producer that traces the messages it sends
-     */
-    MessageProducer wrap(MessageProducer producer) {
-        if (producer instanceof TracingMessageProducer) {
-            return producer;
-        }
-        return new TracingMessageProducer(producer, this);
-    }
-
-    /**
-     * @param listener        The listener
-     * @param destinationName The name of the destination the listener consumes
-     * @return a listener that traces the processing of each message
-     */
-    MessageListener wrap(MessageListener listener, @Nullable String destinationName) {
-        if (listener instanceof TracingMessageListener) {
-            return listener;
-        }
-        return new TracingMessageListener(listener, destinationName, this);
-    }
-
-    /**
-     * Sends a message in a {@code PRODUCER} span.
-     *
-     * @param message     The message
-     * @param destination The destination
-     * @param send        Sends the message
-     * @throws JMSException if the message cannot be sent
-     */
-    void send(Message message, @Nullable Destination destination, Send send) throws JMSException {
-        JmsRequest request = JmsRequest.of(message, destination);
+    @Override
+    @Nullable
+    public JMSObservation send(JMSDestinationType destinationType, String destination) {
+        JmsRequest request = JmsRequest.send(destination);
         Context parentContext = Context.current();
         if (!producerInstrumenter.shouldStart(parentContext, request)) {
-            send.send();
-            return;
+            return null;
         }
         Context context = producerInstrumenter.start(parentContext, request);
-        Throwable error = null;
-        Scope scope = context.makeCurrent();
+        return new SendObservation(context, request);
+    }
+
+    @Override
+    @Nullable
+    public JMSObservation process(JMSDestinationType destinationType, String destination, Message message) {
+        JmsRequest request = JmsRequest.of(message, destination);
+        // the parent is read from the message: the listener thread carries no trace of its own
+        Context parentContext = Context.root();
+        if (!consumerInstrumenter.shouldStart(parentContext, request)) {
+            return null;
+        }
+        Context context = consumerInstrumenter.start(parentContext, request);
+        return new ProcessObservation(context, request);
+    }
+
+    /**
+     * Writes the trace context into the properties of a message, unless the provider cannot send the message with
+     * the additional properties.
+     *
+     * @param context The context of the producer span
+     * @param message The message to send
+     */
+    void inject(Context context, Message message) {
+        Map<String, String> fields = new LinkedHashMap<>();
+        propagator.inject(context, fields, (carrier, key, value) -> {
+            if (carrier != null) {
+                carrier.put(key, value);
+            }
+        });
+        if (fields.isEmpty()) {
+            return;
+        }
+        if (isSqs(message)) {
+            int count = propertyCount(message, fields);
+            if (count < 0 || count + fields.size() > SQS_MAX_PROPERTIES) {
+                LOG.debug("The trace context is not added to the JMS message: Amazon SQS accepts at most {} message attributes",
+                    SQS_MAX_PROPERTIES);
+                return;
+            }
+        }
+        fields.forEach((key, value) -> JmsMessagePropertyAccessor.set(message, key, value));
+    }
+
+    private static boolean isSqs(Message message) {
+        return message.getClass().getName().startsWith(SQS_MESSAGE_PACKAGE);
+    }
+
+    /**
+     * @return the number of application properties of the message other than the propagation fields, which are
+     * replaced, or {@code -1} if they cannot be read. The properties defined by JMS ({@code JMSX}) and by the
+     * provider ({@code JMS_}) are not sent as message attributes.
+     */
+    private static int propertyCount(Message message, Map<String, String> fields) {
         try {
-            send.send();
-        } catch (JMSException | RuntimeException e) {
-            error = e;
-            throw e;
-        } finally {
-            scope.close();
+            Enumeration<?> names = message.getPropertyNames();
+            int count = 0;
+            while (names != null && names.hasMoreElements()) {
+                Object name = names.nextElement();
+                if (name instanceof String s
+                    && !s.startsWith(JMS_DEFINED_PREFIX)
+                    && !s.startsWith(PROVIDER_DEFINED_PREFIX)
+                    && !fields.containsKey(s.replace(JmsMessagePropertyAccessor.DASH, "-"))) {
+                    count++;
+                }
+            }
+            return count;
+        } catch (JMSException | RuntimeException _) {
+            return -1;
+        }
+    }
+
+    /**
+     * The observation of a message sent by a producer.
+     */
+    private final class SendObservation implements JMSObservation {
+
+        private final Context context;
+        private final JmsRequest request;
+
+        SendObservation(Context context, JmsRequest request) {
+            this.context = context;
+            this.request = request;
+        }
+
+        @Override
+        public void beforeSend(Message message) {
+            request.message(message);
+            inject(context, message);
+        }
+
+        @Override
+        public void complete(@Nullable Throwable error) {
             producerInstrumenter.end(context, request, null, error);
         }
     }
 
     /**
-     * Sends a message asynchronously in a {@code PRODUCER} span ended on completion.
-     *
-     * @param message            The message
-     * @param destination        The destination
-     * @param completionListener The completion listener, passed as is to the provider when {@code null} so it
-     *                           rejects it as required by Jakarta Messaging
-     * @param send               Sends the message, notifying the given completion listener
-     * @throws JMSException if the message cannot be sent
+     * The observation of a message processed by a listener.
      */
-    void sendAsync(Message message, @Nullable Destination destination, @Nullable CompletionListener completionListener, AsyncSend send) throws JMSException {
-        if (completionListener == null) {
-            send.send(null);
-            return;
-        }
-        JmsRequest request = JmsRequest.of(message, destination);
-        Context parentContext = Context.current();
-        if (!producerInstrumenter.shouldStart(parentContext, request)) {
-            send.send(completionListener);
-            return;
-        }
-        Context context = producerInstrumenter.start(parentContext, request);
-        CompletionListener tracingListener = new CompletionListener() {
-            @Override
-            public void onCompletion(Message sent) {
-                producerInstrumenter.end(context, request, null, null);
-                try (var _ = parentContext.makeCurrent()) {
-                    completionListener.onCompletion(sent);
-                }
-            }
+    private final class ProcessObservation implements JMSObservation {
 
-            @Override
-            public void onException(Message failed, Exception exception) {
-                producerInstrumenter.end(context, request, null, exception);
-                try (var _ = parentContext.makeCurrent()) {
-                    completionListener.onException(failed, exception);
-                }
-            }
-        };
-        Throwable error = null;
-        boolean sent = false;
-        Scope scope = context.makeCurrent();
-        try {
-            send.send(tracingListener);
-            sent = true;
-        } catch (JMSException | RuntimeException e) {
-            error = e;
-            throw e;
-        } finally {
-            scope.close();
-            if (!sent) {
-                // the completion listener is not notified when the send fails
-                producerInstrumenter.end(context, request, null, error);
-            }
-        }
-    }
+        private final Context context;
+        private final JmsRequest request;
 
-    /**
-     * Processes a received message in a {@code CONSUMER} span.
-     *
-     * @param listener        The listener processing the message
-     * @param message         The message
-     * @param destinationName The name of the destination the message was received from
-     */
-    void processMessage(MessageListener listener, Message message, @Nullable String destinationName) {
-        JmsRequest request = JmsRequest.of(message, destinationName);
-        // the parent is read from the message: the listener thread carries no trace of its own
-        Context parentContext = Context.root();
-        if (!consumerInstrumenter.shouldStart(parentContext, request)) {
-            listener.onMessage(message);
-            return;
+        ProcessObservation(Context context, JmsRequest request) {
+            this.context = context;
+            this.request = request;
         }
-        Context context = consumerInstrumenter.start(parentContext, request);
-        // Also expose the context through Micronaut's propagated context, so that work the listener
-        // hands off to a context-propagating executor or a reactive pipeline continues the trace.
-        PropagatedContext propagatedContext = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(context));
-        Throwable error = null;
-        Scope scope = context.makeCurrent();
-        try {
-            propagatedContext.propagate(() -> listener.onMessage(message));
-        } catch (RuntimeException e) {
-            error = e;
-            throw e;
-        } finally {
-            scope.close();
+
+        @Override
+        public PropagatedContext propagatedContext(PropagatedContext propagatedContext) {
+            // the span is current while the listener runs, and follows it to the threads the context propagates to
+            return propagatedContext.plus(new OpenTelemetryPropagationContext(context));
+        }
+
+        @Override
+        public void complete(@Nullable Throwable error) {
             consumerInstrumenter.end(context, request, null, error);
         }
-    }
-
-    /**
-     * Sends a message.
-     */
-    @FunctionalInterface
-    interface Send {
-        void send() throws JMSException;
-    }
-
-    /**
-     * Sends a message asynchronously.
-     */
-    @FunctionalInterface
-    interface AsyncSend {
-        void send(@Nullable CompletionListener completionListener) throws JMSException;
     }
 }

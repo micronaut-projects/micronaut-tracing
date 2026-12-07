@@ -15,7 +15,6 @@
  */
 package io.micronaut.tracing.opentracing.instrument.http;
 
-import io.micronaut.context.annotation.Value;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.async.propagation.ReactorPropagation;
 import io.micronaut.core.convert.ConversionService;
@@ -74,6 +73,7 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
     public static final String PROPERTY_BOOLEAN_ERROR_TAG = "tracing.opentracing.boolean-error-tag";
 
     private static final int HTTP_SUCCESS_CODE_UPPER_LIMIT = 299;
+    private static final int HTTP_ERROR_CODE_LOWER_LIMIT = 400;
     private static final String LOG_EVENT_ERROR = "error";
 
     protected final Tracer tracer;
@@ -108,9 +108,19 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
      * @param booleanErrorTag {@code true} to use a boolean error tag
      * @since 8.4.0
      */
-    @Inject
-    public void setBooleanErrorTag(@Value("${" + PROPERTY_BOOLEAN_ERROR_TAG + ":false}") boolean booleanErrorTag) {
+    public void setBooleanErrorTag(boolean booleanErrorTag) {
         this.booleanErrorTag = booleanErrorTag;
+    }
+
+    /**
+     * Applies the OpenTracing HTTP configuration.
+     *
+     * @param configuration the configuration
+     * @since 8.4.0
+     */
+    @Inject
+    public void setConfiguration(OpenTracingHttpConfiguration configuration) {
+        this.booleanErrorTag = configuration.isBooleanErrorTag();
     }
 
     /**
@@ -124,18 +134,40 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
                                    HttpResponse<?> response,
                                    Span span) {
         int code = response.code();
-        if (code > HTTP_SUCCESS_CODE_UPPER_LIMIT) {
-            span.setTag(TAG_HTTP_STATUS_CODE, code);
-            String reason = HttpStatus.getDefaultReason(code);
-            if (booleanErrorTag) {
-                span.setTag(TAG_ERROR, true);
-                span.log(Map.of(Fields.EVENT, LOG_EVENT_ERROR, Fields.MESSAGE, reason));
-            } else {
-                span.setTag(TAG_ERROR, reason);
-            }
+        Throwable error = request.getAttribute(ERROR, Throwable.class).orElse(null);
+        boolean failed = setStatusTags(span, code);
+        if (error != null) {
+            setErrorTags(span, error);
+        } else if (failed && booleanErrorTag) {
+            // one error event per span: with the exception details when there is one, otherwise the reason
+            span.log(Map.of(Fields.EVENT, LOG_EVENT_ERROR, Fields.MESSAGE, HttpStatus.getDefaultReason(code)));
         }
-        request.getAttribute(ERROR, Throwable.class)
-                .ifPresent(error -> setErrorTags(span, error));
+    }
+
+    /**
+     * Records the status code of a response that is not a success, and the {@value #TAG_ERROR} tag of a failed
+     * one, without a log event. With the boolean error tag, only a status of 400 or above is a failure: a
+     * redirect or a {@code 304 Not Modified} is not. Without it, the tag holds the reason of any status above
+     * 299, as in earlier versions.
+     *
+     * @param span the span
+     * @param code the status code
+     * @return whether the response is a failure that needs an error log event with the boolean error tag
+     */
+    boolean setStatusTags(Span span, int code) {
+        if (code <= HTTP_SUCCESS_CODE_UPPER_LIMIT) {
+            return false;
+        }
+        span.setTag(TAG_HTTP_STATUS_CODE, code);
+        if (!booleanErrorTag) {
+            span.setTag(TAG_ERROR, HttpStatus.getDefaultReason(code));
+            return false;
+        }
+        if (code < HTTP_ERROR_CODE_LOWER_LIMIT) {
+            return false;
+        }
+        span.setTag(TAG_ERROR, true);
+        return true;
     }
 
     /**

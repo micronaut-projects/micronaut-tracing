@@ -133,6 +133,8 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
         return InterceptPhase.TRACE.getPosition() - 1;
     }
 
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
+    @SuppressWarnings("java:S1181")
     @Override
     public @Nullable Object intercept(MethodInvocationContext<Object, Object> context) {
         HandlerMethod method = methods.get(context);

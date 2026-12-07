@@ -176,6 +176,23 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
         @Override
         public void accept(@Nullable HttpResponse<?> response, @Nullable Throwable error) {
             Throwable failure = error instanceof CompletionException && error.getCause() != null ? error.getCause() : error;
+            try {
+                end(response, failure);
+            } finally {
+                // the returned stage completes even if ending the span or restoring the context fails
+                try {
+                    if (completionContext.isBound()) {
+                        complete(response, failure);
+                    } else {
+                        completionContext.propagate(() -> complete(response, failure));
+                    }
+                } finally {
+                    complete(response, failure);
+                }
+            }
+        }
+
+        private void end(@Nullable HttpResponse<?> response, @Nullable Throwable failure) {
             if (tryEnd()) {
                 if (failure instanceof CancellationException) {
                     instrumenter.end(context, request, null, null);
@@ -188,11 +205,6 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
                 } else {
                     instrumenter.end(context, request, response, null);
                 }
-            }
-            if (completionContext.isBound()) {
-                complete(response, failure);
-            } else {
-                completionContext.propagate(() -> complete(response, failure));
             }
         }
 

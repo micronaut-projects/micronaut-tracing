@@ -63,8 +63,8 @@ class TraceInspectorEnablementSpec extends Specification {
         when:
         context.getBean(OpenTelemetry).getTracer("test").spanBuilder("dev").startSpan().end()
 
-        then:
-        context.getBean(TraceInspector).traces()*.name() == ["dev"]
+        then: 'the startup trace, active in the dev environment, is recorded too'
+        context.getBean(TraceInspector).traces()*.name() as Set == ["dev", "micronaut.startup"] as Set
 
         cleanup:
         context.close()

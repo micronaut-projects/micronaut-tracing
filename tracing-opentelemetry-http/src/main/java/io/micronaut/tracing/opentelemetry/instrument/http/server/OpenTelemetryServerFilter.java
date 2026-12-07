@@ -43,8 +43,6 @@ import reactor.core.publisher.Mono;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
-import java.util.List;
-import java.util.function.Predicate;
 
 import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
 
@@ -82,6 +80,8 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     static final String SPAN = OpenTelemetryServerFilter.class.getName() + "-span";
 
     private final Instrumenter<HttpRequest<?>, Object> instrumenter;
+    @Nullable
+    private final ManagementEndpointExclusions managementEndpoints;
 
     /**
      * @param exclusionsConfig The {@link OpenTelemetryExclusionsConfiguration}
@@ -91,35 +91,21 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     @Deprecated(since = "8.4.0")
     public OpenTelemetryServerFilter(@Nullable OpenTelemetryExclusionsConfiguration exclusionsConfig,
                                      @Named("micronautHttpServerTelemetryInstrumenter") Instrumenter<HttpRequest<?>, Object> instrumenter) {
-        this(exclusionsConfig, List.of(), instrumenter);
+        this(exclusionsConfig, (ManagementEndpointExclusions) null, instrumenter);
     }
 
     /**
      * @param exclusionsConfig    The {@link OpenTelemetryExclusionsConfiguration}
-     * @param managementEndpoints The paths of the management endpoints, excluded with the configured patterns
+     * @param managementEndpoints The management endpoints excluded from the tracing
      * @param instrumenter        The {@link OpenTelemetryHttpServerConfig}
      */
     @Inject
     OpenTelemetryServerFilter(@Nullable OpenTelemetryExclusionsConfiguration exclusionsConfig,
-                              ManagementEndpointExclusions managementEndpoints,
+                              @Nullable ManagementEndpointExclusions managementEndpoints,
                               @Named("micronautHttpServerTelemetryInstrumenter") Instrumenter<HttpRequest<?>, Object> instrumenter) {
-        this(exclusionsConfig, managementEndpoints.patterns(), instrumenter);
-    }
-
-    private OpenTelemetryServerFilter(@Nullable OpenTelemetryExclusionsConfiguration exclusionsConfig,
-                                      List<String> managementEndpoints,
-                                      Instrumenter<HttpRequest<?>, Object> instrumenter) {
-        super(exclusionTest(exclusionsConfig, managementEndpoints));
+        super(exclusionsConfig == null ? null : exclusionsConfig.exclusionTest());
         this.instrumenter = instrumenter;
-    }
-
-    @Nullable
-    private static Predicate<String> exclusionTest(@Nullable OpenTelemetryExclusionsConfiguration exclusionsConfig,
-                                                   List<String> managementEndpoints) {
-        if (exclusionsConfig == null) {
-            exclusionsConfig = new OpenTelemetryExclusionsConfiguration();
-        }
-        return exclusionsConfig.exclusionTest(managementEndpoints);
+        this.managementEndpoints = managementEndpoints;
     }
 
     @Override
@@ -139,7 +125,8 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     public Publisher<HttpResponse<?>> startSpan(HttpRequest<?> request,
                                                 MutablePropagatedContext propagatedContext,
                                                 FilterContinuation<Publisher<HttpResponse<?>>> continuation) {
-        if (shouldExclude(request.getPath())) {
+        if (shouldExclude(request.getPath())
+            || managementEndpoints != null && managementEndpoints.isExcluded(request)) {
             return continuation.proceed();
         }
         if (request.getAttribute(SPAN).orElse(null) instanceof ServerSpan inFlight) {

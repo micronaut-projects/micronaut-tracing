@@ -16,6 +16,8 @@ dependencies {
     testImplementation projects.micronautTracingOpentelemetryAnnotation
     testImplementation mnJms.micronaut.jms.activemq.classic
     testImplementation libs.activemq.broker
+    // the real Amazon SQS JMS provider, to check the message attributes of its outgoing requests
+    testImplementation mnJms.micronaut.jms.sqs
 }
 
 micronautBuild {

@@ -134,7 +134,7 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
             return context.proceed();
         }
         Context spanContext = instrumenter.start(parentContext, run).with(EXECUTION, execution);
-        try (PropagatedContext.Scope ignore = PropagatedContext.getOrEmpty()
+        try (var _ = PropagatedContext.getOrEmpty()
             .plus(new OpenTelemetryPropagationContext(spanContext))
             .propagate()) {
             Object result = context.proceed();

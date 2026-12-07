@@ -164,7 +164,7 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
             Span.fromContext(spanContext).recordException(error);
         }
         SpanEnd spanEnd = new SpanEnd(instrumenter, spanContext, invocation);
-        try (PropagatedContext.Scope ignore = PropagatedContext.getOrEmpty()
+        try (var _ = PropagatedContext.getOrEmpty()
             .plus(new OpenTelemetryPropagationContext(spanContext))
             .propagate()) {
             if (method.synchronous()) {

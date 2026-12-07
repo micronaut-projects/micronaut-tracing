@@ -17,7 +17,6 @@ package io.micronaut.tracing.opentelemetry.instrument.http.server;
 
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
@@ -25,7 +24,8 @@ import io.micronaut.http.BasicHttpAttributes;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpVersion;
-import io.micronaut.http.uri.UriMatchTemplate;
+import io.micronaut.http.uri.RouteTemplate;
+import io.micronaut.http.uri.UriRouteTemplate;
 import io.micronaut.web.router.RouteAttributes;
 import io.micronaut.web.router.UriRouteInfo;
 import io.opentelemetry.instrumentation.api.semconv.http.HttpServerAttributesGetter;
@@ -40,11 +40,6 @@ enum MicronautHttpServerAttributesGetter implements HttpServerAttributesGetter<H
     INSTANCE;
 
     private static final Map<HttpVersion, String> PROTOCOL_VERSION = Map.of(HTTP_1_0, "1.0", HTTP_1_1, "1.1", HTTP_2_0, "2.0");
-    /**
-     * Bounds the route cache, should routes be created dynamically.
-     */
-    private static final int MAX_CACHED_ROUTES = 1024;
-    private static final Map<UriMatchTemplate, String> ROUTES = new ConcurrentHashMap<>();
 
     @Override
     public String getHttpRequestMethod(HttpRequest<Object> request) {
@@ -87,18 +82,12 @@ enum MicronautHttpServerAttributesGetter implements HttpServerAttributesGetter<H
     @Nullable
     public String getHttpRoute(HttpRequest<Object> request) {
         if (RouteAttributes.getRouteInfo(request).orElse(null) instanceof UriRouteInfo<?, ?> routeInfo) {
-            // the templates of the routes are fixed: compute the path of each one once. The cache is keyed by
-            // the template (its hash code is the one of the template string) rather than the route, which
-            // would retain the beans of the application context
-            UriMatchTemplate template = routeInfo.getUriMatchTemplate();
-            String route = ROUTES.get(template);
-            if (route == null) {
-                route = template.toPathString();
-                if (ROUTES.size() < MAX_CACHED_ROUTES) {
-                    ROUTES.putIfAbsent(template, route);
-                }
-            }
-            return route;
+            // getUriMatchTemplate() throws for a route declared with a template of another language. The path
+            // of a URI template is cached by the template, which the route reuses
+            RouteTemplate template = routeInfo.getRouteTemplate();
+            return template instanceof UriRouteTemplate uriTemplate
+                ? uriTemplate.getUriMatchTemplate().toPathString()
+                : template.expression();
         }
         return BasicHttpAttributes.getUriTemplate(request).orElse(null);
     }

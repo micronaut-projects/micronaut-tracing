@@ -18,8 +18,8 @@ The following execution models are covered by tests, in both propagation modes u
 | For example a virtual thread executor created with `Executors.newVirtualThreadPerTaskExecutor()`.
 
 | `ExecutorService` beans, `@Async` methods (`void` and `CompletableFuture`)
-| With `micronaut-context-propagation`
-| The `micronaut-context-propagation` module instruments the `ExecutorService` beans (including the executor of `@Async`, `scheduled` by default). Without it the task runs without the context of the caller.
+| Yes
+| Micronaut Framework 5.3+ instruments the `ExecutorService` beans (including the executor of `@Async`, `scheduled` by default) in `micronaut-context`. The executors configured under `micronaut.executors` propagate the context unless their `propagate-context` property is `false`, in which case the task runs without the context of the caller.
 
 | `CompletableFuture.supplyAsync(task, executor)`
 | With an instrumented executor
@@ -34,8 +34,8 @@ The following execution models are covered by tests, in both propagation modes u
 | The HTTP client reads the context from the Reactor context. `Span.current()` after a thread switch requires `micronaut-reactor`, which instruments the schedulers; otherwise use `OpenTelemetryReactorPropagation.currentContext(contextView)`.
 
 | Kotlin coroutines: `delay`, `withContext(Dispatchers.Default / IO / IO.limitedParallelism(n))`, suspend `@NewSpan` methods and HTTP clients
-| Thread-local mode only
-| See the scoped-value mode below.
+| Yes
+| The coroutine context element of Micronaut makes the context current when a coroutine resumes and restores the previous context of the thread when it suspends.
 
 | Coroutines launched in a custom `CoroutineScope`
 | With the propagated context element
@@ -50,6 +50,6 @@ The threads of executors and Reactor schedulers are left without the context of 
 
 == The scoped-value propagation mode
 
-With `micronaut.propagation: scoped-value` (Micronaut Framework 5.3+), the propagated context is bound with a `ScopedValue` for the extent of a callback instead of a thread local. The OpenTelemetry tracing works in this mode: the HTTP server and client, `@NewSpan`, `@ExecuteOn`, virtual threads, the instrumented executors and Reactor behave as in the default `thread-local` mode, and the OpenTelemetry context is still made current on the thread for the extent of each callback, so `Span.current()` and the MDC correlation keep working.
+With `micronaut.propagation: scoped-value` (Micronaut Framework 5.3+), the propagated context is bound with a `ScopedValue` for the extent of a callback instead of a thread local. The OpenTelemetry tracing works in this mode: the HTTP server and client, `@NewSpan`, `@ExecuteOn`, virtual threads, the instrumented executors, Reactor, Kotlin coroutines, `@Scheduled` methods and WebSocket handlers behave as in the default `thread-local` mode, and the OpenTelemetry context is still made current on the thread for the extent of each callback, so `Span.current()` and the MDC correlation keep working.
 
-CAUTION: Kotlin suspend functions do not work in the scoped-value mode with Micronaut Framework 5.3: the coroutine context element of Micronaut opens a scope, which the scoped-value mode doesn't support, so dispatched coroutines fail. Use the default `thread-local` mode with coroutines. The Kafka consumer instrumentation only makes the record context current with the OpenTelemetry API in this mode, so `@Async` methods called from a listener don't continue the trace of the record.
+CAUTION: The Kafka consumer instrumentation only makes the record context current with the OpenTelemetry API in this mode, so `@Async` methods called from a listener don't continue the trace of the record.

@@ -50,6 +50,7 @@ import jakarta.inject.Singleton;
 import java.util.Arrays;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Traces the runs of the {@code @Scheduled} methods: each invocation of a method by the scheduler is an
@@ -63,11 +64,12 @@ import java.util.concurrent.CompletionStage;
  * the interceptor only starts a span when the {@link ScheduledExecution} of the current propagated context is the
  * invocation of the intercepted method.</p>
  *
- * <p>The run of an {@code @Async} scheduled method is traced on the thread that runs it, by
- * {@link AsyncScheduledSpanInterceptor}, which is ordered after the {@code AsyncInterceptor}: the span covers the
- * work of the method, also of a {@code void} method, and not only its dispatch. The scheduled invocation reaches
- * that thread through the propagated context, so a run on an executor that does not propagate the context is not
- * traced.</p>
+ * <p>The span of the run of an {@code @Async} scheduled method starts before the other tracing interceptors of
+ * the method, such as {@code @NewSpan}, so their spans are children of the run, and ends on the thread that runs
+ * the method, in {@link AsyncScheduledSpanInterceptor}, which is ordered after the {@code AsyncInterceptor}: the
+ * span covers the work of the method, also of a {@code void} method, and not only its dispatch. The run reaches
+ * that thread through the propagated context; on an executor that does not propagate the context, the span of a
+ * {@code void} method is not ended, so not exported.</p>
  *
  * <p>Disabled with {@code tracing.opentelemetry.scheduled.enabled=false}.</p>
  *
@@ -103,6 +105,11 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      * method within the run does not start a second span.
      */
     private static final ContextKey<ScheduledExecution> EXECUTION = ContextKey.named("micronaut-scheduled-execution");
+
+    /**
+     * The run of an {@code @Async} scheduled method started before its dispatch, ended where the method runs.
+     */
+    private static final ContextKey<AsyncRun> ASYNC_RUN = ContextKey.named("micronaut-scheduled-async-run");
 
     private static final SpanNameExtractor<ClassAndMethod> NAMES =
         CodeSpanNameExtractor.create(ClassAndMethod.codeAttributesGetter());
@@ -141,16 +148,16 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      */
     @Nullable Object intercept(MethodInvocationContext<Object, Object> context, boolean asyncPhase) {
         ScheduledExecution execution = ScheduledExecution.current().orElse(null);
-        if (execution == null
-            || !isInvocationOf(execution.method(), context)
-            || Context.current().get(EXECUTION) == execution) {
+        if (execution == null || !isInvocationOf(execution.method(), context)) {
+            return context.proceed();
+        }
+        if (asyncPhase) {
+            return proceedInAsyncRun(context, execution);
+        }
+        if (Context.current().get(EXECUTION) == execution) {
             return context.proceed();
         }
         ScheduledMethod method = methods.get(context);
-        if (method.async() != asyncPhase) {
-            // an @Async method is traced where it runs, after the AsyncInterceptor dispatched it
-            return context.proceed();
-        }
         ScheduledRun run = new ScheduledRun(method, execution.schedule());
         // a run is the root of a new trace, whatever the context of the scheduler thread
         Context parentContext = Context.root();
@@ -158,20 +165,61 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
             return context.proceed();
         }
         Context spanContext = instrumenter.start(parentContext, run).with(EXECUTION, execution);
-        PropagatedContext propagatedContext = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(spanContext));
+        AsyncRun asyncRun = null;
+        if (method.async()) {
+            // the span is ended where the method runs, after the AsyncInterceptor dispatched it
+            asyncRun = new AsyncRun(execution, run, spanContext);
+            spanContext = spanContext.with(ASYNC_RUN, asyncRun);
+        }
+        Context runContext = spanContext;
         try {
             // the callback form works in both the thread-local and the scoped-value propagation modes
-            Object result = propagatedContext.propagate(() -> context.proceed());
-            if (result instanceof CompletionStage<?> stage) {
+            Object result = PropagatedContext.getOrEmpty()
+                .plus(new OpenTelemetryPropagationContext(runContext))
+                .propagate(() -> context.proceed());
+            if (asyncRun != null) {
+                if (result instanceof CompletionStage<?> stage) {
+                    // also ends the run when the executor did not propagate it to the thread of the method
+                    AsyncRun pending = asyncRun;
+                    stage.whenComplete((value, error) -> pending.end(value, unwrap(error)));
+                }
+            } else if (result instanceof CompletionStage<?> stage) {
                 // the run ends when the stage of the method completes, not when it returns
-                stage.whenComplete((value, error) -> instrumenter.end(spanContext, run, value, unwrap(error)));
+                stage.whenComplete((value, error) -> instrumenter.end(runContext, run, value, unwrap(error)));
             } else {
-                instrumenter.end(spanContext, run, result, null);
+                instrumenter.end(runContext, run, result, null);
             }
             return result;
         } catch (Throwable e) {
-            instrumenter.end(spanContext, run, null, e);
+            if (asyncRun != null) {
+                asyncRun.end(null, e);
+            } else {
+                instrumenter.end(runContext, run, null, e);
+            }
+            throw e;
+        }
+    }
+
+    /**
+     * Runs an {@code @Async} scheduled method on the thread of its executor, in the run started before its
+     * dispatch, and ends the run when the method returns, or when its stage completes.
+     */
+    private @Nullable Object proceedInAsyncRun(MethodInvocationContext<Object, Object> context, ScheduledExecution execution) {
+        AsyncRun asyncRun = Context.current().get(ASYNC_RUN);
+        // only the dispatched invocation ends the run, not a nested invocation of the method within it
+        if (asyncRun == null || asyncRun.execution != execution || !asyncRun.claimed.compareAndSet(false, true)) {
+            return context.proceed();
+        }
+        try {
+            Object result = context.proceed();
+            if (result instanceof CompletionStage<?> stage) {
+                stage.whenComplete((value, error) -> asyncRun.end(value, unwrap(error)));
+            } else {
+                asyncRun.end(result, null);
+            }
+            return result;
+        } catch (Throwable e) {
+            asyncRun.end(null, e);
             throw e;
         }
     }
@@ -205,6 +253,31 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      * @param async        whether the method is {@code @Async}, so traced by {@link AsyncScheduledSpanInterceptor}
      */
     record ScheduledMethod(String spanName, String functionName, boolean async) {
+    }
+
+    /**
+     * The run of an {@code @Async} scheduled method, ended once: on the thread that runs the method, or by the
+     * dispatching thread when the dispatch fails or the stage of the method completes.
+     */
+    private final class AsyncRun {
+
+        private final ScheduledExecution execution;
+        private final ScheduledRun run;
+        private final Context spanContext;
+        private final AtomicBoolean claimed = new AtomicBoolean();
+        private final AtomicBoolean ended = new AtomicBoolean();
+
+        AsyncRun(ScheduledExecution execution, ScheduledRun run, Context spanContext) {
+            this.execution = execution;
+            this.run = run;
+            this.spanContext = spanContext;
+        }
+
+        void end(@Nullable Object result, @Nullable Throwable error) {
+            if (ended.compareAndSet(false, true)) {
+                instrumenter.end(spanContext, run, result, error);
+            }
+        }
     }
 
     /**

@@ -21,9 +21,9 @@ import io.micronaut.aop.MethodInterceptor;
 import io.micronaut.aop.MethodInvocationContext;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.tracing.opentelemetry.annotation.ScheduledSpan;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Traces the runs of the {@code @Async} scheduled methods on the thread that runs them: ordered after the

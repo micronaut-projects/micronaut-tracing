@@ -110,7 +110,15 @@ public final class HttpServerCodeAttributesExtractor implements AttributesExtrac
         // the attributes are only added on start
     }
 
-    private synchronized CodeFunction resolve(MethodBasedRouteInfo<?, ?> route) {
+    private CodeFunction resolve(MethodBasedRouteInfo<?, ?> route) {
+        if (functions.get().size() >= MAX_CACHED_ROUTES) {
+            // the cache is full: compute the name without the lock rather than serializing the later routes
+            return CodeFunction.of(route);
+        }
+        return resolveAndCache(route);
+    }
+
+    private synchronized CodeFunction resolveAndCache(MethodBasedRouteInfo<?, ?> route) {
         Map<Object, CodeFunction> current = functions.get();
         CodeFunction function = current.get(route);
         if (function != null) {

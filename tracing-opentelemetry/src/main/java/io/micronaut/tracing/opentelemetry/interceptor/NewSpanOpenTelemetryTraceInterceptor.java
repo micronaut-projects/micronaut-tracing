@@ -180,6 +180,28 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
     }
 
     /**
+     * Completes the propagated context of the caller of a reactive method with its current OpenTelemetry
+     * context, when it has no OpenTelemetry element (e.g. a call outside of an HTTP request) or one that is not
+     * current (e.g. a child span the caller made current with {@code makeCurrent()}), so that the downstream
+     * callbacks run in the context of the caller, not in the span of the method.
+     *
+     * @param callerContext the propagated context of the caller
+     * @return the propagated context of the caller, with its OpenTelemetry context
+     */
+    private static PropagatedContext withCurrentOpenTelemetryContext(PropagatedContext callerContext) {
+        Context current = Context.current();
+        OpenTelemetryPropagationContext element = callerContext.findOrNull(OpenTelemetryPropagationContext.class);
+        if (element == null) {
+            return callerContext.plus(new OpenTelemetryPropagationContext(current));
+        }
+        if (element.context() == current) {
+            return callerContext;
+        }
+        // the caller made a context current without propagating it, e.g. a child span with makeCurrent()
+        return callerContext.replace(element, new OpenTelemetryPropagationContext(current));
+    }
+
+    /**
      * The per-method data of the interceptor.
      *
      * @param tracedMethod   the span data of the method
@@ -191,21 +213,6 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
                                  @Nullable ClassAndMethod classAndMethod,
                                  boolean synchronous,
                                  boolean single) {
-    }
-
-    /**
-     * Completes the propagated context of the caller of a reactive method with its current OpenTelemetry
-     * context, when it has no OpenTelemetry element (e.g. a call outside of an HTTP request), so that the
-     * span of the method is not left current while the caller consumes the signals.
-     *
-     * @param callerContext the propagated context of the caller
-     * @return the propagated context of the caller, with its OpenTelemetry context
-     */
-    private static PropagatedContext withCurrentOpenTelemetryContext(PropagatedContext callerContext) {
-        if (callerContext.find(OpenTelemetryPropagationContext.class).isPresent()) {
-            return callerContext;
-        }
-        return callerContext.plus(new OpenTelemetryPropagationContext(Context.current()));
     }
 
     /**

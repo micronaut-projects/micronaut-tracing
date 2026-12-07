@@ -290,34 +290,36 @@ public final class DefaultTraceInspector implements TraceInspector {
         switch (type) {
             case STRING -> appendQuoted(out, (String) value.getValue());
             case BYTES -> appendBytes(out, (ByteBuffer) value.getValue());
-            case ARRAY -> {
-                out.append('[');
-                List<?> elements = (List<?>) value.getValue();
-                for (int i = 0; i < elements.size() && out.length() < maxAttributeLength; i++) {
-                    if (i > 0) {
-                        out.append(',');
-                    }
-                    append(out, (Value<?>) elements.get(i), depth + 1);
-                }
-                out.append(']');
-            }
-            case KEY_VALUE_LIST -> {
-                out.append('{');
-                List<?> entries = (List<?>) value.getValue();
-                for (int i = 0; i < entries.size() && out.length() < maxAttributeLength; i++) {
-                    if (i > 0) {
-                        out.append(',');
-                    }
-                    KeyValue entry = (KeyValue) entries.get(i);
-                    appendQuoted(out, entry.getKey());
-                    out.append(':');
-                    append(out, entry.getValue(), depth + 1);
-                }
-                out.append('}');
-            }
+            case ARRAY -> appendArray(out, (List<?>) value.getValue(), depth);
+            case KEY_VALUE_LIST -> appendKeyValues(out, (List<?>) value.getValue(), depth);
             case EMPTY -> out.append("null");
             default -> appendBounded(out, String.valueOf(value.getValue()));
         }
+    }
+
+    private void appendArray(StringBuilder out, List<?> elements, int depth) {
+        out.append('[');
+        for (int i = 0; i < elements.size() && out.length() < maxAttributeLength; i++) {
+            if (i > 0) {
+                out.append(',');
+            }
+            append(out, (Value<?>) elements.get(i), depth + 1);
+        }
+        out.append(']');
+    }
+
+    private void appendKeyValues(StringBuilder out, List<?> entries, int depth) {
+        out.append('{');
+        for (int i = 0; i < entries.size() && out.length() < maxAttributeLength; i++) {
+            if (i > 0) {
+                out.append(',');
+            }
+            KeyValue entry = (KeyValue) entries.get(i);
+            appendQuoted(out, entry.getKey());
+            out.append(':');
+            append(out, entry.getValue(), depth + 1);
+        }
+        out.append('}');
     }
 
     private void appendBounded(StringBuilder out, String value) {

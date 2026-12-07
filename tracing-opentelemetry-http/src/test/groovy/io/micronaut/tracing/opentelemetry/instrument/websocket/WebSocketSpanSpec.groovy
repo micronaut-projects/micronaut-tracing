@@ -230,6 +230,42 @@ class WebSocketSpanSpec extends Specification {
         futureClient?.close()
     }
 
+    void 'the CompletionStage of a handler is returned as is, so cancelling it cancels the handler work and ends the span'() {
+        given:
+        start()
+        PendingServer server = context.getBean(PendingServer)
+
+        when:
+        CompletionStage<String> returned = server.onMessage('lobby', 'hello', null)
+
+        then:
+        returned.is(server.pending)
+
+        when:
+        returned.toCompletableFuture().cancel(true)
+
+        then:
+        server.pending.cancelled
+        SpanData message = span('MESSAGE /pending/{room}', PendingServer.name)
+        message.status.statusCode == StatusCode.ERROR
+    }
+
+    void 'the single value of a Mono handler completes without cancelling the source'() {
+        given:
+        start()
+        SingleServer server = context.getBean(SingleServer)
+
+        when:
+        String value = server.onMessage('lobby', 'hello', null).block()
+
+        then:
+        value == 'hello'
+        server.succeeded
+        !server.cancelled
+        SpanData message = span('MESSAGE /single/{room}', SingleServer.name)
+        message.status.statusCode == StatusCode.UNSET
+    }
+
     void 'a reactive handler that throws or fails has the error status'() {
         given:
         start()
@@ -379,6 +415,33 @@ class WebSocketSpanSpec extends Specification {
                 return CompletableFuture.failedFuture(new IllegalStateException('future boom'))
             }
             session.sendAsync(message)
+        }
+    }
+
+    @Requires(property = 'spec.name', value = SPEC_NAME)
+    @ServerWebSocket('/pending/{room}')
+    static class PendingServer {
+
+        final CompletableFuture<String> pending = new CompletableFuture<>()
+
+        @OnMessage
+        CompletionStage<String> onMessage(String room, String message, WebSocketSession session) {
+            pending
+        }
+    }
+
+    @Requires(property = 'spec.name', value = SPEC_NAME)
+    @ServerWebSocket('/single/{room}')
+    static class SingleServer {
+
+        volatile boolean succeeded
+        volatile boolean cancelled
+
+        @OnMessage
+        Mono<String> onMessage(String room, String message, WebSocketSession session) {
+            Mono.just(message)
+                .doOnSuccess { succeeded = true }
+                .doOnCancel { cancelled = true }
         }
     }
 

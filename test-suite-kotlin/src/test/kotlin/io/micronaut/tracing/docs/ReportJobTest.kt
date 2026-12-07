@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 
 @Property(name = "spec.name", value = "ReportJobTest")
+@Property(name = "tracing.opentelemetry.test.reset-before-each", value = "false") // the job runs at startup
 @MicronautTest(startApplication = false)
 class ReportJobTest {
 

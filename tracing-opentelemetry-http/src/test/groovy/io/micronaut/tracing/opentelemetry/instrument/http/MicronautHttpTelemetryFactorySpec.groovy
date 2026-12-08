@@ -9,6 +9,8 @@ import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.MutableHttpRequest
 import io.micronaut.http.annotation.Controller
+import io.micronaut.http.filter.FilterContinuation
+import io.micronaut.tracing.opentelemetry.instrument.http.client.OpenTelemetryClientFilter
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientResponseException
@@ -44,6 +46,9 @@ import jakarta.inject.Singleton
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class MicronautHttpTelemetryFactorySpec extends Specification {
@@ -75,7 +80,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
 
     void "starts ApplicationContext with default http telemetry instrumenters"() {
         when:
-        context = startContext()
+        context = startContext(false)
 
         then:
         context.getBean(Instrumenter, Qualifiers.byName("micronautHttpClientTelemetryInstrumenter"))
@@ -84,7 +89,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
 
     void "records default http request duration metrics"() {
         given:
-        context = startContext()
+        context = startContext(false)
         def server = context.getBean(EmbeddedServer).start()
         def client = context.getBean(TestClient)
 
@@ -104,7 +109,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
 
     void "uses replacement client and server span name extractors"() {
         given:
-        context = startContext()
+        context = startContext(true)
         def server = context.getBean(EmbeddedServer).start()
         def client = context.getBean(TestClient)
 
@@ -124,7 +129,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
 
     void "applies client and server list contributors and preserves route attribute"() {
         given:
-        context = startContext()
+        context = startContext(true)
         def server = context.getBean(EmbeddedServer).start()
         def client = context.getBean(TestClient)
 
@@ -159,7 +164,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
 
     void "uses replacement client and server error cause extractors on failures"() {
         given:
-        context = startContext()
+        context = startContext(true)
         def server = context.getBean(EmbeddedServer).start()
         def client = context.getBean(TestClient)
 
@@ -174,8 +179,8 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
             def serverSpan = spans.find { it.kind == SpanKind.SERVER }
             clientSpan
             serverSpan
-            clientSpan.events.any { it.attributes.get(ExceptionAttributes.EXCEPTION_TYPE) == ClientMappedException.canonicalName }
-            serverSpan.events.any { it.attributes.get(ExceptionAttributes.EXCEPTION_TYPE) == ServerMappedException.canonicalName }
+            clientSpan.events*.attributes*.get(ExceptionAttributes.EXCEPTION_TYPE) == [ClientMappedException.canonicalName]
+            serverSpan.events*.attributes*.get(ExceptionAttributes.EXCEPTION_TYPE) == [ServerMappedException.canonicalName]
             CustomHttpTelemetryFactory.clientErrorCauseExtractorInvocations.get() == 1
             CustomHttpTelemetryFactory.serverErrorCauseExtractorInvocations.get() == 1
         }
@@ -184,9 +189,9 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         server?.stop()
     }
 
-    void "uses replacement client and server span status extractors on failures"() {
+    void "uses replacement client and server span status extractors that leave failures unset"() {
         given:
-        context = startContext()
+        context = startContext(true)
         def server = context.getBean(EmbeddedServer).start()
         def client = context.getBean(TestClient)
 
@@ -201,8 +206,8 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
             def serverSpan = spans.find { it.kind == SpanKind.SERVER }
             clientSpan
             serverSpan
-            clientSpan.status.statusCode == StatusCode.OK
-            serverSpan.status.statusCode == StatusCode.OK
+            clientSpan.status.statusCode == StatusCode.UNSET
+            serverSpan.status.statusCode == StatusCode.UNSET
             serverSpan.attributes.get(HttpAttributes.HTTP_ROUTE) == "/failure"
             CustomHttpTelemetryFactory.clientStatusExtractor.get() == 1
             CustomHttpTelemetryFactory.serverStatusExtractor.get() == 1
@@ -212,11 +217,41 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         server?.stop()
     }
 
-    private static ApplicationContext startContext() {
+    void "ends the client span once when the rest of the filter chain #description"() {
+        given:
+        context = startContext(true)
+        def filter = context.getBean(OpenTelemetryClientFilter)
+        FilterContinuation<CompletionStage<HttpResponse<?>>> continuation = Mock()
+        continuation.proceed() >> { args -> chainResult.call() }
+
+        when:
+        def response = null
+        Throwable error = null
+        try {
+            response = filter.doFilter(HttpRequest.GET("/chain"), continuation).toCompletableFuture().get(10, TimeUnit.SECONDS)
+        } catch (IllegalStateException e) {
+            error = e
+        }
+
+        then:
+        response == null
+        (error != null) == failed
+        context.getBean(InMemorySpanExporter).finishedSpanItems*.kind == [SpanKind.CLIENT]
+        CustomHttpTelemetryFactory.clientListenerStart.get() == 1
+        CustomHttpTelemetryFactory.clientListenerEnd.get() == 1
+
+        where:
+        description                     | chainResult                                         | failed
+        'completes without a response'  | { -> CompletableFuture.completedFuture(null) }      | false
+        'throws'                        | { -> throw new IllegalStateException('chain') }     | true
+    }
+
+    private static ApplicationContext startContext(boolean custom) {
         ApplicationContext.run([
-            "spec.name"                 : SPEC_NAME,
-            "otel.register.global"      : false,
-            "micronaut.application.name": "test-app"
+            "spec.name"                     : SPEC_NAME,
+            "otel.register.global"          : false,
+            "micronaut.application.name"    : "test-app",
+            "custom.http.telemetry.enabled" : custom
         ], Environment.TEST)
     }
 
@@ -272,6 +307,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
     }
 
     @Requires(property = "spec.name", value = SPEC_NAME)
+    @Requires(property = "custom.http.telemetry.enabled", value = "true")
     @Factory
     static class CustomHttpTelemetryFactory {
 
@@ -322,8 +358,8 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         @Replaces(bean = SpanStatusExtractor, factory = MicronautHttpClientTelemetryFactory, qualifier = MicronautHttpClientTelemetryFactory.Client)
         SpanStatusExtractor<MutableHttpRequest<Object>, HttpResponse<Object>> clientSpanStatusExtractor() {
             { SpanStatusBuilder spanStatusBuilder, MutableHttpRequest<Object> request, HttpResponse<Object> response, Throwable error ->
+                // deliberately leaves the status unset
                 clientStatusExtractor.incrementAndGet()
-                spanStatusBuilder.setStatus(StatusCode.OK)
             } as SpanStatusExtractor<MutableHttpRequest<Object>, HttpResponse<Object>>
         }
 
@@ -332,8 +368,8 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         @Replaces(bean = SpanStatusExtractor, factory = MicronautHttpServerTelemetryFactory, qualifier = MicronautHttpServerTelemetryFactory.Server)
         SpanStatusExtractor<HttpRequest<Object>, HttpResponse<Object>> serverSpanStatusExtractor() {
             { SpanStatusBuilder spanStatusBuilder, HttpRequest<Object> request, HttpResponse<Object> response, Throwable error ->
+                // deliberately leaves the status unset
                 serverStatusExtractor.incrementAndGet()
-                spanStatusBuilder.setStatus(StatusCode.OK)
             } as SpanStatusExtractor<HttpRequest<Object>, HttpResponse<Object>>
         }
 

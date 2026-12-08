@@ -105,8 +105,10 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
 
         // The span is current for the downstream only: the propagated context of the filter is left
         // unchanged, and the returned stage completes with the parent context current (the stages of the
-        // continuation complete in the context of the downstream), so the code consuming the response
-        // does not run with the client span as its current context.
+        // continuation complete in the context of the downstream), so the callbacks of the returned stage
+        // do not run with the client span as their current context. This does not extend to the
+        // @ResponseFilter methods of the client filters: Micronaut runs them with the filter context the
+        // continuation saved, whose propagated context may still hold the ended client span.
         PropagatedContext callerContext = PropagatedContext.getOrEmpty();
         CompletionStage<HttpResponse<?>> downstream;
         try {

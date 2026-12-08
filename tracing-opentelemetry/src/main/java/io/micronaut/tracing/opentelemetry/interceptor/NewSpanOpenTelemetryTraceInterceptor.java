@@ -19,9 +19,12 @@ import io.micronaut.aop.InterceptedMethod;
 import io.micronaut.aop.InterceptorBean;
 import io.micronaut.aop.MethodInvocationContext;
 import io.micronaut.context.annotation.Requires;
+import io.micronaut.core.annotation.AnnotationMetadata;
 import io.micronaut.core.annotation.AnnotationValue;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
+import io.micronaut.core.async.annotation.SingleResult;
+import io.micronaut.core.async.publisher.Publishers;
 import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.core.util.StringUtils;
@@ -38,7 +41,6 @@ import reactor.core.publisher.Flux;
 
 import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Implements tracing logic for {@code ContinueSpan} and {@code NewSpan}
@@ -104,21 +106,28 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
 
             switch (interceptedMethod.resultType()) {
                 case PUBLISHER -> {
-                    // the operation ends once, on completion, error or cancellation (e.g. a Mono cancels its
-                    // source after the item), with the first item as the response
+                    // the operation ends once: on the item of a single-result publisher, with the item as the
+                    // response, otherwise on completion, error or cancellation without a response, so that no
+                    // item of a multi-item stream is retained
                     AtomicBoolean ended = new AtomicBoolean();
-                    AtomicReference<Object> first = new AtomicReference<>();
+                    Flux<?> publisher = Flux.from(interceptedMethod.interceptResultAsPublisher());
+                    if (isSingleResult(context)) {
+                        publisher = publisher.doOnNext(value -> {
+                            if (ended.compareAndSet(false, true)) {
+                                instrumenter.end(newContext, classAndMethod, value, null);
+                            }
+                        });
+                    }
                     return interceptedMethod.handleResult(
-                        Flux.from(interceptedMethod.interceptResultAsPublisher())
-                            .doOnNext(value -> first.compareAndSet(null, value))
+                        publisher
                             .doOnComplete(() -> {
                                 if (ended.compareAndSet(false, true)) {
-                                    instrumenter.end(newContext, classAndMethod, first.get(), null);
+                                    instrumenter.end(newContext, classAndMethod, null, null);
                                 }
                             })
                             .doOnCancel(() -> {
                                 if (ended.compareAndSet(false, true)) {
-                                    instrumenter.end(newContext, classAndMethod, first.get(), null);
+                                    instrumenter.end(newContext, classAndMethod, null, null);
                                 }
                             })
                             .doOnError(throwable -> {
@@ -154,5 +163,10 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
             instrumenter.end(newContext, classAndMethod, null, e);
             return interceptedMethod.handleException(e);
         }
+    }
+
+    private static boolean isSingleResult(MethodInvocationContext<Object, Object> context) {
+        return Publishers.isSingle(context.getReturnType().getType())
+            || context.isTrue(SingleResult.class, AnnotationMetadata.VALUE_MEMBER);
     }
 }

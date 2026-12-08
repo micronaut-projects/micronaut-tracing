@@ -66,6 +66,9 @@ OpenTelemetry is configured with the standard `otel.*` properties, see <<opentel
 | `tracing.exclusions`
 | `otel.exclusions`
 
+| Management endpoints (`/health`, `/info`...) traced like any other request
+| Excluded by default, whatever `otel.exclusions` contains: set `tracing.opentelemetry.http.server.exclude-management-endpoints: false` to keep their server spans, or list the ids of the endpoints to trace in `tracing.opentelemetry.http.server.traced-management-endpoints`
+
 | `tracing.http.client.path`, `tracing.http.server.path`
 | Unchanged
 

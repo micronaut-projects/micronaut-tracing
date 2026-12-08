@@ -17,14 +17,21 @@ package io.micronaut.tracing.opentelemetry.startup;
 
 import io.micronaut.context.BeanContext;
 import io.micronaut.context.BeanResolutionTracer;
+import io.micronaut.context.DisabledBean;
+import io.micronaut.context.env.Environment;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.type.Argument;
 import io.micronaut.inject.BeanDefinition;
+import io.micronaut.inject.BeanDefinitionReference;
+import io.micronaut.tracing.opentelemetry.conf.OpenTelemetryConfigurationProperties;
 import org.jspecify.annotations.Nullable;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.List;
@@ -32,13 +39,16 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * A {@link BeanResolutionTracer} that records the creation of the beans while the application context starts.
  *
  * <p>The tracer is created before any bean exists, the {@code OpenTelemetry} bean included, so it only records
  * the timings. {@link StartupTraceEmitter} turns them into spans of a {@code micronaut.startup} trace on the
- * {@code StartupEvent}, with the recorded timestamps. Beans created after that are not recorded.</p>
+ * {@code StartupEvent}, with the recorded timestamps. Beans created after that are not recorded. When
+ * OpenTelemetry is disabled ({@code micronaut.otel.enabled=false}) nothing is recorded, as nothing would be
+ * emitted.</p>
  *
  * <p>The callbacks of the tracer run on the resolving thread and nest strictly per thread, so the bean that a
  * bean is created for is the innermost bean in creation on the same thread.</p>
@@ -54,30 +64,36 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
      */
     static final int MAX_CREATIONS = 10_000;
 
+    private static final String OTEL_ENABLED = OpenTelemetryConfigurationProperties.PREFIX + ".enabled";
+
+    /**
+     * The recorders by context. A recorder must not reference its context, the key of this weak map, so that a
+     * context whose start failed, and that is never shut down, can still be collected.
+     */
     private static final Map<BeanContext, StartupTraceRecorder> RECORDERS = Collections.synchronizedMap(new WeakHashMap<>());
-    private static volatile boolean created;
 
     private final long startEpochNanos;
     private final long startNanoTime;
+    // guarded by itself, as are finished and dropped
     private final List<Creation> creations = new ArrayList<>();
     private final ThreadLocal<Deque<Creation>> inCreation = ThreadLocal.withInitial(ArrayDeque::new);
     private final ThreadLocal<Deque<InjectionPoint>> injections = ThreadLocal.withInitial(ArrayDeque::new);
+    private final AtomicBoolean registered = new AtomicBoolean();
     private volatile boolean finished;
-    private volatile @Nullable BeanContext beanContext;
     private int dropped;
 
     StartupTraceRecorder() {
         Instant now = Instant.now();
         this.startEpochNanos = TimeUnit.SECONDS.toNanos(now.getEpochSecond()) + now.getNano();
         this.startNanoTime = System.nanoTime();
-        created = true;
     }
 
     /**
-     * @return whether a recorder was created in this JVM, i.e. whether startup tracing may be active
+     * @param beanContext the bean context
+     * @return whether a recorder records the startup of the given context
      */
-    static boolean anyCreated() {
-        return created;
+    static boolean isRecording(BeanContext beanContext) {
+        return RECORDERS.containsKey(beanContext);
     }
 
     /**
@@ -91,7 +107,20 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
     }
 
     @Override
+    public void traceInitialConfiguration(Environment environment,
+                                          Collection<BeanDefinitionReference<Object>> beanReferences,
+                                          Collection<DisabledBean<?>> disabledBeans) {
+        if (!environment.getProperty(OTEL_ENABLED, Boolean.class, true)) {
+            // the emitter is disabled with OpenTelemetry: nothing would ever take the recording
+            discard();
+        }
+    }
+
+    @Override
     public void traceBeanCreation(Resolution resolution, BeanDefinition<?> beanDefinition, Argument<?> beanType) {
+        if (finished) {
+            return;
+        }
         register(resolution.getBeanContext());
         Deque<Creation> stack = inCreation.get();
         Creation parent = stack.peek();
@@ -101,20 +130,25 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
             injection = null;
         }
         Creation creation = new Creation(beanDefinition.getBeanType(), parent, injection, nanos());
-        stack.push(creation);
-        if (!finished) {
-            synchronized (creations) {
-                if (creations.size() < MAX_CREATIONS) {
-                    creations.add(creation);
-                } else {
-                    dropped++;
-                }
+        synchronized (creations) {
+            if (finished) {
+                return;
+            }
+            if (creations.size() < MAX_CREATIONS) {
+                creations.add(creation);
+            } else {
+                dropped++;
             }
         }
+        stack.push(creation);
     }
 
     @Override
     public void traceBeanCreated(Resolution resolution, BeanDefinition<?> beanDefinition) {
+        if (finished) {
+            release();
+            return;
+        }
         Creation creation = inCreation.get().poll();
         if (creation != null) {
             creation.end(nanos(), null);
@@ -123,14 +157,21 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
 
     @Override
     public void traceBeanCreationFailed(Resolution resolution, BeanDefinition<?> beanDefinition, Throwable failure) {
+        if (finished) {
+            release();
+            return;
+        }
         Creation creation = inCreation.get().poll();
         if (creation != null) {
-            creation.end(nanos(), failure);
+            creation.end(nanos(), Failure.of(failure));
         }
     }
 
     @Override
     public void traceInjectBean(Resolution resolution, Injection injection) {
+        if (finished) {
+            return;
+        }
         injections.get().push(new InjectionPoint(
             injection.getKind().name().toLowerCase(Locale.ROOT),
             injection.getDeclaringBean().getBeanType().getName(),
@@ -140,26 +181,58 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
 
     @Override
     public void traceInjectComplete(Resolution resolution, Injection injection) {
+        if (finished) {
+            release();
+            return;
+        }
         injections.get().poll();
     }
 
     @Override
     public void traceContextShutdown(BeanContext beanContext) {
-        finished = true;
+        discard();
         RECORDERS.remove(beanContext);
     }
 
     /**
-     * Stops recording.
+     * Stops recording and takes the recording, frozen at this time: a creation that completes later is still in
+     * progress in the recording.
      *
      * @return the recording
      */
     Recording finish() {
-        finished = true;
-        long endEpochNanos = epochNanos(nanos());
         synchronized (creations) {
-            return new Recording(startEpochNanos, endEpochNanos, List.copyOf(creations), dropped);
+            finished = true;
+            long endNanoTime = nanos();
+            List<RecordedCreation> recorded = new ArrayList<>(creations.size());
+            for (Creation creation : creations) {
+                recorded.add(creation.freeze(endNanoTime));
+            }
+            Recording recording = new Recording(startEpochNanos, epochNanos(endNanoTime), recorded, dropped);
+            creations.clear();
+            dropped = 0;
+            return recording;
         }
+    }
+
+    /**
+     * Stops recording and discards what was recorded.
+     */
+    private void discard() {
+        synchronized (creations) {
+            finished = true;
+            creations.clear();
+            dropped = 0;
+        }
+        release();
+    }
+
+    /**
+     * Releases the creations and injections that the current thread has in progress, once recording stopped.
+     */
+    private void release() {
+        inCreation.remove();
+        injections.remove();
     }
 
     /**
@@ -171,9 +244,12 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
     }
 
     private void register(BeanContext context) {
-        if (beanContext == null) {
-            beanContext = context;
-            RECORDERS.putIfAbsent(context, this);
+        if (!registered.get() && registered.compareAndSet(false, true)) {
+            StartupTraceRecorder existing = RECORDERS.putIfAbsent(context, this);
+            if (existing != null && existing != this) {
+                // another recorder records this context: this one would never be finished
+                discard();
+            }
         }
     }
 
@@ -189,7 +265,43 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
      * @param creations       the recorded creations, in creation order
      * @param dropped         the number of creations that were not recorded
      */
-    record Recording(long startEpochNanos, long endEpochNanos, List<Creation> creations, int dropped) {
+    record Recording(long startEpochNanos, long endEpochNanos, List<RecordedCreation> creations, int dropped) {
+    }
+
+    /**
+     * A creation as it was when the recording was taken.
+     *
+     * @param creation    the creation
+     * @param endNanoTime the {@link System#nanoTime()} at which it completed, {@code 0} if it was still in progress
+     * @param failure     the failure of the creation, if it failed by then
+     */
+    record RecordedCreation(Creation creation, long endNanoTime, @Nullable Failure failure) {
+
+        /**
+         * @return whether the creation completed before the recording was taken
+         */
+        boolean ended() {
+            return endNanoTime != 0;
+        }
+    }
+
+    /**
+     * The failure of a creation, detached from the exception: an exception of the context may reference the
+     * context, through its bean definitions, and must not be retained.
+     *
+     * @param type       the class name of the exception
+     * @param message    the message of the exception
+     * @param stackTrace the stack trace of the exception
+     */
+    record Failure(String type, @Nullable String message, String stackTrace) {
+
+        static Failure of(Throwable failure) {
+            StringWriter stackTrace = new StringWriter();
+            try (PrintWriter writer = new PrintWriter(stackTrace)) {
+                failure.printStackTrace(writer);
+            }
+            return new Failure(failure.getClass().getName(), failure.getMessage(), stackTrace.toString());
+        }
     }
 
     /**
@@ -213,7 +325,7 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
         final @Nullable InjectionPoint injection;
         final long startNanoTime;
         volatile long endNanoTime;
-        volatile @Nullable Throwable failure;
+        volatile @Nullable Failure failure;
 
         Creation(Class<?> beanType, @Nullable Creation parent, @Nullable InjectionPoint injection, long startNanoTime) {
             this.beanType = beanType;
@@ -222,13 +334,19 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
             this.startNanoTime = startNanoTime;
         }
 
-        void end(long nanoTime, @Nullable Throwable error) {
+        void end(long nanoTime, @Nullable Failure error) {
+            // the failure is written first: it is visible to whoever reads the end time
             this.failure = error;
             this.endNanoTime = nanoTime;
         }
 
-        boolean ended() {
-            return endNanoTime != 0;
+        RecordedCreation freeze(long cutoffNanoTime) {
+            long end = endNanoTime;
+            if (end == 0 || end - cutoffNanoTime > 0) {
+                // still in progress at the cutoff: a later completion, or failure, is not part of the recording
+                return new RecordedCreation(this, 0, null);
+            }
+            return new RecordedCreation(this, end, failure);
         }
     }
 }

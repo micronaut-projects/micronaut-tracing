@@ -20,8 +20,8 @@ import io.micronaut.context.condition.ConditionContext;
 import io.micronaut.core.annotation.Internal;
 
 /**
- * Only creates {@link StartupTraceEmitter} when a {@link StartupTraceRecorder} was activated, so that an
- * application without startup tracing has no listener.
+ * Only creates {@link StartupTraceEmitter} when a {@link StartupTraceRecorder} records the startup of the bean
+ * context, so that a context without startup tracing has no listener.
  *
  * @author Graeme Rocher
  * @since 8.4.0
@@ -31,6 +31,6 @@ public final class StartupTraceCondition implements Condition {
 
     @Override
     public boolean matches(ConditionContext context) {
-        return StartupTraceRecorder.anyCreated();
+        return StartupTraceRecorder.isRecording(context.getBeanContext());
     }
 }

@@ -23,6 +23,7 @@ import io.micronaut.context.event.StartupEvent;
 import io.micronaut.core.annotation.Internal;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;
+import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanBuilder;
 import io.opentelemetry.api.trace.StatusCode;
@@ -64,6 +65,11 @@ final class StartupTraceEmitter implements ApplicationEventListener<StartupEvent
     static final AttributeKey<Long> BEAN_COUNT = AttributeKey.longKey("micronaut.startup.bean_count");
     static final AttributeKey<Long> DROPPED_BEAN_COUNT = AttributeKey.longKey("micronaut.startup.dropped_bean_count");
 
+    private static final String EXCEPTION_EVENT_NAME = "exception";
+    private static final AttributeKey<String> EXCEPTION_TYPE = AttributeKey.stringKey("exception.type");
+    private static final AttributeKey<String> EXCEPTION_MESSAGE = AttributeKey.stringKey("exception.message");
+    private static final AttributeKey<String> EXCEPTION_STACKTRACE = AttributeKey.stringKey("exception.stacktrace");
+
     private final BeanContext beanContext;
     private final BeanProvider<OpenTelemetry> openTelemetry;
 
@@ -86,7 +92,7 @@ final class StartupTraceEmitter implements ApplicationEventListener<StartupEvent
         emit(openTelemetry.get().getTracer(INSTRUMENTATION_NAME), recorder, recording);
     }
 
-    private static void emit(Tracer tracer, StartupTraceRecorder recorder, StartupTraceRecorder.Recording recording) {
+    static void emit(Tracer tracer, StartupTraceRecorder recorder, StartupTraceRecorder.Recording recording) {
         SpanBuilder rootBuilder = tracer.spanBuilder(ROOT_SPAN_NAME)
             .setNoParent()
             .setStartTimestamp(recording.startEpochNanos(), TimeUnit.NANOSECONDS)
@@ -98,7 +104,8 @@ final class StartupTraceEmitter implements ApplicationEventListener<StartupEvent
         Context rootContext = Context.root().with(root);
         Map<StartupTraceRecorder.Creation, Context> contexts = new IdentityHashMap<>();
         // in creation order: the bean that a bean is created for is started first
-        for (StartupTraceRecorder.Creation creation : recording.creations()) {
+        for (StartupTraceRecorder.RecordedCreation recorded : recording.creations()) {
+            StartupTraceRecorder.Creation creation = recorded.creation();
             Context parent = creation.parent == null ? rootContext : contexts.getOrDefault(creation.parent, rootContext);
             SpanBuilder builder = tracer.spanBuilder("create " + creation.beanType.getSimpleName())
                 .setParent(parent)
@@ -112,15 +119,24 @@ final class StartupTraceEmitter implements ApplicationEventListener<StartupEvent
             }
             Span span = builder.startSpan();
             contexts.put(creation, parent.with(span));
-            Throwable failure = creation.failure;
+            // a creation still in progress at the event ends with the recording
+            long end = recorded.ended() ? recorder.epochNanos(recorded.endNanoTime()) : recording.endEpochNanos();
+            StartupTraceRecorder.Failure failure = recorded.failure();
             if (failure != null) {
-                span.recordException(failure);
+                // at the time of the failure, which ended the creation, not at the time of the replay
+                span.addEvent(EXCEPTION_EVENT_NAME, exceptionAttributes(failure), end, TimeUnit.NANOSECONDS);
                 span.setStatus(StatusCode.ERROR);
             }
-            // a creation still in progress at the event ends with the recording
-            long end = creation.ended() ? recorder.epochNanos(creation.endNanoTime) : recording.endEpochNanos();
             span.end(end, TimeUnit.NANOSECONDS);
         }
         root.end(recording.endEpochNanos(), TimeUnit.NANOSECONDS);
+    }
+
+    private static Attributes exceptionAttributes(StartupTraceRecorder.Failure failure) {
+        return Attributes.builder()
+            .put(EXCEPTION_TYPE, failure.type())
+            .put(EXCEPTION_MESSAGE, failure.message())
+            .put(EXCEPTION_STACKTRACE, failure.stackTrace())
+            .build();
     }
 }

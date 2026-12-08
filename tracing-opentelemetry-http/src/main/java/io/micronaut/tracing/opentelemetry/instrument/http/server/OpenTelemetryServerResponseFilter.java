@@ -27,8 +27,6 @@ import io.micronaut.http.annotation.ResponseFilter;
 import io.micronaut.http.annotation.ServerFilter;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.web.router.RouteAttributes;
-import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
@@ -124,11 +122,8 @@ final class OpenTelemetryServerResponseFilter implements Ordered {
                          HttpRequest<?> request,
                          @Nullable MutableHttpResponse<?> response,
                          @Nullable Throwable e) {
-        Span span = Span.fromContext(context)
-            .setStatus(StatusCode.ERROR);
-        if (e != null) {
-            span.recordException(e);
-        }
+        // the instrumenter records the exception and the status, through the configured ErrorCauseExtractor and
+        // SpanStatusExtractor
         instrumenter.end(context, request, response, e);
         // as for errors signalled through the filter chain, allow the server filter to start a new span
         // if the request is processed by the filter chain again

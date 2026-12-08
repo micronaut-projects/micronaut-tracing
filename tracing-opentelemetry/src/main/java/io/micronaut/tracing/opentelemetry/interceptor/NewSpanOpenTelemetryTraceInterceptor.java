@@ -37,6 +37,8 @@ import jakarta.inject.Singleton;
 import reactor.core.publisher.Flux;
 
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Implements tracing logic for {@code ContinueSpan} and {@code NewSpan}
@@ -102,11 +104,28 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
 
             switch (interceptedMethod.resultType()) {
                 case PUBLISHER -> {
+                    // the operation ends once, on completion, error or cancellation (e.g. a Mono cancels its
+                    // source after the item), with the first item as the response
+                    AtomicBoolean ended = new AtomicBoolean();
+                    AtomicReference<Object> first = new AtomicReference<>();
                     return interceptedMethod.handleResult(
                         Flux.from(interceptedMethod.interceptResultAsPublisher())
-                            .doOnNext(value -> instrumenter.end(newContext, classAndMethod, value, null))
-                            .doOnComplete(() -> instrumenter.end(newContext, classAndMethod, null, null))
-                            .doOnError(throwable -> instrumenter.end(newContext, classAndMethod, null, throwable))
+                            .doOnNext(value -> first.compareAndSet(null, value))
+                            .doOnComplete(() -> {
+                                if (ended.compareAndSet(false, true)) {
+                                    instrumenter.end(newContext, classAndMethod, first.get(), null);
+                                }
+                            })
+                            .doOnCancel(() -> {
+                                if (ended.compareAndSet(false, true)) {
+                                    instrumenter.end(newContext, classAndMethod, first.get(), null);
+                                }
+                            })
+                            .doOnError(throwable -> {
+                                if (ended.compareAndSet(false, true)) {
+                                    instrumenter.end(newContext, classAndMethod, null, throwable);
+                                }
+                            })
                     );
                 }
                 case COMPLETION_STAGE -> {

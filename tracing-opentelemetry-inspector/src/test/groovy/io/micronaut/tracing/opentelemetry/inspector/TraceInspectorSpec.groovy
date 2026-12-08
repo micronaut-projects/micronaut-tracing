@@ -4,6 +4,7 @@ import io.micronaut.context.ApplicationContext
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.common.Attributes
+import io.opentelemetry.api.common.KeyValue
 import io.opentelemetry.api.common.Value
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanContext
@@ -257,6 +258,34 @@ class TraceInspectorSpec extends Specification {
         attributes.payload == "01234"
         attributes.bytes instanceof String
         (attributes.bytes as String).length() == 5
+    }
+
+    void "complex attribute values that fit are rendered as Value.asString renders them: #description"() {
+        given:
+        start('tracing.opentelemetry.inspector.max-attribute-length': 4096)
+
+        when:
+        Span root = tracer.spanBuilder("root").startSpan()
+        root.setAttribute(AttributeKey.valueKey("value"), value)
+        root.end()
+        def rendered = inspector.trace(root.spanContext.traceId).get().spans()[0].attributes().value
+
+        then:
+        rendered == value.asString()
+        rendered == expected
+
+        where:
+        description                        | value                                                                         | expected
+        'a top-level empty value'          | Value.empty()                                                                 | ''
+        'a nested empty value'             | Value.of(Value.empty())                                                       | '[null]'
+        'an array of one empty byte value' | Value.of(Value.of(new byte[0]))                                               | '[""]'
+        'nested bytes'                     | Value.of(Value.of([1, 2, 3] as byte[]))                                       | '["AQID"]'
+        'top-level bytes'                  | Value.of([1, 2, 3] as byte[])                                                 | 'AQID'
+        'nested doubles'                   | Value.of(Value.of(Double.NaN), Value.of(Double.POSITIVE_INFINITY), Value.of(Double.NEGATIVE_INFINITY), Value.of(1.5d), Value.of(1.0d)) | '["NaN","Infinity","-Infinity",1.5,1.0]'
+        'a top-level non-finite double'    | Value.of(Double.NaN)                                                          | 'NaN'
+        'a newline in a key and a value'   | Value.of(KeyValue.of("k\n", Value.of("a\nb")))                              | '{"k\\n":"a\\nb"}'
+        'control characters and quotes'    | Value.of(Value.of('q"b\\s\t\r\b\f\u0001\u001f/'))                       | '["q\\"b\\\\s\\t\\r\\b\\f\\u0001\\u001f/"]'
+        'nested arrays and maps'           | Value.of(Value.of(Value.of(1L)), Value.of(KeyValue.of("a", Value.of(Value.of("x"))), KeyValue.of("b", Value.of(true)))) | '[[1],{"a":["x"],"b":true}]'
     }
 
     void "large and deeply nested complex attribute values are rendered within the limit"() {

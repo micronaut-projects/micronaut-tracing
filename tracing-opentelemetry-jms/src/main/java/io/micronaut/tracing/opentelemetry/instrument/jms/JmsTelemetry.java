@@ -40,8 +40,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Enumeration;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Creates the OpenTelemetry spans of the messages sent and received through Micronaut JMS, as a
@@ -80,11 +82,12 @@ final class JmsTelemetry implements JMSMessageObserver {
     // the properties that the SQS JMS provider does not send as message attributes (SQSMessageProducer 2.x)
     private static final String SQS_DELIVERY_COUNT = "JMSXDeliveryCount";
     private static final String SQS_DEDUPLICATION_ID = "JMS_SQS_DeduplicationId";
-    // the message attributes that the SQS JMS provider adds: the message type, always, the two reply-to queue
-    // attributes for an SQS reply-to queue and the correlation ID when it is set
-    private static final int SQS_MESSAGE_TYPE_ATTRIBUTES = 1;
-    private static final int SQS_REPLY_TO_ATTRIBUTES = 2;
-    private static final int SQS_CORRELATION_ID_ATTRIBUTES = 1;
+    // the message attributes that the SQS JMS provider adds, replacing a property of the same name: the message
+    // type, always, the two reply-to queue attributes for an SQS reply-to queue and the correlation ID when it is set
+    private static final String SQS_MESSAGE_TYPE = "JMS_SQSMessageType";
+    private static final String SQS_REPLY_TO_QUEUE_NAME = "JMS_SQSReplyToQueueName";
+    private static final String SQS_REPLY_TO_QUEUE_URL = "JMS_SQSReplyToQueueURL";
+    private static final String SQS_CORRELATION_ID = "JMS_SQSCorrelationID";
     private static final Logger LOG = LoggerFactory.getLogger(JmsTelemetry.class);
 
     private final Instrumenter<JmsRequest, Void> producerInstrumenter;
@@ -169,14 +172,16 @@ final class JmsTelemetry implements JMSMessageObserver {
     /**
      * Counts the message attributes that the SQS JMS provider sends for the message, as its
      * {@code SQSMessageProducer} maps them: every property but the delivery count and the deduplication ID, the
-     * message type, the reply-to queue and the correlation ID. The propagation fields are not counted: they are
-     * replaced.
+     * message type, the reply-to queue and the correlation ID. The attributes are counted by distinct name, as
+     * the provider replaces a copied property named like one of its own attributes. The propagation fields are not
+     * counted: they are replaced.
      *
      * @return the number of message attributes, or {@code -1} if the message cannot be read
      */
     private static int sqsAttributeCount(Message message, Map<String, String> fields) {
         try {
-            int count = SQS_MESSAGE_TYPE_ATTRIBUTES;
+            Set<String> attributes = new HashSet<>();
+            attributes.add(SQS_MESSAGE_TYPE);
             Enumeration<?> names = message.getPropertyNames();
             while (names != null && names.hasMoreElements()) {
                 Object name = names.nextElement();
@@ -184,17 +189,18 @@ final class JmsTelemetry implements JMSMessageObserver {
                     && !s.equals(SQS_DELIVERY_COUNT)
                     && !s.equals(SQS_DEDUPLICATION_ID)
                     && !fields.containsKey(s.replace(JmsMessagePropertyAccessor.DASH, "-"))) {
-                    count++;
+                    attributes.add(s);
                 }
             }
             Destination replyTo = message.getJMSReplyTo();
             if (replyTo != null && replyTo.getClass().getName().equals(SQS_QUEUE_DESTINATION)) {
-                count += SQS_REPLY_TO_ATTRIBUTES;
+                attributes.add(SQS_REPLY_TO_QUEUE_NAME);
+                attributes.add(SQS_REPLY_TO_QUEUE_URL);
             }
             if (message.getJMSCorrelationID() != null) {
-                count += SQS_CORRELATION_ID_ATTRIBUTES;
+                attributes.add(SQS_CORRELATION_ID);
             }
-            return count;
+            return attributes.size();
         } catch (JMSException | RuntimeException _) {
             return -1;
         }

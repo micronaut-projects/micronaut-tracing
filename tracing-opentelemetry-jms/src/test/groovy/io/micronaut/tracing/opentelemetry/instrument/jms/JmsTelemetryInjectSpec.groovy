@@ -131,6 +131,33 @@ class JmsTelemetryInjectSpec extends Specification {
         attributes.traceparent.stringValue() == TRACEPARENT
     }
 
+    void "provider attributes copied from another Amazon SQS message are counted once: #description"() {
+        given: 'a message built from the properties of a received message, which include the provider attributes'
+        Message message = sqsMessage(properties, correlationId, replyTo, false)
+        message.setStringProperty("JMS_SQSMessageType", "text")
+        if (correlationId) {
+            message.setStringProperty("JMS_SQSCorrelationID", "correlation")
+        }
+        if (replyTo) {
+            message.setStringProperty("JMS_SQSReplyToQueueName", "replies")
+            message.setStringProperty("JMS_SQSReplyToQueueURL", "https://sqs.example/replies")
+        }
+
+        when:
+        telemetry.inject(context, message)
+        producer.send(message)
+
+        then: 'the provider replaces the copied attributes, so the trace context takes the tenth slot'
+        def attributes = sent[0].messageAttributes()
+        attributes.size() == JmsTelemetry.SQS_MAX_PROPERTIES
+        attributes.traceparent.stringValue() == TRACEPARENT
+
+        where:
+        description                     | properties | correlationId | replyTo
+        'the message type'              | 8          | false         | false
+        'all provider attributes'       | 5          | true          | true
+    }
+
     void "the trace context of an Amazon SQS message at the limit is replaced"() {
         given:
         Message message = sqsMessage(8, false, false, false)

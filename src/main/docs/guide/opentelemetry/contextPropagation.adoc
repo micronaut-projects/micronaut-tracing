@@ -31,7 +31,7 @@ The following execution models are covered by tests, in both propagation modes u
 
 | Reactor `publishOn` / `subscribeOn` (`boundedElastic`, `parallel`) and `flatMap` concurrency, in controllers and in reactive `@NewSpan` methods
 | Yes
-| The HTTP client reads the context from the Reactor context. `Span.current()` after a thread switch requires `micronaut-reactor`, which instruments the schedulers; otherwise use `OpenTelemetryReactorPropagation.currentContext(contextView)`.
+| `micronaut-reactor` instruments the schedulers, so the propagated context of the caller is current on the thread that runs the operator: `Span.current()` returns the span of the caller, and the HTTP client filter takes the parent of its span from `Context.current()`. Code that runs where the schedulers are not instrumented can read the OpenTelemetry context of the subscription with `OpenTelemetryReactorPropagation.currentContext(contextView)`.
 
 | Kotlin coroutines: `delay`, `withContext(Dispatchers.Default / IO / IO.limitedParallelism(n))`, suspend `@NewSpan` methods and HTTP clients
 | Yes

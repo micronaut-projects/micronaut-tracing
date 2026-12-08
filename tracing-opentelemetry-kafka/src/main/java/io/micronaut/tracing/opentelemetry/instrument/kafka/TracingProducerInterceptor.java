@@ -63,12 +63,12 @@ public class TracingProducerInterceptor<K, V> implements ProducerInterceptor<K, 
      *
      * @return true if this record need to trace, false - otherwise
      */
-    public boolean filterRecord(ProducerRecord<K, V> record, String clientId) {
+    public boolean filterRecord(ProducerRecord<K, V> record, @Nullable String clientId) {
         return true;
     }
 
     @Override
-    public void onAcknowledgement(RecordMetadata recordMetadata, Exception e) {
+    public void onAcknowledgement(@Nullable RecordMetadata recordMetadata, @Nullable Exception e) {
     }
 
     @Override

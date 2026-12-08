@@ -63,7 +63,28 @@ public record OpenTracingPropagationContext(Tracer tracer,
 
     @Override
     public Scope updateThreadContext() {
-        return tracer.activateSpan(span);
+        if (span == null) {
+            // Brave's activateSpan(null) leaves the active span active
+            Scope cleared = BraveScopes.clear(tracer);
+            if (cleared != null) {
+                return cleared;
+            }
+        }
+        Scope scope = tracer.activateSpan(span);
+        // a tracer may return no scope, for no span
+        return scope != null ? scope : NoopScope.INSTANCE;
+    }
+
+    /**
+     * The scope of a tracer that activated nothing.
+     */
+    private enum NoopScope implements Scope {
+        INSTANCE;
+
+        @Override
+        public void close() {
+            // nothing was activated
+        }
     }
 
     @Override

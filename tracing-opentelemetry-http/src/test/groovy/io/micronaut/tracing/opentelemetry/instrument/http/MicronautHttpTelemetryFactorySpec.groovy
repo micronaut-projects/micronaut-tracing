@@ -245,6 +245,30 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         'throws'                        | { -> throw new IllegalStateException('chain') }     | true
     }
 
+    void "records the response of a client response exception the rest of the filter chain #description"() {
+        given:
+        context = startContext(true)
+        def filter = context.getBean(OpenTelemetryClientFilter)
+        def exception = new HttpClientResponseException("not found", HttpResponse.notFound())
+        ClientFilterChain chain = Mock()
+        chain.proceed(_) >> { args -> chainResult.call(exception) }
+
+        when:
+        Mono.from(filter.doFilter(HttpRequest.GET("/chain"), chain)).block(Duration.ofSeconds(10))
+
+        then:
+        HttpClientResponseException e = thrown()
+        e.is(exception)
+        def spans = context.getBean(InMemorySpanExporter).finishedSpanItems
+        spans*.kind == [SpanKind.CLIENT]
+        spans[0].attributes.get(HttpAttributes.HTTP_RESPONSE_STATUS_CODE) == 404L
+
+        where:
+        description | chainResult
+        'throws'    | { HttpClientResponseException ex -> throw ex }
+        'emits'     | { HttpClientResponseException ex -> Mono.error(ex) }
+    }
+
     private static ApplicationContext startContext(boolean custom) {
         ApplicationContext.run([
             "spec.name"                     : SPEC_NAME,

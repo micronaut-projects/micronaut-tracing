@@ -52,15 +52,17 @@ import java.util.Set;
 public class MicrometerBraveTracingFactory {
 
     /**
-     * Creates a Micrometer current trace context.
+     * Creates a Micrometer current trace context that wraps the current trace context of the
+     * Brave {@link Tracing} bean, so spans scoped through Brave and through Micrometer share
+     * the same context storage.
      *
-     * @param currentTraceContext Brave current trace context
+     * @param tracing Brave tracing instance
      * @return Micrometer current trace context
      */
     @Singleton
     @Requires(missingBeans = CurrentTraceContext.class)
-    BraveCurrentTraceContext currentTraceContext(brave.propagation.CurrentTraceContext currentTraceContext) {
-        return new BraveCurrentTraceContext(currentTraceContext);
+    BraveCurrentTraceContext currentTraceContext(Tracing tracing) {
+        return new BraveCurrentTraceContext(tracing.currentTraceContext());
     }
 
     /**

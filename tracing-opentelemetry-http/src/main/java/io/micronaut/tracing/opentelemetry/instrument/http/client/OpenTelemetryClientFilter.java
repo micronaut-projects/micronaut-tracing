@@ -103,7 +103,7 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
                 } catch (RuntimeException e) {
                     // the rest of the chain failed before returning a publisher: no signal will end the span
                     ended.set(true);
-                    instrumenter.end(context, request, null, e);
+                    instrumenter.end(context, request, findResponseInThrowable(e).orElse(null), e);
                     throw e;
                 }
                 return Mono.from(responses)

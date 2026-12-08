@@ -37,7 +37,7 @@ The `io.micronaut.tracing.zipkin.http.client.HttpClientSender` class is now depr
 
 == Micronaut Tracing 8.4.0 behavior changes
 
-With `micronaut-tracing-opentelemetry-http`, the requests to the Micronaut management endpoints (`/health`, `/info`, `/prometheus`...) are no longer traced by the HTTP server filter. Set `tracing.opentelemetry.http.server.exclude-management-endpoints` to `false` to trace them again, or list the ids of the endpoints to trace in `tracing.opentelemetry.http.server.traced-management-endpoints`. See <<performance, Performance Tuning>>.
+With `micronaut-tracing-opentelemetry-http`, the requests to the Micronaut management endpoints (`/health`, `/info`, `/prometheus`...) are no longer traced by the HTTP server filter. As the filter skips the server instrumentation for them, they are also no longer recorded in the `http.server.request.duration` metric when the OpenTelemetry HTTP server metrics are enabled: account for this in the request counts and latencies of your dashboards. Set `tracing.opentelemetry.http.server.exclude-management-endpoints` to `false` to trace them again, or list the ids of the endpoints to trace in `tracing.opentelemetry.http.server.traced-management-endpoints`. See <<performance, Performance Tuning>>.
 
 == Micronaut Tracing 8.4.0 deprecations
 

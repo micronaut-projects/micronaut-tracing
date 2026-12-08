@@ -1,5 +1,6 @@
 package io.micronaut.tracing.micrometer.brave
 
+import brave.Tracing
 import brave.propagation.B3Propagation
 import brave.propagation.Propagation
 import io.micrometer.tracing.BaggageInScope
@@ -14,6 +15,12 @@ import io.micrometer.tracing.brave.bridge.BravePropagator
 import io.micrometer.tracing.brave.bridge.BraveTracer
 import io.micrometer.tracing.propagation.Propagator
 import io.micronaut.context.ApplicationContext
+import io.micronaut.context.annotation.Bean
+import io.micronaut.context.annotation.Factory
+import io.micronaut.context.annotation.Replaces
+import io.micronaut.context.annotation.Requires
+import io.micronaut.tracing.brave.BraveTracerFactory
+import jakarta.inject.Singleton
 import spock.lang.Specification
 import zipkin2.reporter.Reporter
 
@@ -143,6 +150,89 @@ class MicrometerBraveTracingFactorySpec extends Specification {
 
         cleanup:
         context.close()
+    }
+
+    void 'test micrometer current trace context wraps the context storage of a user supplied brave tracing bean'() {
+        given: 'an application Tracing bean with its own context storage'
+        ApplicationContext context = ApplicationContext.run(
+                'micronaut.application.name': 'micrometer-brave-test',
+                'tracing.zipkin.enabled': true,
+                'spec.name': CUSTOM_TRACING_SPEC
+        )
+        Tracing tracing = context.getBean(Tracing)
+        Tracer tracer = context.getBean(Tracer)
+
+        expect:
+        tracing.currentTraceContext() instanceof IsolatedCurrentTraceContext
+
+        when: 'a span is scoped through Brave'
+        brave.Span braveSpan = tracing.tracer().nextSpan().name('brave').start()
+        brave.Tracer.SpanInScope braveScope = tracing.tracer().withSpanInScope(braveSpan)
+        String micrometerSpanId = tracer.currentSpan()?.context()?.spanId()
+        String micrometerContextSpanId = tracer.currentTraceContext().context()?.spanId()
+        braveScope.close()
+        braveSpan.finish()
+
+        then: 'it is also current through Micrometer'
+        micrometerSpanId == braveSpan.context().spanIdString()
+        micrometerContextSpanId == braveSpan.context().spanIdString()
+        tracer.currentSpan() == null
+
+        when: 'a span is scoped through Micrometer'
+        Span span = tracer.nextSpan().name('micrometer').start()
+        Tracer.SpanInScope spanInScope = tracer.withSpan(span)
+        String braveSpanId = tracing.currentTraceContext().get()?.spanIdString()
+        spanInScope.close()
+        span.end()
+
+        then: 'it is also current through Brave'
+        braveSpanId == span.context().spanId()
+
+        cleanup:
+        context.close()
+    }
+
+    static final String CUSTOM_TRACING_SPEC = 'MicrometerBraveTracingFactorySpec.customTracing'
+
+    @Factory
+    @Requires(property = 'spec.name', value = CUSTOM_TRACING_SPEC)
+    static class CustomTracingFactory {
+
+        @Bean(preDestroy = 'close')
+        @Singleton
+        @Replaces(bean = Tracing, factory = BraveTracerFactory)
+        Tracing tracing() {
+            Tracing.newBuilder()
+                    .localServiceName('custom-tracing')
+                    .currentTraceContext(new IsolatedCurrentTraceContext())
+                    .build()
+        }
+    }
+
+    /**
+     * A Brave current trace context with its own storage, separate from the thread local
+     * used by the Brave current trace context bean.
+     */
+    static class IsolatedCurrentTraceContext extends brave.propagation.CurrentTraceContext {
+
+        private final ThreadLocal<brave.propagation.TraceContext> local = new ThreadLocal<>()
+
+        @Override
+        brave.propagation.TraceContext get() {
+            local.get()
+        }
+
+        @Override
+        brave.propagation.CurrentTraceContext.Scope newScope(brave.propagation.TraceContext context) {
+            brave.propagation.TraceContext previous = local.get()
+            local.set(context)
+            return new brave.propagation.CurrentTraceContext.Scope() {
+                @Override
+                void close() {
+                    local.set(previous)
+                }
+            }
+        }
     }
 
     static class CapturingReporter implements Reporter<zipkin2.Span> {

@@ -328,7 +328,8 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
         final @Nullable InjectionPoint injection;
         final long startNanoTime;
         volatile long endNanoTime;
-        volatile @Nullable Failure failure;
+        // written before the volatile end time and read after it (see freeze): the end time publishes it
+        private @Nullable Failure failure;
 
         Creation(Class<?> beanType, @Nullable Creation parent, @Nullable InjectionPoint injection, long startNanoTime) {
             this.beanType = beanType;

@@ -31,8 +31,6 @@ import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
 import io.micronaut.web.router.RouteAttributes;
-import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
@@ -213,8 +211,8 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     }
 
     /**
-     * A server span, ended exactly once: with the response by the response filter, an exception of the
-     * route and a status of 400 or above marking it as an error; with the failure if the downstream fails;
+     * A server span, ended exactly once: with the response and the exception of the route by the response
+     * filter; with the failure if the downstream fails;
      * or without a response if the request is cancelled before the response, leaving the status unset (the
      * server did not fail, as for the HTTP client filter).
      */
@@ -261,7 +259,9 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         void failed(Throwable error) {
             responded = true;
             if (tryEnd()) {
-                instrumenter.end(context, request, null, markError(error));
+                // the instrumenter records the exception and the status, through the configured
+                // ErrorCauseExtractor and SpanStatusExtractor
+                instrumenter.end(context, request, null, error);
             }
         }
 
@@ -279,24 +279,9 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
             if (!tryEnd()) {
                 return;
             }
-            Throwable exception = RouteAttributes.getException(response).orElse(null);
-            if (exception != null) {
-                instrumenter.end(context, request, response, markError(exception));
-            } else if (response.code() >= 400) {
-                markError(null);
-                instrumenter.end(context, request, response, null);
-            } else {
-                instrumenter.end(context, request, response, null);
-            }
-        }
-
-        @Nullable
-        private Throwable markError(@Nullable Throwable error) {
-            Span span = Span.fromContext(context).setStatus(StatusCode.ERROR);
-            if (error != null) {
-                span.recordException(error);
-            }
-            return error;
+            // the instrumenter records the exception of the route and the status (by default, a status of 400 or
+            // above marks the span as an error), through the configured ErrorCauseExtractor and SpanStatusExtractor
+            instrumenter.end(context, request, response, RouteAttributes.getException(response).orElse(null));
         }
 
         private boolean tryEnd() {

@@ -3,6 +3,7 @@ package io.micronaut.tracing.opentelemetry.instrument.websocket
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
 import io.micronaut.runtime.server.EmbeddedServer
+import io.micronaut.scheduling.annotation.Async
 import io.micronaut.tracing.opentelemetry.annotation.WebSocketSpan
 import io.micronaut.tracing.opentelemetry.test.TestSpans
 import io.micronaut.websocket.WebSocketClient
@@ -176,16 +177,16 @@ class WebSocketSpanSpec extends Specification {
         server.subscribedSpanId == message.spanId
     }
 
-    void 'the WebSocket handlers are not traced when disabled'() {
+    void 'the WebSocket handlers are not traced when disabled with #value'() {
         given:
-        start('tracing.opentelemetry.websocket.enabled': false)
+        start('tracing.opentelemetry.websocket.enabled': value)
 
         when:
         EchoClient client = connect()
         client.send('hello')
 
         then:
-        !context.containsBean(WebSocketSpanInterceptor)
+        !context.findBean(WebSocketSpanInterceptor).present
         !context.getBean(OpenTelemetryWebSocketConfig).enabled
         client.replies.poll(10, TimeUnit.SECONDS) == 'hello'
 
@@ -198,6 +199,38 @@ class WebSocketSpanSpec extends Specification {
         }
         spans.finishedSpans().every { it.instrumentationScopeInfo.name != 'io.micronaut.websocket' }
         spans.spansOfKind(SpanKind.SERVER).size() == 1
+
+        where: 'the string values come from a string property source, as an environment variable does'
+        value << [false, 'false', 'FALSE']
+    }
+
+    void 'the span of an @Async void handler ends on the thread that runs it, with the exception it throws there'() {
+        given:
+        start()
+        AsyncServer server = context.getBean(AsyncServer)
+
+        when:
+        EchoClient client = Flux.from(webSocketClient.connect(EchoClient, '/async/lobby')).blockFirst()
+        client.send('hello')
+
+        then: 'the span was current while the handler ran, and ended after the work of the handler'
+        client.replies.poll(10, TimeUnit.SECONDS) == 'hello'
+        SpanData message = span('MESSAGE /async/{room}', AsyncServer.name)
+        server.runningSpanId == message.spanId
+        message.endEpochNanos >= server.workDoneNanos
+        message.status.statusCode == StatusCode.UNSET
+
+        when:
+        spans.reset()
+        client.send('fail')
+
+        then: 'the exception thrown after the dispatch is recorded'
+        SpanData failed = span('MESSAGE /async/{room}', AsyncServer.name)
+        failed.status.statusCode == StatusCode.ERROR
+        failed.events.findAll { it.name == 'exception' }*.attributes*.get(ExceptionAttributes.EXCEPTION_MESSAGE) == ['async boom']
+
+        cleanup:
+        client?.close()
     }
 
     void 'the Flux and CompletionStage results of the handlers end the spans when they complete'() {
@@ -389,6 +422,27 @@ class WebSocketSpanSpec extends Specification {
                 subscribedSpanId = Span.current().spanContext.spanId
                 Mono.from(session.send(message))
             }
+        }
+    }
+
+    @Requires(property = 'spec.name', value = SPEC_NAME)
+    @ServerWebSocket('/async/{room}')
+    static class AsyncServer {
+
+        volatile String runningSpanId
+        volatile long workDoneNanos
+
+        @Async
+        @OnMessage
+        void onMessage(String room, String message, WebSocketSession session) {
+            // the handler runs after its dispatch returned: the work ends after the dispatching thread moved on
+            Thread.sleep(200)
+            if (message == 'fail') {
+                throw new IllegalStateException('async boom')
+            }
+            runningSpanId = Span.current().spanContext.spanId
+            session.sendSync(message)
+            workDoneNanos = TimeUnit.MILLISECONDS.toNanos(System.currentTimeMillis())
         }
     }
 

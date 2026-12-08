@@ -5,6 +5,7 @@ import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Replaces
 import io.micronaut.context.annotation.Requires
 import io.micronaut.context.env.Environment
+import io.micronaut.core.async.annotation.SingleResult
 import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.tracing.annotation.NewSpan
 import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer
@@ -28,6 +29,7 @@ import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import io.opentelemetry.sdk.trace.IdGenerator
 import io.opentelemetry.sdk.trace.SpanProcessor
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
+import org.reactivestreams.Publisher
 import jakarta.inject.Singleton
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
@@ -150,6 +152,7 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
         description       | call                                                | expectedResponse
         'a two-item Flux' | { TestService s -> s.flux().collectList().block() } | null
         'a Mono'          | { TestService s -> s.mono().block() }               | 'a'
+        'an @SingleResult Publisher' | { TestService s -> Mono.from(s.singleResult()).block() } | 'a'
     }
 
     private static ApplicationContext startContext(Map<String, Object> properties = [:]) {
@@ -175,6 +178,12 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
 
         @NewSpan
         Mono<String> mono() {
+            Mono.just('a')
+        }
+
+        @NewSpan
+        @SingleResult
+        Publisher<String> singleResult() {
             Mono.just('a')
         }
 

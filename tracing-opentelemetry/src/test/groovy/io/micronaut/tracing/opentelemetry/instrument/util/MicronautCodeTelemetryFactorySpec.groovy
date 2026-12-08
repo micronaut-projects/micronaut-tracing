@@ -27,6 +27,8 @@ import io.opentelemetry.sdk.trace.IdGenerator
 import io.opentelemetry.sdk.trace.SpanProcessor
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import jakarta.inject.Singleton
+import reactor.core.publisher.Flux
+import reactor.core.publisher.Mono
 import spock.lang.Specification
 
 import java.util.concurrent.atomic.AtomicInteger
@@ -106,6 +108,27 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
         span.events[0].attributes.get(io.opentelemetry.semconv.ExceptionAttributes.EXCEPTION_TYPE) == IllegalStateException.name
     }
 
+    void "operation listeners see one start and one end for an annotated reactive method: #description"() {
+        given:
+        context = startContext(["custom.code.telemetry.enabled": true])
+        def service = context.getBean(TestService)
+
+        when:
+        def result = call(service)
+
+        then:
+        result == expected
+        CustomCodeTelemetryFactory.listenerStart.get() == 1
+        CustomCodeTelemetryFactory.listenerEnd.get() == 1
+        context.getBean(InMemorySpanExporter).finishedSpanItems.size() == 1
+
+        where:
+        description       | call                                              | expected
+        'a two-item Flux' | { TestService s -> s.flux().collectList().block() } | ['a', 'b']
+        'a Mono'          | { TestService s -> s.mono().block() }              | 'a'
+        'an empty Flux'   | { TestService s -> s.empty().collectList().block() } | []
+    }
+
     private static ApplicationContext startContext(Map<String, Object> properties = [:]) {
         ApplicationContext.run([
             "spec.name"                 : SPEC_NAME,
@@ -120,6 +143,21 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
 
         @NewSpan
         void invoke() {
+        }
+
+        @NewSpan
+        Flux<String> flux() {
+            Flux.just('a', 'b')
+        }
+
+        @NewSpan
+        Mono<String> mono() {
+            Mono.just('a')
+        }
+
+        @NewSpan
+        Flux<String> empty() {
+            Flux.empty()
         }
     }
 

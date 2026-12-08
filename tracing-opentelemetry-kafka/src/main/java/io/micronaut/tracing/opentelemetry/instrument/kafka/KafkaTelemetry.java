@@ -100,17 +100,17 @@ public final class KafkaTelemetry {
      * @param consumerTracingFilters the consumer tracing filters
      * @param kafkaTelemetryConfiguration the configuration
      * @param producerPropagationEnabled whether the trace context is injected in the produced records
-     * @since 8.4.0
      */
-    @SuppressWarnings("rawtypes")
-    public KafkaTelemetry(OpenTelemetry openTelemetry,
-                          Instrumenter<KafkaProducerRequest, RecordMetadata> producerInstrumenter,
-                          Instrumenter<KafkaProducerRequest, RecordMetadata> producerInterceptorInstrumenter,
-                          Instrumenter<KafkaProcessRequest, Void> consumerProcessInstrumenter,
-                          Collection<KafkaTelemetryProducerTracingFilter> producerTracingFilters,
-                          Collection<KafkaTelemetryConsumerTracingFilter> consumerTracingFilters,
-                          KafkaTelemetryConfiguration kafkaTelemetryConfiguration,
-                          boolean producerPropagationEnabled) {
+    // the dependencies of the telemetry, assembled by KafkaTelemetryBuilder
+    @SuppressWarnings({"rawtypes", "java:S107"})
+    KafkaTelemetry(OpenTelemetry openTelemetry,
+                   Instrumenter<KafkaProducerRequest, RecordMetadata> producerInstrumenter,
+                   Instrumenter<KafkaProducerRequest, RecordMetadata> producerInterceptorInstrumenter,
+                   Instrumenter<KafkaProcessRequest, Void> consumerProcessInstrumenter,
+                   Collection<KafkaTelemetryProducerTracingFilter> producerTracingFilters,
+                   Collection<KafkaTelemetryConsumerTracingFilter> consumerTracingFilters,
+                   KafkaTelemetryConfiguration kafkaTelemetryConfiguration,
+                   boolean producerPropagationEnabled) {
         this.openTelemetry = openTelemetry;
         this.producerInstrumenter = producerInstrumenter;
         this.producerInterceptorInstrumenter = producerInterceptorInstrumenter;
@@ -233,6 +233,8 @@ public final class KafkaTelemetry {
      *
      * @return send function's result
      */
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
+    @SuppressWarnings("java:S1181")
     public <K, V> Future<RecordMetadata> buildAndInjectSpan(ProducerRecord<K, V> record, Producer<K, V> producer, @Nullable Callback callback,
                                                             @Nullable BiFunction<ProducerRecord<K, V>, @Nullable Callback, Future<RecordMetadata>> sendFn) {
         Context parentContext = Context.current();

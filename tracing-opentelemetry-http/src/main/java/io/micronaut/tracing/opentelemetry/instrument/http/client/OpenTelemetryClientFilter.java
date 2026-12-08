@@ -116,7 +116,8 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
                 .propagate(continuation::proceed);
         } catch (RuntimeException e) {
             // the rest of the chain failed before returning a stage: nothing else will end the span
-            instrumenter.end(context, request, null, e);
+            HttpResponse<?> errorResponse = e instanceof HttpResponseProvider provider ? provider.getResponse() : null;
+            instrumenter.end(context, request, errorResponse, e);
             throw e;
         }
         return new ClientSpan(instrumenter, request, context, callerContext.plus(new OpenTelemetryPropagationContext(parentContext)))

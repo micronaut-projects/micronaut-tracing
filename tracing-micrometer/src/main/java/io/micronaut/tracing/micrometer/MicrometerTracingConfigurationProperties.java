@@ -107,18 +107,26 @@ public class MicrometerTracingConfigurationProperties implements Toggleable {
         }
 
         /**
-         * Baggage field names kept local to the service (not propagated) and added as tags to the current span.
+         * Baggage field names added as tags to the span that is current when the baggage is set.
+         * Whether a correlation field is propagated depends on the backend: with Brave it is local
+         * baggage unless it is also a remote field, in which case it is propagated; with
+         * OpenTelemetry the configured propagators decide, and the default {@code baggage}
+         * propagator sends all baggage, correlation fields included.
          *
-         * @return baggage field names kept local to the service and added as span tags
+         * @return baggage field names added as span tags
          */
         public List<String> getCorrelationFields() {
             return correlationFields;
         }
 
         /**
-         * Sets baggage field names kept local to the service and added as span tags.
+         * Sets baggage field names added as tags to the span that is current when the baggage is set.
+         * Whether a correlation field is propagated depends on the backend: with Brave it is local
+         * baggage unless it is also a remote field, in which case it is propagated; with
+         * OpenTelemetry the configured propagators decide, and the default {@code baggage}
+         * propagator sends all baggage, correlation fields included.
          *
-         * @param correlationFields baggage field names kept local to the service and added as span tags
+         * @param correlationFields baggage field names added as span tags
          */
         public void setCorrelationFields(@Nullable List<String> correlationFields) {
             this.correlationFields = correlationFields == null ? Collections.emptyList() : correlationFields;

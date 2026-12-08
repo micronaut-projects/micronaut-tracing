@@ -73,7 +73,7 @@ public class TracingConsumerInterceptor<K, V> implements ConsumerInterceptor<K, 
      *
      * @return true if this record need to trace, false - otherwise
      */
-    public boolean filterRecord(ConsumerRecord<K, V> record, String consumerGroup, String clientId) {
+    public boolean filterRecord(ConsumerRecord<K, V> record, @Nullable String consumerGroup, @Nullable String clientId) {
         return true;
     }
 

@@ -26,6 +26,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 /**
  * A {@code TextMap} implementations for the headers.
@@ -49,20 +50,44 @@ class HttpHeadersTextMap implements TextMap {
         this.headers = headers;
     }
 
+    /**
+     * Iterates the first value of each header. Headers without any value are skipped, so every entry has a
+     * value.
+     *
+     * @return the iterator
+     */
     @Override
     public Iterator<Map.Entry<String, String>> iterator() {
         Iterator<Map.Entry<String, List<String>>> i = headers.iterator();
         return new Iterator<>() {
 
+            private Map.@Nullable Entry<String, List<String>> nextEntry = advance();
+
+            private Map.@Nullable Entry<String, List<String>> advance() {
+                while (i.hasNext()) {
+                    Map.Entry<String, List<String>> candidate = i.next();
+                    if (CollectionUtils.isNotEmpty(candidate.getValue())) {
+                        return candidate;
+                    }
+                }
+                return null;
+            }
+
             @Override
             public boolean hasNext() {
-                return i.hasNext();
+                return nextEntry != null;
             }
 
             @Override
             public Map.Entry<String, String> next() {
-                Map.Entry<String, List<String>> entry = i.next();
+                Map.Entry<String, List<String>> entry = nextEntry;
+                if (entry == null) {
+                    throw new NoSuchElementException();
+                }
+                nextEntry = advance();
                 return new Map.Entry<>() {
+
+                    private String value = entry.getValue().get(0);
 
                     @Override
                     public String getKey() {
@@ -70,19 +95,16 @@ class HttpHeadersTextMap implements TextMap {
                     }
 
                     @Override
-                    public @Nullable String getValue() {
-                        List<String> value = entry.getValue();
-                        if (CollectionUtils.isNotEmpty(value)) {
-                            return value.get(0);
-                        }
-                        return null;
+                    public String getValue() {
+                        return value;
                     }
 
                     @Override
-                    public @Nullable String setValue(String value) {
-                        String v = getValue();
-                        entry.setValue(Collections.singletonList(value));
-                        return v;
+                    public String setValue(String newValue) {
+                        String previous = value;
+                        entry.setValue(Collections.singletonList(newValue));
+                        value = newValue;
+                        return previous;
                     }
                 };
             }

@@ -157,9 +157,9 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         }
     }
 
-    private Object interceptSynchronous(MethodInvocationContext<Object, Object> context,
-                                        NewSpanMethod method,
-                                        Context currentContext) {
+    private @Nullable Object interceptSynchronous(MethodInvocationContext<Object, Object> context,
+                                                  NewSpanMethod method,
+                                                  Context currentContext) {
         ClassAndMethod classAndMethod = method.classAndMethod;
         Context newContext = instrumenter.start(currentContext, classAndMethod);
         PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
@@ -177,10 +177,10 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
 
     // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
     @SuppressWarnings("java:S1181")
-    private Object proceedAndEnd(MethodInvocationContext<Object, Object> context,
-                                 NewSpanMethod method,
-                                 ClassAndMethod classAndMethod,
-                                 Context newContext) {
+    private @Nullable Object proceedAndEnd(MethodInvocationContext<Object, Object> context,
+                                           NewSpanMethod method,
+                                           ClassAndMethod classAndMethod,
+                                           Context newContext) {
         Object response;
         try {
             tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());

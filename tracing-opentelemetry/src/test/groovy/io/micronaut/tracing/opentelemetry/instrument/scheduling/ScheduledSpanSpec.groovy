@@ -140,6 +140,30 @@ class ScheduledSpanSpec extends Specification {
         job.spanId == span.spanContext.spanId
     }
 
+    void 'the run of an asynchronous void scheduled method ends where it runs on an executor that does not propagate the context'() {
+        given:
+        start(
+            'spec.non-propagating-executor': true,
+            ("micronaut.executors.${NonPropagatingAsyncVoidScheduledJavaJob.EXECUTOR}.type".toString()): 'fixed',
+            ("micronaut.executors.${NonPropagatingAsyncVoidScheduledJavaJob.EXECUTOR}.propagate-context".toString()): false
+        )
+        def job = context.getBean(NonPropagatingAsyncVoidScheduledJavaJob)
+
+        expect:
+        new PollingConditions(timeout: 10).eventually {
+            assert spansNamed('NonPropagatingAsyncVoidScheduledJavaJob.run').size() == 1
+        }
+
+        when:
+        def span = spansNamed('NonPropagatingAsyncVoidScheduledJavaJob.run')[0]
+
+        then: 'the failure is recorded on the one span of the run, which is current while the method runs'
+        span.status.statusCode == StatusCode.ERROR
+        span.events.findAll { it.name == 'exception' }*.attributes*.get(ExceptionAttributes.EXCEPTION_MESSAGE) ==
+            ['void failure without propagation']
+        job.spanId == span.spanContext.spanId
+    }
+
     void 'the @NewSpan span of an asynchronous scheduled method is a child of its run, which ends after the work'() {
         given:
         start()

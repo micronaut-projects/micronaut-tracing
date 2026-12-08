@@ -48,6 +48,7 @@ import spock.util.concurrent.PollingConditions
 
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionStage
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -244,6 +245,36 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         description                     | chainResult                                         | failed
         'completes without a response'  | { -> CompletableFuture.completedFuture(null) }      | false
         'throws'                        | { -> throw new IllegalStateException('chain') }     | true
+    }
+
+    void "records the response of a client response exception the rest of the filter chain #description"() {
+        given:
+        context = startContext(true)
+        def filter = context.getBean(OpenTelemetryClientFilter)
+        def exception = new HttpClientResponseException("not found", HttpResponse.notFound())
+        FilterContinuation<CompletionStage<HttpResponse<?>>> continuation = Mock()
+        continuation.proceed() >> { args -> chainResult.call(exception) }
+
+        when:
+        Throwable error = null
+        try {
+            filter.doFilter(HttpRequest.GET("/chain"), continuation).toCompletableFuture().get(10, TimeUnit.SECONDS)
+        } catch (HttpClientResponseException e) {
+            error = e
+        } catch (ExecutionException e) {
+            error = e.cause
+        }
+
+        then:
+        error.is(exception)
+        def spans = context.getBean(InMemorySpanExporter).finishedSpanItems
+        spans*.kind == [SpanKind.CLIENT]
+        spans[0].attributes.get(HttpAttributes.HTTP_RESPONSE_STATUS_CODE) == 404L
+
+        where:
+        description | chainResult
+        'throws'    | { HttpClientResponseException ex -> throw ex }
+        'completes' | { HttpClientResponseException ex -> CompletableFuture.failedFuture(ex) }
     }
 
     private static ApplicationContext startContext(boolean custom) {

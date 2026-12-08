@@ -243,13 +243,13 @@ class ScheduledSpanSpec extends Specification {
         spansNamed('FinalScheduledJavaJob.tick').isEmpty()
     }
 
-    void 'the scheduled methods are not traced when disabled'() {
+    void 'the scheduled methods are not traced when disabled with #value'() {
         given:
-        start('tracing.opentelemetry.scheduled.enabled': false)
+        start('tracing.opentelemetry.scheduled.enabled': value)
         def job = context.getBean(ScheduledJavaJob)
 
         expect:
-        !context.containsBean(ScheduledSpanInterceptor)
+        !context.findBean(ScheduledSpanInterceptor).present
         new PollingConditions(timeout: 10).eventually {
             assert job.ticks.get() >= 3
             assert job.failures.get() >= 2
@@ -257,6 +257,9 @@ class ScheduledSpanSpec extends Specification {
         !context.getBean(OpenTelemetryScheduledConfig).enabled
         // only the @NewSpan spans of AsyncNewSpanScheduledJavaJob remain
         exporter.finishedSpanItems.every { it.instrumentationScopeInfo.name != 'io.micronaut.scheduling' }
+
+        where: 'the string values come from a string property source, as an environment variable does'
+        value << [false, 'false', 'FALSE']
     }
 
     void 'a nested invocation of a scheduled method within its run does not start another span'() {

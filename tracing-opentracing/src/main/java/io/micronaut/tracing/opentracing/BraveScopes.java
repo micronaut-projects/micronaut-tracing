@@ -56,6 +56,9 @@ final class BraveScopes {
         private Brave() {
         }
 
+        // the scope is returned open on purpose: the propagated context element closes it when it restores the
+        // thread context
+        @SuppressWarnings("java:S2095")
         static @Nullable Scope clear(Tracer tracer) {
             if (!(tracer instanceof BraveTracer braveTracer)) {
                 return null;

@@ -10,6 +10,7 @@ import io.micrometer.tracing.otel.bridge.OtelPropagator
 import io.micrometer.tracing.otel.bridge.OtelTracer
 import io.micrometer.tracing.propagation.Propagator
 import io.micronaut.context.ApplicationContext
+import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import io.opentelemetry.sdk.trace.SpanProcessor
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
@@ -127,6 +128,29 @@ class MicrometerOpenTelemetryTracingFactorySpec extends Specification {
         )
 
         expect:
+        !context.containsBean(Tracer)
+        !context.containsBean(Propagator)
+
+        cleanup:
+        context.close()
+    }
+
+    void 'test no bridge beans are created when the opentelemetry backend is disabled'() {
+        given:
+        ApplicationContext context = ApplicationContext.run(
+                'micronaut.application.name': 'micrometer-otel-test',
+                'micronaut.otel.enabled': false
+        )
+
+        expect: 'there is no backing OpenTelemetry'
+        !context.containsBean(OpenTelemetry)
+        !context.containsBean(io.opentelemetry.api.trace.Tracer)
+
+        and: 'none of the bridge beans exist'
+        !context.containsBean(CurrentTraceContext)
+        !context.containsBean(OtelCurrentTraceContext)
+        !context.containsBean(BaggageManager)
+        !context.containsBean(OtelBaggageManager)
         !context.containsBean(Tracer)
         !context.containsBean(Propagator)
 

@@ -98,7 +98,7 @@ public final class HttpClientSender extends Sender {
     }
 
     @Override
-    public Call<Void> sendSpans(List<byte[]> encodedSpans) {
+    public Call<@Nullable Void> sendSpans(List<byte[]> encodedSpans) {
         initHttpClient();
         if (httpClient == null || !httpClient.isRunning()) {
             throw new IllegalStateException("HTTP Client Closed");
@@ -151,7 +151,7 @@ public final class HttpClientSender extends Sender {
     /**
      * The HTTP call.
      */
-    private static class HttpCall extends Call<Void> {
+    private static class HttpCall extends Call<@Nullable Void> {
 
         private final HttpClient httpClient;
         private final URI endpoint;
@@ -181,7 +181,7 @@ public final class HttpClientSender extends Sender {
         }
 
         @Override
-        public void enqueue(Callback<Void> callback) {
+        public void enqueue(Callback<@Nullable Void> callback) {
             Publisher<HttpResponse<ByteBuffer>> publisher = httpClient.exchange(prepareRequest());
             publisher.subscribe(new Subscriber<HttpResponse<ByteBuffer>>() {
 
@@ -229,7 +229,7 @@ public final class HttpClientSender extends Sender {
 
         @SuppressWarnings("java:S2975")
         @Override
-        public Call<Void> clone() {
+        public Call<@Nullable Void> clone() {
             // stateless. no need to clone
             return new HttpCall(httpClient, endpoint, compressionEnabled, encodedSpans);
         }

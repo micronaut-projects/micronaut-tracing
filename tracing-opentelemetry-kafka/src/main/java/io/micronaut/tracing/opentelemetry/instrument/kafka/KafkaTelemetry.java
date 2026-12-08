@@ -65,7 +65,7 @@ public final class KafkaTelemetry {
 
     private static final Logger LOG = LoggerFactory.getLogger(KafkaTelemetry.class);
     private static final TextMapSetter<Headers> SETTER = KafkaHeadersSetter.INSTANCE;
-    private static final Future<RecordMetadata> EMPTY_FUTURE = CompletableFuture.completedFuture(null);
+    private static final Future<@Nullable RecordMetadata> EMPTY_FUTURE = CompletableFuture.completedFuture(null);
 
     private final OpenTelemetry openTelemetry;
     private final Instrumenter<KafkaProducerRequest, RecordMetadata> producerInstrumenter;
@@ -227,15 +227,15 @@ public final class KafkaTelemetry {
      * @param record the producer record to inject span info.
      * @param producer the producer
      * @param callback the producer send callback
-     * @param sendFn send function
+     * @param sendFn send function, or {@code null} to only start and end the span
      * @param <K> key class
      * @param <V> value class
      *
-     * @return send function's result
+     * @return send function's result, or a future completed with {@code null} when {@code sendFn} is {@code null}
      */
     // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
     @SuppressWarnings("java:S1181")
-    public <K, V> Future<RecordMetadata> buildAndInjectSpan(ProducerRecord<K, V> record, Producer<K, V> producer, @Nullable Callback callback,
+    public <K, V> Future<@Nullable RecordMetadata> buildAndInjectSpan(ProducerRecord<K, V> record, Producer<K, V> producer, @Nullable Callback callback,
                                                             @Nullable BiFunction<ProducerRecord<K, V>, @Nullable Callback, Future<RecordMetadata>> sendFn) {
         Context parentContext = Context.current();
         KafkaProducerRequest request = KafkaProducerRequest.create(record, producer, KafkaUtil.extractBootstrapServers(producer));

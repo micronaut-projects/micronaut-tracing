@@ -93,6 +93,7 @@ enum MicronautHttpServerAttributesGetter implements HttpServerAttributesGetter<H
     }
 
     @Override
+    @Nullable
     public String getUrlScheme(HttpRequest<Object> request) {
         return request.getUri().getScheme();
     }

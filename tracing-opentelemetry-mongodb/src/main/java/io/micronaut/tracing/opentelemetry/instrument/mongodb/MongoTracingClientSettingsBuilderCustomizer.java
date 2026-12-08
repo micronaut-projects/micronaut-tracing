@@ -17,10 +17,12 @@ package io.micronaut.tracing.opentelemetry.instrument.mongodb;
 
 import com.mongodb.MongoClientSettings;
 import com.mongodb.ServerAddress;
+import com.mongodb.connection.ClusterSettings;
 import com.mongodb.event.CommandListener;
 import io.micronaut.configuration.mongo.core.AbstractMongoConfiguration;
 import io.micronaut.configuration.mongo.core.MongoClientSettingsBuilderCustomizer;
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.reflect.ClassUtils;
 import io.opentelemetry.instrumentation.mongo.v3_1.MongoTelemetry;
 import jakarta.inject.Singleton;
@@ -54,14 +56,30 @@ final class MongoTracingClientSettingsBuilderCustomizer implements MongoClientSe
 
     @Override
     public void customize(AbstractMongoConfiguration configuration, MongoClientSettings.Builder clientSettings) {
-        // the configured seeds let the stable database conventions derive server.address and server.port
-        List<ServerAddress> seeds = new ArrayList<>();
-        clientSettings.applyToClusterSettings(cluster -> seeds.addAll(cluster.build().getHosts()));
-        clientSettings.addCommandListener(new ContextPropagatingCommandListener(telemetry.createCommandListener(seeds)));
+        List<ServerAddress> seeds = seeds(clientSettings);
+        CommandListener listener = seeds == null
+            ? telemetry.createCommandListener()
+            : telemetry.createCommandListener(seeds);
+        clientSettings.addCommandListener(new ContextPropagatingCommandListener(listener));
         // the reactive streams driver notifies the listener on its own threads: capture the caller's
         // context in the request context of the operations, unless the application set a provider
         if (REACTIVE_DRIVER_PRESENT && clientSettings.build().getContextProvider() == null) {
             clientSettings.contextProvider(TracingReactiveContextProvider.create(SYNCHRONOUS_DRIVER_PRESENT));
         }
+    }
+
+    /**
+     * The configured seeds let the stable database conventions derive {@code server.address} and
+     * {@code server.port}. A {@code mongodb+srv} connection keeps its DNS name in the SRV host and
+     * leaves the hosts at their {@code localhost} default, so it has no seeds to report.
+     *
+     * @param clientSettings The client settings
+     * @return The seeds of the cluster, or {@code null} for an SRV connection
+     */
+    static @Nullable List<ServerAddress> seeds(MongoClientSettings.Builder clientSettings) {
+        List<ClusterSettings> cluster = new ArrayList<>(1);
+        clientSettings.applyToClusterSettings(builder -> cluster.add(builder.build()));
+        ClusterSettings settings = cluster.get(0);
+        return settings.getSrvHost() == null ? settings.getHosts() : null;
     }
 }

@@ -21,6 +21,7 @@ import io.micronaut.core.annotation.Nullable;
 import io.opentelemetry.context.Context;
 
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
@@ -49,14 +50,19 @@ final class TracingRequestContext implements RequestContext {
         if (requestContext == null) {
             return null;
         }
-        Object context = requestContext.get(OTEL_CONTEXT_KEY);
+        // an application provided request context may not carry the key, and its get then throws
+        Object context = requestContext.getOrDefault(OTEL_CONTEXT_KEY, null);
         return context instanceof Context otelContext ? otelContext : null;
     }
 
     @SuppressWarnings("unchecked")
     @Override
     public <T> T get(Object key) {
-        return (T) values.get(key);
+        Object value = values.get(key);
+        if (value == null) {
+            throw new NoSuchElementException("Missing key: " + key);
+        }
+        return (T) value;
     }
 
     @Override

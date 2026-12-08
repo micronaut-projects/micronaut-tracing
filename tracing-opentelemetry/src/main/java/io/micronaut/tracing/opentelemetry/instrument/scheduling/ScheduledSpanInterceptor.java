@@ -68,8 +68,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * the method, such as {@code @NewSpan}, so their spans are children of the run, and ends on the thread that runs
  * the method, in {@link AsyncScheduledSpanInterceptor}, which is ordered after the {@code AsyncInterceptor}: the
  * span covers the work of the method, also of a {@code void} method, and not only its dispatch. The run reaches
- * that thread through the propagated context; on an executor that does not propagate the context, the span of a
- * {@code void} method is not ended, so not exported.</p>
+ * that thread with the invocation, so also on an executor that does not propagate the context, and its span is
+ * current while the method runs.</p>
  *
  * <p>Disabled with {@code tracing.opentelemetry.scheduled.enabled=false}.</p>
  *
@@ -111,6 +111,12 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      */
     private static final ContextKey<AsyncRun> ASYNC_RUN = ContextKey.named("micronaut-scheduled-async-run");
 
+    /**
+     * The attribute of the invocation of an {@code @Async} scheduled method that carries its run to the thread of
+     * the executor, which may not propagate the context.
+     */
+    private static final String ASYNC_RUN_ATTRIBUTE = ScheduledSpanInterceptor.class.getName() + ".asyncRun";
+
     private static final SpanNameExtractor<ClassAndMethod> NAMES =
         CodeSpanNameExtractor.create(ClassAndMethod.codeAttributesGetter());
 
@@ -150,12 +156,14 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
     // context::proceed is ambiguous: proceed is overloaded and propagate takes a Supplier or a Runnable
     @SuppressWarnings({"java:S1181", "java:S1612"})
     @Nullable Object intercept(MethodInvocationContext<Object, Object> context, boolean asyncPhase) {
+        if (asyncPhase) {
+            // only the dispatched invocation carries the run, not a nested invocation of the method within it
+            AsyncRun asyncRun = context.getAttribute(ASYNC_RUN_ATTRIBUTE, AsyncRun.class).orElse(null);
+            return asyncRun == null ? context.proceed() : proceedInAsyncRun(context, asyncRun);
+        }
         ScheduledExecution execution = ScheduledExecution.current().orElse(null);
         if (execution == null || !isInvocationOf(execution.method(), context)) {
             return context.proceed();
-        }
-        if (asyncPhase) {
-            return proceedInAsyncRun(context, execution);
         }
         if (Context.current().get(EXECUTION) == execution) {
             return context.proceed();
@@ -171,8 +179,9 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
         AsyncRun asyncRun = null;
         if (method.async()) {
             // the span is ended where the method runs, after the AsyncInterceptor dispatched it
-            asyncRun = new AsyncRun(execution, run, spanContext);
+            asyncRun = new AsyncRun(run, spanContext);
             spanContext = spanContext.with(ASYNC_RUN, asyncRun);
+            context.setAttribute(ASYNC_RUN_ATTRIBUTE, asyncRun);
         }
         Context runContext = spanContext;
         try {
@@ -207,16 +216,23 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      * Runs an {@code @Async} scheduled method on the thread of its executor, in the run started before its
      * dispatch, and ends the run when the method returns, or when its stage completes.
      */
-    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
-    @SuppressWarnings("java:S1181")
-    private @Nullable Object proceedInAsyncRun(MethodInvocationContext<Object, Object> context, ScheduledExecution execution) {
-        AsyncRun asyncRun = Context.current().get(ASYNC_RUN);
-        // only the dispatched invocation ends the run, not a nested invocation of the method within it
-        if (asyncRun == null || asyncRun.execution != execution || !asyncRun.claimed.compareAndSet(false, true)) {
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged.
+    // context::proceed is ambiguous: proceed is overloaded and propagate takes a Supplier or a Runnable
+    @SuppressWarnings({"java:S1181", "java:S1612"})
+    private @Nullable Object proceedInAsyncRun(MethodInvocationContext<Object, Object> context, AsyncRun asyncRun) {
+        if (!asyncRun.claimed.compareAndSet(false, true)) {
             return context.proceed();
         }
         try {
-            Object result = context.proceed();
+            Object result;
+            if (Context.current().get(ASYNC_RUN) == asyncRun) {
+                result = context.proceed();
+            } else {
+                // the executor did not propagate the context: the span of the run is current while the method runs
+                result = PropagatedContext.getOrEmpty()
+                    .plus(new OpenTelemetryPropagationContext(asyncRun.spanContext.with(ASYNC_RUN, asyncRun)))
+                    .propagate(() -> context.proceed());
+            }
             if (result instanceof CompletionStage<?> stage) {
                 stage.whenComplete((value, error) -> asyncRun.end(value, unwrap(error)));
             } else {
@@ -266,14 +282,12 @@ public final class ScheduledSpanInterceptor implements MethodInterceptor<Object,
      */
     private final class AsyncRun {
 
-        private final ScheduledExecution execution;
         private final ScheduledRun run;
-        private final Context spanContext;
         private final AtomicBoolean claimed = new AtomicBoolean();
         private final AtomicBoolean ended = new AtomicBoolean();
+        private final Context spanContext;
 
-        AsyncRun(ScheduledExecution execution, ScheduledRun run, Context spanContext) {
-            this.execution = execution;
+        AsyncRun(ScheduledRun run, Context spanContext) {
             this.run = run;
             this.spanContext = spanContext;
         }

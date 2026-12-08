@@ -127,6 +127,37 @@ class StartupTraceSpec extends Specification {
         !StartupTraceRecorder.isRecording(context)
     }
 
+    void 'the OpenTelemetry enabled value is compared as the OpenTelemetry beans compare it'() {
+        given: 'a value that does not disable the OpenTelemetry beans'
+        StartupTraceRecorder recorder = new StartupTraceRecorder()
+
+        when:
+        context = ApplicationContext.builder(properties() + ['micronaut.otel.enabled': 'FALSE'])
+            .environments('dev')
+            .beanResolutionTracerDiscovery(false)
+            .beanResolutionTracer(recorder)
+            .start()
+
+        then:
+        context.containsBean(StartupTraceEmitter)
+        context.getBean(InMemorySpanExporter).finishedSpanItems.any { it.name == 'micronaut.startup' }
+    }
+
+    void 'the startup trace is emitted when a configurer looks the event listeners up before any bean is created'() {
+        given:
+        int lookups = ListenerLookupConfigurer.lookups
+
+        when:
+        context = ApplicationContext.builder(properties() + [(ListenerLookupConfigurer.PROPERTY): true])
+            .beanResolutionTracerDiscovery(true)
+            .start()
+
+        then:
+        ListenerLookupConfigurer.lookups == lookups + 1
+        context.getBean(InMemorySpanExporter).finishedSpanItems.any { it.name == 'micronaut.startup' }
+        !StartupTraceRecorder.isRecording(context)
+    }
+
     void 'a context with startup tracing does not enable it for a later context'() {
         given:
         ApplicationContext enabled = start(true)

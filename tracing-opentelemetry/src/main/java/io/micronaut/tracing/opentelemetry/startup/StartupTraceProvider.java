@@ -20,6 +20,8 @@ import io.micronaut.context.BeanResolutionTracerProvider;
 import io.micronaut.context.env.Environment;
 import io.micronaut.core.annotation.Internal;
 
+import java.util.Set;
+
 /**
  * Activates {@link StartupTraceRecorder}: in the {@code dev} environment, or when the discovery of bean
  * resolution tracers is enabled ({@code -Dmicronaut.inject.trace.tracers=true}). The system property
@@ -40,14 +42,23 @@ public final class StartupTraceProvider implements BeanResolutionTracerProvider 
 
     @Override
     public boolean isEnabled(Activation activation) {
-        if ("false".equalsIgnoreCase(System.getProperty(ENABLED_PROPERTY))) {
-            return false;
-        }
-        return activation.isDiscoveryEnabled() || activation.getEnvironmentNames().contains(Environment.DEVELOPMENT);
+        return activates(activation.getEnvironmentNames(), activation.isDiscoveryEnabled());
     }
 
     @Override
     public BeanResolutionTracer createTracer(Activation activation) {
         return new StartupTraceRecorder();
+    }
+
+    /**
+     * @param environmentNames the active environment names of the context
+     * @param discoveryEnabled whether the discovery of bean resolution tracers is enabled for the context
+     * @return whether the startup trace activates for a context with the given environment names and discovery
+     */
+    static boolean activates(Set<String> environmentNames, boolean discoveryEnabled) {
+        if ("false".equalsIgnoreCase(System.getProperty(ENABLED_PROPERTY))) {
+            return false;
+        }
+        return discoveryEnabled || environmentNames.contains(Environment.DEVELOPMENT);
     }
 }

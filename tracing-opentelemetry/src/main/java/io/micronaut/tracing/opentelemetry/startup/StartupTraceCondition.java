@@ -15,13 +15,22 @@
  */
 package io.micronaut.tracing.opentelemetry.startup;
 
+import io.micronaut.context.ApplicationContext;
+import io.micronaut.context.BeanContext;
 import io.micronaut.context.condition.Condition;
 import io.micronaut.context.condition.ConditionContext;
 import io.micronaut.core.annotation.Internal;
 
+import java.util.Set;
+
 /**
  * Only creates {@link StartupTraceEmitter} when a {@link StartupTraceRecorder} records the startup of the bean
  * context, so that a context without startup tracing has no listener.
+ *
+ * <p>The recorder only knows its context once the first bean is created, while the condition can be evaluated, and
+ * its outcome kept, before that: when an {@code ApplicationContextConfigurer} looks the event listeners up, for
+ * example. The condition therefore applies the activation rule of {@link StartupTraceProvider} to the context,
+ * and also matches a recorder registered with the context builder.</p>
  *
  * @author Graeme Rocher
  * @since 8.4.0
@@ -31,6 +40,16 @@ public final class StartupTraceCondition implements Condition {
 
     @Override
     public boolean matches(ConditionContext context) {
-        return StartupTraceRecorder.isRecording(context.getBeanContext());
+        BeanContext beanContext = context.getBeanContext();
+        if (StartupTraceRecorder.isRecording(beanContext)) {
+            return true;
+        }
+        Set<String> environmentNames = beanContext instanceof ApplicationContext applicationContext
+            ? applicationContext.getEnvironment().getActiveNames()
+            : Set.of();
+        return StartupTraceProvider.activates(
+            environmentNames,
+            beanContext.getContextConfiguration().isBeanResolutionTracerDiscoveryEnabled()
+        );
     }
 }

@@ -21,6 +21,7 @@ import io.micronaut.context.DisabledBean;
 import io.micronaut.context.env.Environment;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.type.Argument;
+import io.micronaut.core.util.StringUtils;
 import io.micronaut.inject.BeanDefinition;
 import io.micronaut.inject.BeanDefinitionReference;
 import io.micronaut.tracing.opentelemetry.conf.OpenTelemetryConfigurationProperties;
@@ -110,8 +111,10 @@ public final class StartupTraceRecorder implements BeanResolutionTracer {
     public void traceInitialConfiguration(Environment environment,
                                           Collection<BeanDefinitionReference<Object>> beanReferences,
                                           Collection<DisabledBean<?>> disabledBeans) {
-        if (!environment.getProperty(OTEL_ENABLED, Boolean.class, true)) {
-            // the emitter is disabled with OpenTelemetry: nothing would ever take the recording
+        if (StringUtils.FALSE.equals(environment.getProperty(OTEL_ENABLED, String.class).orElse(null))) {
+            // the emitter is disabled with OpenTelemetry: nothing would ever take the recording. The value is
+            // compared as the @Requires(notEquals = "false") of the OpenTelemetry package does, so that the
+            // recording is discarded exactly when the emitter is disabled
             discard();
         }
     }

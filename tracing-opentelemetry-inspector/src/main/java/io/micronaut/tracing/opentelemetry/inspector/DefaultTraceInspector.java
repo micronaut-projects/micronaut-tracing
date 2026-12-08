@@ -260,25 +260,30 @@ public final class DefaultTraceInspector implements TraceInspector {
     }
 
     /**
-     * Renders a complex value as a string of at most {@code maxAttributeLength} characters. Unlike
-     * {@link Value#asString()}, the rendering stops at the limit and at {@link #MAX_VALUE_DEPTH} nested levels,
-     * so neither a large value (e.g. a big byte array or map) nor a deeply nested one costs more than the limit.
+     * Renders a complex value as {@link Value#asString()} does, as a string of at most {@code maxAttributeLength}
+     * characters. Unlike {@link Value#asString()}, the rendering stops at the limit and at {@link #MAX_VALUE_DEPTH}
+     * nested levels, so neither a large value (e.g. a big byte array or map) nor a deeply nested one costs more than
+     * the limit. A value that fits is rendered exactly as {@link Value#asString()} renders it: a top-level scalar as
+     * its plain string (an empty value as an empty string), arrays and maps as JSON.
      *
      * @param value the complex value
      * @return the bounded rendering
      */
     private String render(Value<?> value) {
         StringBuilder out = new StringBuilder(Math.min(maxAttributeLength, 64));
-        if (value.getType() == ValueType.STRING) {
-            // a plain string value is shown as it is, like a string attribute
-            appendBounded(out, (String) value.getValue());
-        } else {
-            append(out, value, 0);
+        switch (value.getType()) {
+            case STRING -> appendBounded(out, (String) value.getValue());
+            case BYTES -> appendBytes(out, (ByteBuffer) value.getValue());
+            case ARRAY, KEY_VALUE_LIST -> appendJson(out, value, 0);
+            case EMPTY -> {
+                // an empty value is the empty string
+            }
+            default -> appendBounded(out, String.valueOf(value.getValue()));
         }
         return truncate(out.toString());
     }
 
-    private void append(StringBuilder out, Value<?> value, int depth) {
+    private void appendJson(StringBuilder out, Value<?> value, int depth) {
         if (out.length() >= maxAttributeLength) {
             return;
         }
@@ -289,11 +294,25 @@ public final class DefaultTraceInspector implements TraceInspector {
         }
         switch (type) {
             case STRING -> appendQuoted(out, (String) value.getValue());
-            case BYTES -> appendBytes(out, (ByteBuffer) value.getValue());
+            case BYTES -> {
+                out.append('"');
+                appendBytes(out, (ByteBuffer) value.getValue());
+                out.append('"');
+            }
+            case DOUBLE -> appendDouble(out, (Double) value.getValue());
             case ARRAY -> appendArray(out, (List<?>) value.getValue(), depth);
             case KEY_VALUE_LIST -> appendKeyValues(out, (List<?>) value.getValue(), depth);
             case EMPTY -> out.append("null");
             default -> appendBounded(out, String.valueOf(value.getValue()));
+        }
+    }
+
+    private void appendDouble(StringBuilder out, double value) {
+        if (Double.isFinite(value)) {
+            appendBounded(out, Double.toString(value));
+        } else {
+            // JSON has no number for NaN and the infinities: they are strings
+            appendQuoted(out, Double.toString(value));
         }
     }
 
@@ -303,7 +322,7 @@ public final class DefaultTraceInspector implements TraceInspector {
             if (i > 0) {
                 out.append(',');
             }
-            append(out, (Value<?>) elements.get(i), depth + 1);
+            appendJson(out, (Value<?>) elements.get(i), depth + 1);
         }
         out.append(']');
     }
@@ -317,7 +336,7 @@ public final class DefaultTraceInspector implements TraceInspector {
             KeyValue entry = (KeyValue) entries.get(i);
             appendQuoted(out, entry.getKey());
             out.append(':');
-            append(out, entry.getValue(), depth + 1);
+            appendJson(out, entry.getValue(), depth + 1);
         }
         out.append('}');
     }
@@ -329,21 +348,36 @@ public final class DefaultTraceInspector implements TraceInspector {
         }
     }
 
+    /**
+     * Appends a JSON string, escaped as {@link Value#asString()} escapes it.
+     */
     private void appendQuoted(StringBuilder out, String value) {
         out.append('"');
         for (int i = 0; i < value.length() && out.length() < maxAttributeLength; i++) {
             char c = value.charAt(i);
-            if (c == '"' || c == '\\') {
-                out.append('\\');
+            switch (c) {
+                case '"' -> out.append("\\\"");
+                case '\\' -> out.append("\\\\");
+                case '\b' -> out.append("\\b");
+                case '\f' -> out.append("\\f");
+                case '\n' -> out.append("\\n");
+                case '\r' -> out.append("\\r");
+                case '\t' -> out.append("\\t");
+                default -> {
+                    if (c < ' ') {
+                        out.append(String.format("\\u%04x", (int) c));
+                    } else {
+                        out.append(c);
+                    }
+                }
             }
-            out.append(c);
         }
         out.append('"');
     }
 
     private void appendBytes(StringBuilder out, ByteBuffer bytes) {
         // base64 as Value#asString, of only as many bytes as fit: 3 bytes take 4 characters
-        int remaining = maxAttributeLength - out.length();
+        int remaining = Math.max(0, maxAttributeLength - out.length());
         int length = Math.min(bytes.remaining(), (remaining / 4 + 1) * 3);
         byte[] prefix = new byte[length];
         // a duplicate leaves the position of the application's buffer unchanged

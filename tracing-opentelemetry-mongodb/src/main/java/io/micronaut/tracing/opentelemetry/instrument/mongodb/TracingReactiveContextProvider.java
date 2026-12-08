@@ -41,11 +41,18 @@ import reactor.core.CoreSubscriber;
 class TracingReactiveContextProvider implements ReactiveContextProvider {
 
     /**
+     * Only {@link WithSynchronous#create()} instantiates {@link WithSynchronous}, and it returns a
+     * {@link ContextProvider}: verifying this method then never loads {@link WithSynchronous}, whose
+     * {@link SynchronousContextProvider} super interface is missing without the synchronous driver.
+     *
      * @param synchronousDriverPresent Whether the synchronous driver is present
      * @return The context provider
      */
     static ContextProvider create(boolean synchronousDriverPresent) {
-        return synchronousDriverPresent ? new WithSynchronous() : new TracingReactiveContextProvider();
+        if (synchronousDriverPresent) {
+            return WithSynchronous.create();
+        }
+        return new TracingReactiveContextProvider();
     }
 
     @Override
@@ -60,6 +67,13 @@ class TracingReactiveContextProvider implements ReactiveContextProvider {
      * Also a {@link SynchronousContextProvider}, for the synchronous clients.
      */
     static final class WithSynchronous extends TracingReactiveContextProvider implements SynchronousContextProvider {
+
+        /**
+         * @return A provider for both the synchronous and the reactive streams clients
+         */
+        static ContextProvider create() {
+            return new WithSynchronous();
+        }
 
         @Override
         public RequestContext getContext() {

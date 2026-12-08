@@ -1,7 +1,13 @@
 package io.micronaut.tracing.opentelemetry.instrument.mongodb
 
+import com.mongodb.MongoClientSettings
+import com.mongodb.RequestContext
 import com.mongodb.client.MongoClient
 import com.mongodb.client.MongoCollection
+import com.mongodb.client.SynchronousContextProvider
+import com.mongodb.reactivestreams.client.ReactiveContextProvider
+import io.micronaut.configuration.mongo.core.AbstractMongoConfiguration
+import io.micronaut.configuration.mongo.core.MongoClientSettingsBuilderCustomizer
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Property
 import io.micronaut.context.annotation.Requires
@@ -21,8 +27,11 @@ import io.opentelemetry.sdk.trace.data.SpanData
 import jakarta.inject.Inject
 import jakarta.inject.Singleton
 import org.bson.Document
+import org.reactivestreams.Subscriber
 import reactor.core.publisher.Mono
 import spock.lang.Specification
+
+import java.util.concurrent.atomic.AtomicInteger
 
 import static com.mongodb.client.model.Filters.eq
 
@@ -152,6 +161,29 @@ class MongoTelemetrySpec extends Specification implements TestPropertyProvider {
         context.close()
     }
 
+    void "commands are traced with an application context provider whose request context lacks the OpenTelemetry context"() {
+        given:
+        ApplicationContext context = ApplicationContext.run([
+                'spec.name'           : 'MongoApplicationContextProvider',
+                'mongodb.uri'         : Mongo.uri,
+                'otel.register.global': 'false',
+                'otel.traces.exporter': 'none',
+        ])
+        TestSpans testSpans = context.getBean(TestSpans)
+
+        when:
+        context.getBean(MongoClient).getDatabase("test").getCollection("application")
+                .insertOne(new Document("name", "application"))
+        SpanData insert = awaitSpan(testSpans, "insert test.application")
+
+        then:
+        isMongo(insert)
+        ApplicationContextProvider.requests.get() > 0
+
+        cleanup:
+        context.close()
+    }
+
     void "the instrumentation can be disabled"() {
         given:
         ApplicationContext context = ApplicationContext.run([
@@ -205,6 +237,36 @@ class MongoTelemetrySpec extends Specification implements TestPropertyProvider {
 
     private static String statement(SpanData span) {
         span.attributes.get(DB_QUERY_TEXT) ?: span.attributes.get(DB_STATEMENT)
+    }
+
+    /**
+     * An application context provider whose request contexts throw for the absent OpenTelemetry context key.
+     */
+    static class ApplicationContextProvider implements SynchronousContextProvider, ReactiveContextProvider {
+
+        static final AtomicInteger requests = new AtomicInteger()
+
+        @Override
+        RequestContext getContext() {
+            requests.incrementAndGet()
+            new TracingRequestContextSpec.StrictRequestContext()
+        }
+
+        @Override
+        RequestContext getContext(Subscriber<?> subscriber) {
+            requests.incrementAndGet()
+            new TracingRequestContextSpec.StrictRequestContext()
+        }
+    }
+
+    @Requires(property = "spec.name", value = "MongoApplicationContextProvider")
+    @Singleton
+    static class ApplicationContextProviderCustomizer implements MongoClientSettingsBuilderCustomizer {
+
+        @Override
+        void customize(AbstractMongoConfiguration configuration, MongoClientSettings.Builder clientSettings) {
+            clientSettings.contextProvider(new ApplicationContextProvider())
+        }
     }
 
     @Requires(property = "spec.name", value = "MongoTelemetrySpec")

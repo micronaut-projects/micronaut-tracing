@@ -15,6 +15,7 @@ import io.micronaut.runtime.server.EmbeddedServer
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
+import io.opentelemetry.sdk.trace.data.SpanData
 import jakarta.inject.Singleton
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
@@ -87,15 +88,17 @@ class ManagementEndpointExclusionsSpec extends Specification {
         given:
         int managementPort = SocketUtils.findAvailableTcpPort()
         start('endpoints.all.port': managementPort, 'spec.health-controller': true)
-        HttpClient management = context.createBean(HttpClient, new URL("http://localhost:$managementPort"))
+        String managementTraceId = '0af7651916cd43dd8448eb211c80319c'
+        String applicationTraceId = '4bf92f3577b34da6a3ce929d0e0e4736'
 
-        when:
-        management.toBlocking().exchange(HttpRequest.GET('/health'), String)
-        management.close()
+        when: 'the endpoint and the application route at its path are called, each in its own sampled trace'
+        get(new URL("http://localhost:$managementPort/health"), managementTraceId)
+        get(new URL(server.URL, '/health'), applicationTraceId)
 
         then:
-        tracedPaths('/health') == ['/health'] as Set
+        tracedPaths() == ['/health'] as Set
         serverSpans().size() == 2
+        serverSpans().findAll { path(it) == '/health' }*.traceId == [applicationTraceId]
     }
 
     void "a replacement exclusions configuration keeps its exclusion test"() {
@@ -140,9 +143,26 @@ class ManagementEndpointExclusionsSpec extends Specification {
     }
 
     private Set<String> serverSpanPaths() {
-        serverSpans()
-            .collect { it.attributes.asMap().find { k, v -> k.key == 'url.path' }?.value as String }
-            .toSet()
+        serverSpans().collect { path(it) }.toSet()
+    }
+
+    private static String path(SpanData span) {
+        span.attributes.asMap().find { k, v -> k.key == 'url.path' }?.value as String
+    }
+
+    /**
+     * Calls the URL without the traced HTTP client, whose propagation would replace the trace context, so that the
+     * request is in the given sampled trace.
+     */
+    private static void get(URL url, String traceId) {
+        HttpURLConnection connection = (HttpURLConnection) url.openConnection()
+        try {
+            connection.setRequestProperty('traceparent', "00-$traceId-00f067aa0ba902b7-01")
+            assert connection.responseCode == 200
+            connection.inputStream.text
+        } finally {
+            connection.disconnect()
+        }
     }
 
     @Controller

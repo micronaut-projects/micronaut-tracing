@@ -140,7 +140,7 @@ public final class MicronautHttpServerTelemetryFactory {
         }
         return builder
             .addAttributesExtractors((List) extractors)
-            .setSpanStatusExtractor(HttpSpanStatusExtractor.create(MicronautHttpServerAttributesGetter.INSTANCE))
+            .setSpanStatusExtractor(MicronautHttpServerSpanStatusExtractor.INSTANCE)
             .addContextCustomizer(HttpServerRoute.create(MicronautHttpServerAttributesGetter.INSTANCE))
             .buildServerInstrumenter(HttpRequestGetter.INSTANCE);
     }
@@ -174,13 +174,14 @@ public final class MicronautHttpServerTelemetryFactory {
     }
 
     /**
-     * Builds the default {@link SpanStatusExtractor}.
-     * @return the {@link HttpSpanStatusExtractor}
+     * Builds the default {@link SpanStatusExtractor}: a {@code 4xx} or {@code 5xx} response marks the span as
+     * failed, otherwise the status follows the {@link HttpSpanStatusExtractor}.
+     * @return the default {@link SpanStatusExtractor}
      */
     @Server
     @Singleton
     SpanStatusExtractor<HttpRequest<Object>, HttpResponse<Object>> defaultSpanStatusExtractor() {
-        return HttpSpanStatusExtractor.create(MicronautHttpServerAttributesGetter.INSTANCE);
+        return MicronautHttpServerSpanStatusExtractor.INSTANCE;
     }
 
     /**

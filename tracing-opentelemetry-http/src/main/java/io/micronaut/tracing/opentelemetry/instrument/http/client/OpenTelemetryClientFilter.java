@@ -30,8 +30,6 @@ import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
 import io.micronaut.tracing.opentelemetry.interceptor.AbstractOpenTelemetryTraceInterceptor;
-import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
@@ -99,8 +97,18 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
                 // A subscriber can cancel after it received the response, so end the span only once:
                 // ending it again would record the request twice in the operation listeners (metrics).
                 AtomicBoolean ended = new AtomicBoolean();
-                return Mono.from(chain.proceed(request))
-                    .doOnNext(mutableHttpResponse -> {
+                Publisher<? extends HttpResponse<?>> responses;
+                try {
+                    responses = chain.proceed(request);
+                } catch (RuntimeException e) {
+                    // the rest of the chain failed before returning a publisher: no signal will end the span
+                    ended.set(true);
+                    instrumenter.end(context, request, null, e);
+                    throw e;
+                }
+                return Mono.from(responses)
+                    // also called without a response when a downstream filter completes the request empty
+                    .doOnSuccess(mutableHttpResponse -> {
                         if (ended.compareAndSet(false, true)) {
                             instrumenter.end(context, request, mutableHttpResponse, null);
                         }
@@ -112,9 +120,8 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
                     })
                     .doOnError(throwable -> {
                         if (ended.compareAndSet(false, true)) {
-                            Span span = Span.fromContext(context);
-                            span.recordException(throwable);
-                            span.setStatus(StatusCode.ERROR);
+                            // the instrumenter records the exception and the status, through the configured
+                            // ErrorCauseExtractor and SpanStatusExtractor
                             HttpResponse<?> response = findResponseInThrowable(throwable).orElse(null);
                             instrumenter.end(context, request, response, throwable);
                         }

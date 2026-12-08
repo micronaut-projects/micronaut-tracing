@@ -158,6 +158,30 @@ class StartupTraceSpec extends Specification {
         !StartupTraceRecorder.isRecording(context)
     }
 
+    void 'a recorder registered with the context builder is emitted when a configurer looks the event listeners up before any bean is created'() {
+        given: 'neither the dev environment nor the discovery activates the startup trace'
+        StartupTraceRecorder recorder = new StartupTraceRecorder()
+        int lookups = ListenerLookupConfigurer.lookups
+
+        when:
+        context = ApplicationContext.builder(properties() + [(ListenerLookupConfigurer.PROPERTY): true])
+            .beanResolutionTracerDiscovery(false)
+            .beanResolutionTracer(recorder)
+            .start()
+
+        then:
+        ListenerLookupConfigurer.lookups == lookups + 1
+        context.getBean(InMemorySpanExporter).finishedSpanItems.any { it.name == 'micronaut.startup' }
+        recorder.finished
+        !StartupTraceRecorder.isRecording(context)
+
+        when: 'a bean is created after the startup'
+        context.createBean(StartupTracePrototypeBean)
+
+        then: 'recording stopped'
+        recorder.creations.isEmpty()
+    }
+
     void 'a context with startup tracing does not enable it for a later context'() {
         given:
         ApplicationContext enabled = start(true)

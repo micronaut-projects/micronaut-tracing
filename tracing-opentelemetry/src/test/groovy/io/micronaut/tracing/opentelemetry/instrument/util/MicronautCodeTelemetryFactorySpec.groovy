@@ -8,12 +8,14 @@ import io.micronaut.context.env.Environment
 import io.micronaut.inject.qualifiers.Qualifiers
 import io.micronaut.tracing.annotation.NewSpan
 import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer
+import io.opentelemetry.api.common.AttributesBuilder
 import io.opentelemetry.api.common.Attributes
 import io.opentelemetry.api.trace.SpanContext
 import io.opentelemetry.api.trace.TraceFlags
 import io.opentelemetry.api.trace.TraceState
 import io.opentelemetry.context.Context
 import io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod
+import io.opentelemetry.instrumentation.api.instrumenter.AttributesExtractor
 import io.opentelemetry.instrumentation.api.instrumenter.ErrorCauseExtractor
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
 import io.opentelemetry.instrumentation.api.instrumenter.OperationListener
@@ -31,6 +33,7 @@ import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import spock.lang.Specification
 
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
 
 class MicronautCodeTelemetryFactorySpec extends Specification {
@@ -132,6 +135,23 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
         'an empty Flux'   | { TestService s -> s.empty().collectList().block() } | []
     }
 
+    void "the instrumenter receives the value of a single-result publisher but no item of a multi-item one: #description"() {
+        given:
+        context = startContext(["custom.code.telemetry.enabled": true])
+        def service = context.getBean(TestService)
+
+        when:
+        call(service)
+
+        then:
+        CustomCodeTelemetryFactory.responses == [expectedResponse]
+
+        where:
+        description       | call                                                | expectedResponse
+        'a two-item Flux' | { TestService s -> s.flux().collectList().block() } | null
+        'a Mono'          | { TestService s -> s.mono().block() }               | 'a'
+    }
+
     private static ApplicationContext startContext(Map<String, Object> properties = [:]) {
         ApplicationContext.run([
             "spec.name"                 : SPEC_NAME,
@@ -207,6 +227,7 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
         static AtomicInteger metricsStart = new AtomicInteger()
         static AtomicInteger metricsEnd = new AtomicInteger()
         static AtomicInteger errorCause = new AtomicInteger()
+        static List<Object> responses = new CopyOnWriteArrayList<>()
 
         static void reset() {
             listenerStart.set(0)
@@ -214,6 +235,7 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
             metricsStart.set(0)
             metricsEnd.set(0)
             errorCause.set(0)
+            responses.clear()
         }
 
         @MicronautCodeTelemetryFactory.Internal
@@ -221,6 +243,21 @@ class MicronautCodeTelemetryFactorySpec extends Specification {
         @Replaces(bean = SpanNameExtractor, factory = MicronautCodeTelemetryFactory, qualifier = MicronautCodeTelemetryFactory.Internal)
         SpanNameExtractor<ClassAndMethod> internalSpanNameExtractor() {
             { ClassAndMethod ignored -> "custom-code-span" } as SpanNameExtractor<ClassAndMethod>
+        }
+
+        @MicronautCodeTelemetryFactory.Internal
+        @Singleton
+        AttributesExtractor<ClassAndMethod, Object> responseRecorder() {
+            new AttributesExtractor<ClassAndMethod, Object>() {
+                @Override
+                void onStart(AttributesBuilder attributes, Context parentContext, ClassAndMethod request) {
+                }
+
+                @Override
+                void onEnd(AttributesBuilder attributes, Context context, ClassAndMethod request, Object response, Throwable error) {
+                    responses.add(response)
+                }
+            }
         }
 
         @MicronautCodeTelemetryFactory.Internal

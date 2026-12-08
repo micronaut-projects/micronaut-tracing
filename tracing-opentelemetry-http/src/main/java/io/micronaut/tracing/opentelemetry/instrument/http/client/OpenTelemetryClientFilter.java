@@ -109,10 +109,11 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
         // does not run with the client span as its current context.
         PropagatedContext callerContext = PropagatedContext.getOrEmpty();
         CompletionStage<HttpResponse<?>> downstream;
-        try (var _ = callerContext
-            .plus(new OpenTelemetryPropagationContext(context))
-            .propagate()) {
-            downstream = continuation.proceed();
+        try {
+            // a callback rather than a scope: the scoped-value propagation mode doesn't support scopes
+            downstream = callerContext
+                .plus(new OpenTelemetryPropagationContext(context))
+                .propagate(continuation::proceed);
         } catch (RuntimeException e) {
             // the rest of the chain failed before returning a stage: nothing else will end the span
             instrumenter.end(context, request, null, e);
@@ -215,12 +216,16 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
         public boolean cancel(boolean mayInterruptIfRunning) {
             boolean cancelled = super.cancel(mayInterruptIfRunning);
             if (cancelled) {
-                if (tryEnd()) {
-                    instrumenter.end(context, request, null, null);
-                }
-                CompletableFuture<HttpResponse<?>> future = downstream;
-                if (future != null) {
-                    future.cancel(mayInterruptIfRunning);
+                try {
+                    if (tryEnd()) {
+                        instrumenter.end(context, request, null, null);
+                    }
+                } finally {
+                    // the exchange is cancelled even if ending the span fails
+                    CompletableFuture<HttpResponse<?>> future = downstream;
+                    if (future != null) {
+                        future.cancel(mayInterruptIfRunning);
+                    }
                 }
             }
             return cancelled;

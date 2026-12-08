@@ -1,11 +1,14 @@
 package io.micronaut.tracing.opentelemetry.instrument.http.client
 
+import io.micronaut.core.propagation.PropagatedContext
+import io.micronaut.core.propagation.PropagatedContextConfiguration
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.MutableHttpRequest
 import io.micronaut.http.client.exceptions.HttpClientResponseException
 import io.micronaut.http.filter.FilterContinuation
+import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.ContextKey
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
@@ -37,6 +40,57 @@ class OpenTelemetryClientFilterSpec extends Specification {
         1 * instrumenter.start(_, request) >> spanContext
         1 * instrumenter.end(spanContext, request, null, null)
         continuation.downstream.isCancelled()
+    }
+
+    void 'cancels the downstream when ending the span of a cancelled request throws'() {
+        given:
+        MutableHttpRequest<Object> request = HttpRequest.GET('/test')
+        Context spanContext = Context.root().with(SPAN, 'client')
+        def continuation = new TestContinuation()
+
+        when:
+        def result = filter.doFilter(request, continuation)
+        result.toCompletableFuture().cancel(false)
+
+        then:
+        thrown(IllegalStateException)
+        1 * instrumenter.shouldStart(_, request) >> true
+        1 * instrumenter.start(_, request) >> spanContext
+        1 * instrumenter.end(spanContext, request, null, null) >> { throw new IllegalStateException('end failed') }
+        continuation.downstream.isCancelled()
+    }
+
+    void 'traces a request in the scoped-value propagation mode'() {
+        given:
+        PropagatedContextConfiguration.set(PropagatedContextConfiguration.Mode.SCOPED_VALUE)
+        MutableHttpRequest<Object> request = HttpRequest.GET('/test')
+        HttpResponse<Object> response = HttpResponse.ok()
+        Context spanContext = Context.root().with(SPAN, 'client')
+        String spanInDownstream = null
+        def continuation = new TestContinuation() {
+            @Override
+            CompletionStage<HttpResponse<?>> proceed() {
+                spanInDownstream = PropagatedContext.find()
+                    .flatMap { it.find(OpenTelemetryPropagationContext) }
+                    .map { it.context().get(SPAN) }
+                    .orElse(null)
+                return downstream
+            }
+        }
+
+        when:
+        def result = filter.doFilter(request, continuation)
+        continuation.downstream.complete(response)
+
+        then:
+        1 * instrumenter.shouldStart(_, request) >> true
+        1 * instrumenter.start(_, request) >> spanContext
+        1 * instrumenter.end(spanContext, request, response, null)
+        result.toCompletableFuture().get(3, TimeUnit.SECONDS) == response
+        spanInDownstream == 'client'
+
+        cleanup:
+        PropagatedContextConfiguration.reset()
     }
 
     void 'ends the client span only once when cancelled after the response'() {

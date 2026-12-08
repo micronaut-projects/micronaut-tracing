@@ -122,10 +122,9 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         Context context = instrumenter.start(parentContext, request);
         ServerSpan span = new ServerSpan(instrumenter, request, context);
         request.setAttribute(SPAN, span);
-        // A reactive continuation rather than a CompletionStage one: the downstream of a stage continuation
-        // runs eagerly, outside of the subscription of the upstream filters, so the Reactor context written
-        // by an upstream reactive filter (contextWrite) would no longer reach the route, e.g. the
-        // ReactorContext of a suspended Kotlin route.
+        // A reactive continuation rather than a CompletionStage one: the subscription reports a cancellation
+        // (e.g. the client disconnected before the response), which ends the span when no response was
+        // emitted, while a stage continuation does not observe that the response is no longer awaited.
         return Mono.from(propagate(propagatedContext, context, continuation))
             .doOnNext(span::responded)
             .doOnError(span::failed)

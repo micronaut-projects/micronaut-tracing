@@ -21,7 +21,6 @@ import io.micronaut.aop.MethodInvocationContext;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
-import io.micronaut.core.async.publisher.Publishers;
 import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.tracing.annotation.NewSpan;
@@ -175,7 +174,8 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         ClassAndMethod classAndMethod = ClassAndMethod.create(context.getDeclaringType(), methodName);
         boolean synchronous = !context.isSuspend()
             && InterceptedMethod.of(context, conversionService).resultType() == InterceptedMethod.ResultType.SYNCHRONOUS;
-        boolean single = Publishers.isSingle(context.getReturnType().getType());
+        // also an @SingleResult publisher, the default value of the annotation included
+        boolean single = context.getReturnType().isSingleResult();
         return new NewSpanMethod(tracedMethod, classAndMethod, synchronous, single);
     }
 

@@ -39,7 +39,6 @@ import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.util.concurrent.CompletionStage;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
@@ -139,11 +138,8 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
                 );
             }
             case COMPLETION_STAGE -> {
-                CompletionStage<?> completionStage = interceptedMethod.interceptResultAsCompletionStage();
-                if (completionStage != null) {
-                    completionStage = completionStage.whenComplete(spanEnd::end);
-                }
-                return interceptedMethod.handleResult(completionStage);
+                return interceptedMethod.handleResult(
+                    interceptedMethod.interceptResultAsCompletionStage().whenComplete(spanEnd::end));
             }
             case SYNCHRONOUS -> {
                 Object response = context.proceed();

@@ -29,6 +29,7 @@ import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.core.type.Argument;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.http.context.ServerRequestContext;
+import io.micronaut.scheduling.annotation.Async;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.annotation.WebSocketSpan;
 import io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryServerFilter;
@@ -78,6 +79,11 @@ import java.util.function.Consumer;
  * traces, linked to the span of the upgrade request. On the client, the spans are root spans. The exception of
  * an {@code @OnError} method is recorded on its span; a handler that throws has the error status.</p>
  *
+ * <p>The span of an {@code @Async} handler that returns neither a reactive type nor a future, a {@code void}
+ * handler for example, starts before its dispatch and ends on the thread that runs it, in
+ * {@link AsyncWebSocketSpanInterceptor}, which is ordered after the {@code AsyncInterceptor}: the span covers the
+ * work of the handler and records the exception it throws there, not only its dispatch.</p>
+ *
  * <p>The interceptor is bound by {@link WebSocketSpan}, which the {@code micronaut-tracing-opentelemetry-annotation}
  * processor adds to the WebSocket handler methods. Disabled with
  * {@code tracing.opentelemetry.websocket.enabled=false}.</p>
@@ -89,7 +95,8 @@ import java.util.function.Consumer;
 @Singleton
 @Requires(beans = OpenTelemetry.class)
 @Requires(classes = WebSocketSession.class)
-@Requires(property = OpenTelemetryWebSocketConfig.ENABLED, notEquals = StringUtils.FALSE)
+// the bound value, so that the interceptor is active exactly when the configuration is enabled, e.g. not for FALSE
+@Requires(bean = OpenTelemetryWebSocketConfig.class, beanProperty = "enabled", value = StringUtils.TRUE)
 @InterceptorBean(WebSocketSpan.class)
 public final class WebSocketSpanInterceptor implements MethodInterceptor<Object, Object> {
 
@@ -105,6 +112,12 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
     public static final AttributeKey<String> SESSION_ID = AttributeKey.stringKey("micronaut.websocket.session.id");
 
     private static final String INSTRUMENTATION_NAME = "io.micronaut.websocket";
+
+    /**
+     * The attribute of the invocation of a dispatched {@code @Async} handler that carries its span to the thread
+     * that runs it.
+     */
+    private static final String DISPATCHED_SPAN_ATTRIBUTE = WebSocketSpanInterceptor.class.getName() + ".dispatchedSpan";
 
     private final Instrumenter<HandlerInvocation, Object> instrumenter;
     private final ConversionService conversionService;
@@ -171,6 +184,11 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
         try {
             // the callback form works in both the thread-local and the scoped-value propagation modes
             return propagatedContext.propagate(() -> {
+                if (method.dispatched()) {
+                    // the AsyncInterceptor returns once the handler is dispatched: the span ends where it runs
+                    context.setAttribute(DISPATCHED_SPAN_ATTRIBUTE, spanEnd);
+                    return context.proceed();
+                }
                 if (method.synchronous()) {
                     Object result = context.proceed();
                     spanEnd.end(result, null);
@@ -178,6 +196,35 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
                 }
                 return interceptAsync(context, method, spanEnd);
             });
+        } catch (Throwable e) {
+            spanEnd.accept(e);
+            throw e;
+        }
+    }
+
+    /**
+     * Runs a dispatched {@code @Async} handler on the thread of its executor, with its span current, and ends the
+     * span when the handler returns or throws.
+     *
+     * @param context the invocation, intercepted after the {@code AsyncInterceptor}
+     * @return the result of the handler
+     */
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged.
+    // context::proceed is ambiguous: proceed is overloaded and propagate takes a Supplier or a Runnable
+    @SuppressWarnings({"java:S1181", "java:S1612"})
+    @Nullable Object interceptDispatched(MethodInvocationContext<Object, Object> context) {
+        SpanEnd spanEnd = context.getAttribute(DISPATCHED_SPAN_ATTRIBUTE, SpanEnd.class).orElse(null);
+        // only the dispatched invocation carries the span, not a nested invocation of the handler within it
+        if (spanEnd == null || !spanEnd.claim()) {
+            return context.proceed();
+        }
+        try {
+            // the executor may not propagate the context: the span of the handler is current while it runs
+            Object result = PropagatedContext.getOrEmpty()
+                .plus(new OpenTelemetryPropagationContext(spanEnd.context))
+                .propagate(() -> context.proceed());
+            spanEnd.end(result, null);
+            return result;
         } catch (Throwable e) {
             spanEnd.accept(e);
             throw e;
@@ -261,7 +308,8 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
         boolean synchronous = !context.isSuspend()
             && InterceptedMethod.of(context, conversionService).resultType() == InterceptedMethod.ResultType.SYNCHRONOUS;
         return new HandlerMethod(event, spanName, functionName, context.hasStereotype(ServerWebSocket.class),
-            sessionIndex, errorIndex, synchronous, Publishers.isSingle(context.getReturnType().getType()));
+            sessionIndex, errorIndex, synchronous, synchronous && context.hasStereotype(Async.class),
+            Publishers.isSingle(context.getReturnType().getType()));
     }
 
     private static @Nullable Event event(MethodInvocationContext<?, ?> context) {
@@ -304,6 +352,7 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
      * @param sessionIndex the index of the {@link WebSocketSession} parameter, or {@code -1}
      * @param errorIndex   the index of the {@link Throwable} parameter of an {@code @OnError} method, or {@code -1}
      * @param synchronous  whether the method returns neither a reactive type nor a future
+     * @param dispatched   whether the method is also {@code @Async}, so that its span ends where it runs
      * @param single       whether the reactive return type emits a single item
      */
     record HandlerMethod(@Nullable Event event,
@@ -313,6 +362,7 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
                          int sessionIndex,
                          int errorIndex,
                          boolean synchronous,
+                         boolean dispatched,
                          boolean single) {
     }
 
@@ -361,6 +411,7 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
         private final transient Instrumenter<HandlerInvocation, Object> instrumenter;
         private final transient Context context;
         private final transient HandlerInvocation invocation;
+        private final AtomicBoolean claimed = new AtomicBoolean();
 
         SpanEnd(Instrumenter<HandlerInvocation, Object> instrumenter, Context context, HandlerInvocation invocation) {
             this.instrumenter = instrumenter;
@@ -372,6 +423,13 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
             if (compareAndSet(false, true)) {
                 instrumenter.end(context, invocation, response, error);
             }
+        }
+
+        /**
+         * @return whether the caller is the first to run the dispatched handler of the span
+         */
+        boolean claim() {
+            return claimed.compareAndSet(false, true);
         }
 
         void success(@Nullable Object response) {

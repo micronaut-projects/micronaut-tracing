@@ -79,7 +79,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Internal
 @Singleton
 @Requires(beans = OpenTelemetry.class)
-@Requires(property = OpenTelemetryScheduledConfig.ENABLED, notEquals = StringUtils.FALSE)
+// the bound value, so that the interceptor is active exactly when the configuration is enabled, e.g. not for FALSE
+@Requires(bean = OpenTelemetryScheduledConfig.class, beanProperty = "enabled", value = StringUtils.TRUE)
 @InterceptorBean(ScheduledSpan.class)
 public final class ScheduledSpanInterceptor implements MethodInterceptor<Object, Object> {
 

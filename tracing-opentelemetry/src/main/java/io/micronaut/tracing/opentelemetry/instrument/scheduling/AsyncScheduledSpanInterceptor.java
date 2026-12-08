@@ -21,7 +21,9 @@ import io.micronaut.aop.MethodInterceptor;
 import io.micronaut.aop.MethodInvocationContext;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
+import io.micronaut.core.util.StringUtils;
 import io.micronaut.tracing.opentelemetry.annotation.ScheduledSpan;
+import io.opentelemetry.api.OpenTelemetry;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
@@ -34,7 +36,9 @@ import org.jspecify.annotations.Nullable;
  */
 @Internal
 @Singleton
-@Requires(beans = ScheduledSpanInterceptor.class)
+// the requirements of ScheduledSpanInterceptor: a disabled definition would still satisfy @Requires(beans = ...)
+@Requires(beans = OpenTelemetry.class)
+@Requires(bean = OpenTelemetryScheduledConfig.class, beanProperty = "enabled", value = StringUtils.TRUE)
 @InterceptorBean(ScheduledSpan.class)
 final class AsyncScheduledSpanInterceptor implements MethodInterceptor<Object, Object> {
 

@@ -30,8 +30,6 @@ import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
 import io.micronaut.tracing.opentelemetry.interceptor.AbstractOpenTelemetryTraceInterceptor;
-import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
@@ -115,6 +113,10 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
             .plus(new OpenTelemetryPropagationContext(context))
             .propagate()) {
             downstream = continuation.proceed();
+        } catch (RuntimeException e) {
+            // the rest of the chain failed before returning a stage: nothing else will end the span
+            instrumenter.end(context, request, null, e);
+            throw e;
         }
         return new ClientSpan(instrumenter, request, context, callerContext.plus(new OpenTelemetryPropagationContext(parentContext)))
             .endOnCompletion(downstream);
@@ -199,9 +201,8 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
                 if (failure instanceof CancellationException) {
                     instrumenter.end(context, request, null, null);
                 } else if (failure != null) {
-                    Span span = Span.fromContext(context);
-                    span.recordException(failure);
-                    span.setStatus(StatusCode.ERROR);
+                    // the instrumenter records the exception and the status, through the configured
+                    // ErrorCauseExtractor and SpanStatusExtractor
                     HttpResponse<?> errorResponse = failure instanceof HttpResponseProvider provider ? provider.getResponse() : null;
                     instrumenter.end(context, request, errorResponse, failure);
                 } else {

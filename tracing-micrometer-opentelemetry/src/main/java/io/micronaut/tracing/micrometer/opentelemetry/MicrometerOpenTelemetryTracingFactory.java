@@ -33,12 +33,14 @@ import jakarta.inject.Singleton;
  * work with OpenTelemetry trace contexts (tracer, baggage manager and propagator) are only
  * created when the Micrometer {@link CurrentTraceContext} is the {@link OtelCurrentTraceContext}
  * created here; when another {@link CurrentTraceContext} bean is supplied the bridge backs off.
+ * No bridge bean is created without the backing {@link OpenTelemetry} and OpenTelemetry tracer
+ * beans, for example when {@code micronaut.otel.enabled} is {@code false}.
  *
  * @author Nemanja Mikic
  * @since 8.4.0
  */
 @Factory
-@Requires(beans = MicrometerTracingConfigurationProperties.class)
+@Requires(beans = {MicrometerTracingConfigurationProperties.class, OpenTelemetry.class, io.opentelemetry.api.trace.Tracer.class})
 public class MicrometerOpenTelemetryTracingFactory {
 
     /**

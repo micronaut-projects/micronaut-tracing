@@ -56,13 +56,14 @@ public class SqsAsyncClientBeanCreatedEventListener implements BeanCreatedEventL
 
     @Override
     public SqsAsyncClient onCreated(BeanCreatedEvent<SqsAsyncClient> event) {
-        if (!shouldWrap()) {
+        if (!shouldWrap() || !SqsClientWrapping.canReplace(event, SqsAsyncClient.class, LOG)) {
             return event.getBean();
         }
         if (LOG.isTraceEnabled()) {
             LOG.trace("Wrapping OpenTelemetry asynchronous SQS client {}", event.getBean().getClass().getSimpleName());
         }
-        return awsSdkTelemetryProvider.withTelemetry(awsSdkTelemetry -> awsSdkTelemetry.wrap(event.getBean()));
+        return SqsClientWrapping.wrapPreservingCancellation(event.getBean(), client ->
+            awsSdkTelemetryProvider.withTelemetry(awsSdkTelemetry -> awsSdkTelemetry.wrap(client)));
     }
 
     private boolean shouldWrap() {

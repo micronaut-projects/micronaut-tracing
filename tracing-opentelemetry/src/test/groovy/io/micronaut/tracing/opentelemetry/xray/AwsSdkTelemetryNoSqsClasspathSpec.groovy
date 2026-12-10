@@ -1,61 +1,34 @@
 package io.micronaut.tracing.opentelemetry.xray
 
 import io.micronaut.context.ApplicationContext
+import software.amazon.awssdk.core.interceptor.ExecutionInterceptor
 import spock.lang.Specification
 
+/**
+ * Runs in the {@code noSqsTest} task, whose runtime classpath has the AWS SDK without SQS: an application
+ * instrumenting other AWS services must start, and get its execution interceptor, without the SQS client.
+ */
 class AwsSdkTelemetryNoSqsClasspathSpec extends Specification {
 
-    void "aws sdk telemetry beans can start without sqs classes"() {
-        given:
-        ClassLoader noSqsClassLoader = new NoSqsClassLoader(getClass().classLoader)
-        ApplicationContext context
+    void "aws sdk telemetry instruments clients without sqs on the classpath"() {
+        when:
+        Class.forName('software.amazon.awssdk.services.sqs.SqsClient')
+
+        then: 'the task runs without sqs'
+        thrown(ClassNotFoundException)
 
         when:
-        context = ApplicationContext.builder()
-                .classLoader(noSqsClassLoader)
-                .start()
+        ApplicationContext context = ApplicationContext.run('spec.name': 'AwsSdkTelemetryNoSqsClasspathSpec')
+        ExecutionInterceptor interceptor = context.getBean(AwsSdkTelemetryProvider).newExecutionInterceptor()
 
         then:
-        !isClassPresent(noSqsClassLoader, 'software.amazon.awssdk.services.sqs.SqsClient')
+        interceptor != null
+        context.getBean(SdkClientBuilderListener)
 
-        and:
-        context.containsBean(AwsSdkTelemetryProvider)
-        context.containsBean(SdkClientBuilderListener)
-        !awsSdkTelemetryProviderLeaksSqsTypes()
+        and: 'the provider can be introspected'
+        AwsSdkTelemetryProvider.declaredMethods
 
         cleanup:
         context?.close()
-    }
-
-    private static boolean isClassPresent(ClassLoader classLoader, String name) {
-        try {
-            classLoader.loadClass(name)
-            return true
-        } catch (ClassNotFoundException ignored) {
-            return false
-        }
-    }
-
-    private static boolean awsSdkTelemetryProviderLeaksSqsTypes() {
-        AwsSdkTelemetryProvider.getDeclaredMethods().any { method ->
-            method.getReturnType().getName().startsWith('software.amazon.awssdk.services.sqs.') ||
-                    method.getParameterTypes().any { it.getName().startsWith('software.amazon.awssdk.services.sqs.') }
-        }
-    }
-
-    private static final class NoSqsClassLoader extends ClassLoader {
-        private static final String SQS_PACKAGE = 'software.amazon.awssdk.services.sqs.'
-
-        NoSqsClassLoader(ClassLoader parent) {
-            super(parent)
-        }
-
-        @Override
-        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-            if (name.startsWith(SQS_PACKAGE)) {
-                throw new ClassNotFoundException(name)
-            }
-            return super.loadClass(name, resolve)
-        }
     }
 }

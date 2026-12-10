@@ -56,7 +56,7 @@ public class SqsClientBeanCreatedEventListener implements BeanCreatedEventListen
 
     @Override
     public SqsClient onCreated(BeanCreatedEvent<SqsClient> event) {
-        if (!shouldWrap()) {
+        if (!shouldWrap() || !SqsClientWrapping.canReplace(event, SqsClient.class, LOG)) {
             return event.getBean();
         }
         if (LOG.isTraceEnabled()) {

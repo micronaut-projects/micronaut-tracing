@@ -54,3 +54,21 @@ dependencies {
 
     testImplementation mnSerde.micronaut.serde.jackson
 }
+
+def noSqsSpec = '**/AwsSdkTelemetryNoSqsClasspathSpec*'
+
+tasks.named('test', Test) {
+    exclude noSqsSpec
+}
+
+def noSqsTest = tasks.register('noSqsTest', Test) {
+    description = 'Runs the AWS SDK instrumentation tests with the AWS SDK on the runtime classpath, but not SQS.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('sqs-') }
+    include noSqsSpec
+}
+
+tasks.named('check') {
+    dependsOn noSqsTest
+}

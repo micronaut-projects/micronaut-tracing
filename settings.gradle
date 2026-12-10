@@ -15,8 +15,6 @@ plugins {
 
 rootProject.name = 'tracing-parent'
 
-// before micronautBuild: its importMicronautCatalog calls resolve the catalogs right away, from the repositories
-// declared so far
 dependencyResolutionManagement {
     repositories {
         maven {
@@ -92,10 +90,4 @@ micronautBuild {
     importMicronautCatalog("micronaut-r2dbc")
     importMicronautCatalog("micronaut-redis")
     importMicronautCatalog("micronaut-sql")
-}
-
-// last: the Micronaut settings plugin sets the mode while micronautBuild is configured, and its build plugins add
-// mavenCentral() to every project, which would otherwise replace the repositories above
-dependencyResolutionManagement {
-    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
 }

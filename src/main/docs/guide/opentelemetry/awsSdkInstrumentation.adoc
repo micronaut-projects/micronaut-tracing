@@ -9,7 +9,7 @@ dependency:micronaut-aws-sdk-v2[groupId=io.micronaut.aws,scope=compile]
 `micronaut-aws-sdk-v2` dependency creates a bean of type `SdkClientBuilder`. To instrument the AWS SDK, Micronaut OpenTelemetry registers a tracing interceptor
 via a bean creation listener for the bean of type `SdkClientBuilder`.
 
-For SQS, Micronaut OpenTelemetry also wraps `SqsClient` and `SqsAsyncClient` beans when messaging propagation or receive telemetry is enabled.
+For SQS, Micronaut OpenTelemetry also wraps `SqsClient` and `SqsAsyncClient` beans when messaging propagation or receive telemetry is enabled. The wrapper implements only the client interface, so a bean declared as a subtype of `SqsClient` or `SqsAsyncClient` is not wrapped.
 
 To propagate the configured OpenTelemetry context through sent SQS messages, enable the AWS SDK messaging propagator:
 

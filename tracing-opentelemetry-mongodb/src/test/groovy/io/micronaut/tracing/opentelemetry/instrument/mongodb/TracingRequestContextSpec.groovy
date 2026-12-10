@@ -4,6 +4,7 @@ import com.mongodb.ConnectionString
 import com.mongodb.MongoClientSettings
 import com.mongodb.RequestContext
 import com.mongodb.ServerAddress
+import com.mongodb.spi.dns.DnsClient
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.ContextKey
 import spock.lang.Specification
@@ -47,7 +48,8 @@ class TracingRequestContextSpec extends Specification {
     void "a mongodb+srv connection has no seeds"() {
         given:
         MongoClientSettings.Builder builder = MongoClientSettings.builder()
-                .applyConnectionString(new ConnectionString("mongodb+srv://cluster0.example.com/test"))
+                // a stub resolver with no TXT record: parsing the SRV connection string does no DNS lookup
+                .applyConnectionString(new ConnectionString("mongodb+srv://cluster0.example.com/test", { String name, String type -> [] } as DnsClient))
 
         expect: 'the driver keeps the DNS name in the SRV host and the hosts at their localhost default'
         builder.build().clusterSettings.srvHost == "cluster0.example.com"

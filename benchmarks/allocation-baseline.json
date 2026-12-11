@@ -1,7 +1,9 @@
 {
     "thresholds": {
         "HttpServerBenchmark.request": 15,
-        "NewSpanBenchmark.flux": 20
+        "NewSpanBenchmark.completionStage": 20,
+        "NewSpanBenchmark.flux": 20,
+        "NewSpanBenchmark.mono": 20
     },
     "benchmarks": {
         "ExclusionBenchmark.excludedPath": 72.0,

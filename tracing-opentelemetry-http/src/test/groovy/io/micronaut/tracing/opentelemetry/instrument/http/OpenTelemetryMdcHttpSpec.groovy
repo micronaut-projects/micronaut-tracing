@@ -114,7 +114,14 @@ class OpenTelemetryMdcHttpSpec extends Specification {
         mdc.trace_id == mdc.server_trace_id
         mdc.span_id == mdc.server_span_id
         mdc.echo_trace_id == mdc.server_trace_id
-        mdc.echo_span_id != mdc.server_span_id
+
+        and: 'the MDC of the echo handler has the span id of its own server span'
+        conditions.eventually {
+            def echo = exporter().finishedSpanItems.find { it.kind == SpanKind.SERVER && it.name == 'GET /mdc/echo' }
+            assert echo
+            assert echo.traceId == mdc.server_trace_id
+            assert echo.spanId == mdc.echo_span_id
+        }
     }
 
     private Map<String, String> get(String path) {

@@ -3,10 +3,6 @@ plugins {
     id 'io.micronaut.build.internal.dependency-updates'
 }
 
-repositories {
-    mavenCentral()
-}
-
 // Workaround for duplicated doc file
 tasks.named("processConfigProps") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE

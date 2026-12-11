@@ -127,4 +127,4 @@ The repository contains JMH benchmarks for the HTTP server, `@NewSpan` methods a
 ./gradlew :benchmarks:jmh -Pjmh.includes=HttpServerBenchmark -Pjmh.profilers=gc
 ----
 
-Compare the `gc.alloc.rate.norm` (bytes allocated per operation): it is much more stable than the throughput on a shared machine. The `checkAllocationBaseline` task compares it with a committed baseline, and a CI workflow uses it to catch allocation regressions. See the `benchmarks/README.md` file for the options.
+Compare the `gc.alloc.rate.norm` (bytes allocated per operation): it is much more stable than the throughput on a shared machine. See the `benchmarks/README.md` file for the options.

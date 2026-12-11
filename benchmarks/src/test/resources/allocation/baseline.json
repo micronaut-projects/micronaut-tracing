@@ -1,6 +1,0 @@
-{
-    "benchmarks": {
-        "Bench.measured [mode=OTEL]": 100.0,
-        "Bench.missing [mode=OTEL]": 50
-    }
-}

@@ -21,7 +21,12 @@ import urllib.request
 import xml.etree.ElementTree as ElementTree
 
 PROPERTY = "python-ci-graalvm-version"
-RELEASES = "https://repo.maven.apache.org/maven2/io/micronaut/micronaut-core-bom"
+# Google's Maven Central mirror first, as for the Gradle build (mavenCentralMirrorUrl in gradle.properties):
+# Maven Central rate limits the CI runners
+RELEASES = (
+    "https://maven-central.storage-download.googleapis.com/maven2/io/micronaut/micronaut-core-bom",
+    "https://repo.maven.apache.org/maven2/io/micronaut/micronaut-core-bom",
+)
 SNAPSHOTS = "https://central.sonatype.com/repository/maven-snapshots/io/micronaut/micronaut-core-bom"
 VERSION = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)*")
 
@@ -40,6 +45,17 @@ def fetch(url):
         except OSError as e:
             last = e
     raise ResolutionError(f"Cannot download {url}: {last}. Set {PROPERTY} in gradle.properties.")
+
+
+def fetch_first(urls, fetch):
+    """The first of urls that downloads, and its content: (url, content)."""
+    error = None
+    for url in urls:
+        try:
+            return url, fetch(url)
+        except ResolutionError as e:
+            error = e
+    raise error
 
 
 def gradle_property(path, key):
@@ -75,9 +91,10 @@ def bom_graalpy(core, fetch):
             if snapshot.findtext("extension") == "pom" and not snapshot.findtext("classifier"):
                 stamp = snapshot.findtext("value") or core
         pom = f"{base}/micronaut-core-bom-{stamp}.pom"
+        content = fetch(pom)
     else:
-        pom = f"{RELEASES}/{core}/micronaut-core-bom-{core}.pom"
-    root = ElementTree.fromstring(fetch(pom))
+        pom, content = fetch_first([f"{releases}/{core}/micronaut-core-bom-{core}.pom" for releases in RELEASES], fetch)
+    root = ElementTree.fromstring(content)
     for element in root.iter():
         if element.tag.rsplit("}", 1)[-1] == "graalpy.version" and element.text:
             return element.text.strip(), pom

@@ -63,7 +63,7 @@ it exceeds the baseline by more than the threshold **and** by more than an absol
 
 | Property | Default | |
 |---|---|---|
-| `-Pallocation.threshold` | `10` | Threshold in percent. `thresholds` in the baseline file overrides it per benchmark (longest key prefix wins); `HttpServerBenchmark.request`, which counts the client and Netty threads too, uses 15, and `NewSpanBenchmark.flux`, whose demand callbacks vary by about 12% between runs of the same code, uses 20. |
+| `-Pallocation.threshold` | `10` | Threshold in percent. `thresholds` in the baseline file overrides it per benchmark (longest key prefix wins); `HttpServerBenchmark.request`, which counts the client and Netty threads too, uses 15. `NewSpanBenchmark.flux`, whose demand callbacks vary by about 12% between runs of the same code, and `NewSpanBenchmark.completionStage` and `NewSpanBenchmark.mono`, whose allocation varies by up to 17% between CI runs of the same code (the JIT does not always eliminate the same objects), use 20. |
 | `-Pallocation.toleranceBytes` | `16` | Absolute tolerance in bytes per operation. |
 | `-Pallocation.subset` | `false` | The result comes from a run of some of the benchmarks (`-Pjmh.includes`): baseline entries missing from it only log a warning. |
 | `-Pjmh.results` | `build/results/jmh/results.json` | JMH JSON result to read (relative to `benchmarks/`). |

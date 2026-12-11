@@ -46,64 +46,6 @@ allocated per operation): it is far more stable than throughput on a busy machin
 `HttpServerBenchmark` it counts every thread of the JVM, so it includes the JDK client and the Netty event
 loop; the client part is a constant offset across the modes.
 
-## Allocation guard
-
-`checkAllocationBaseline` compares the `gc.alloc.rate.norm` of a JMH result with the committed
-[`allocation-baseline.json`](allocation-baseline.json) and fails when an entry allocates more than the
-baseline allows. Throughput is not checked: it is too noisy on shared machines and runners.
-
-```bash
-./gradlew :benchmarks:jmh -Pjmh.profilers=gc
-./gradlew :benchmarks:checkAllocationBaseline
-```
-
-It prints a table (benchmark and parameters, baseline B/op, current B/op, delta, status). An entry fails when
-it exceeds the baseline by more than the threshold **and** by more than an absolute tolerance (so that a
-0 B/op baseline does not fail on rounding):
-
-| Property | Default | |
-|---|---|---|
-| `-Pallocation.threshold` | `10` | Threshold in percent. `thresholds` in the baseline file overrides it per benchmark (longest key prefix wins); `HttpServerBenchmark.request`, which counts the client and Netty threads too, uses 15, and `NewSpanBenchmark.completionStage` and `NewSpanBenchmark.mono`, whose allocation varies by up to 17% between CI runs of the same code (the JIT does not always eliminate the same objects), use 20. |
-| `-Pallocation.toleranceBytes` | `16` | Absolute tolerance in bytes per operation. |
-| `-Pallocation.subset` | `false` | The result comes from a run of some of the benchmarks (`-Pjmh.includes`): baseline entries missing from it only log a warning. |
-| `-Pjmh.results` | `build/results/jmh/results.json` | JMH JSON result to read (relative to `benchmarks/`). |
-
-A baseline entry missing from the result fails the check, so that a benchmark that JMH no longer discovers, or a
-renamed parameter, does not pass silently; pass `-Pallocation.subset=true` to check a run of a subset. The check
-fails in any case when no baseline entry is in the result. Benchmarks missing from the baseline only log a
-warning. Keys are `Class.method [param=value]`. JMH omits a benchmark that throws from the result, so pass
-`-Pjmh.failOnError=true` (as CI does) to fail the run instead.
-
-```bash
-./gradlew :benchmarks:jmh -Pjmh.includes=HttpServerBenchmark -Pjmh.profilers=gc
-./gradlew :benchmarks:checkAllocationBaseline -Pallocation.subset=true
-```
-
-`updateAllocationBaseline` writes the entries of a JMH result to `allocation-baseline.json` (keeping
-`thresholds`, and writing a `note` only when `-Pallocation.note=...` is passed). The entries that the result does
-not measure are kept, so that refreshing the baseline after a run of a subset does not drop the others; pass
-`-Pallocation.prune=true` after a run of every benchmark to drop the entries of the benchmarks that no longer
-exist. `testAllocationBaseline`, part of `check`, tests both tasks with the JSON fixtures in
-`src/test/resources/allocation`.
-
-### CI
-
-The [`Allocation guard`](../.github/workflows/allocation-guard.yml) workflow runs on non-draft pull requests
-whose code has the `benchmarks` project. It runs every benchmark with a fixed configuration (1 fork, 2 x 2s warmup, 3 x 2s
-measurement, `-prof gc`), uploads `results.json` as the `jmh-results` artifact and runs
-`checkAllocationBaseline`.
-
-The baseline must come from the same environment as the check. To refresh it, after a change that is
-expected to move the allocations or when the runner image changes:
-
-1. Run the workflow manually (*Actions > Allocation guard > Run workflow*) on the branch, with
-   `update-baseline` checked. It runs `updateAllocationBaseline -Pallocation.prune=true` instead of the check and uploads the new
-   file as the `allocation-baseline` artifact. CI never commits it.
-2. Download the artifact, replace `benchmarks/allocation-baseline.json` and commit it with the change.
-
-The committed baseline was generated on the GitHub runners this way (run 47686441284); the numbers in the
-sections below come from an Apple M2 Max and are not comparable with it.
-
 ## Baseline
 
 Measured on the `8.4.x` stack (Micronaut Core 5.3.0-SNAPSHOT, OpenTelemetry 1.64.0 / instrumentation

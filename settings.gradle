@@ -15,6 +15,18 @@ plugins {
 
 rootProject.name = 'tracing-parent'
 
+// before micronautBuild: its importMicronautCatalog calls resolve the catalogs right away, from the repositories
+// declared so far
+dependencyResolutionManagement {
+    repositories {
+        maven {
+            name = providers.gradleProperty('mavenCentralMirrorName').get()
+            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
+        }
+        mavenCentral()
+    }
+}
+
 include 'tracing-annotation'
 include 'tracing-bom'
 include 'tracing-core'
@@ -78,14 +90,4 @@ micronautBuild {
     importMicronautCatalog("micronaut-r2dbc")
     importMicronautCatalog("micronaut-redis")
     importMicronautCatalog("micronaut-sql")
-}
-
-dependencyResolutionManagement {
-    repositories {
-        maven {
-            name = providers.gradleProperty('mavenCentralMirrorName').get()
-            url = uri(providers.gradleProperty('mavenCentralMirrorUrl').get())
-        }
-        mavenCentral()
-    }
 }

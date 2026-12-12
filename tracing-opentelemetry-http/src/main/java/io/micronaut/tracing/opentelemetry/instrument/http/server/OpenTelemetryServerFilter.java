@@ -54,7 +54,6 @@ import static io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTel
 @Requires(beans = Tracer.class)
 public final class OpenTelemetryServerFilter implements HttpServerFilter {
 
-    static final String CONTEXT = OpenTelemetryServerFilter.class.getName() + "-context";
     static final String CONTINUE = OpenTelemetryServerFilter.class.getName() + "-continue";
 
     private static final String APPLIED = OpenTelemetryServerFilter.class.getName() + "-applied";
@@ -99,11 +98,12 @@ public final class OpenTelemetryServerFilter implements HttpServerFilter {
         }
 
         Context context = instrumenter.start(parentContext, request).with(MICRONAUT_SERVER_CONTEXT, Boolean.TRUE);
-        request.setAttribute(CONTEXT, context);
-        // a new span has been started (e.g. the filter re-runs after an error), it has not been finished yet
-        request.removeAttribute(OpenTelemetryServerResponseFilter.FINISHED, Boolean.class);
+        // replaces the span of a previous pass of the filter chain (e.g. the filter re-runs after an error)
+        ServerSpanState span = new ServerSpanState(context);
+        request.setAttribute(ServerSpanState.ATTRIBUTE, span);
         PropagatedContext propagatedContext = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(context));
+            .plus(new OpenTelemetryPropagationContext(context))
+            .plus(span);
         return propagatedContext.propagate(() -> {
             PropagatedContext currentContext = PropagatedContext.get();
             AtomicBoolean signalled = new AtomicBoolean();
@@ -111,11 +111,11 @@ public final class OpenTelemetryServerFilter implements HttpServerFilter {
                 .doOnNext(response -> signalled.set(true))
                 .doOnError(throwable -> {
                     signalled.set(true);
-                    onError(request, context, throwable);
+                    onError(request, span, throwable);
                 })
                 .doOnCancel(() -> {
                     if (!signalled.get()) {
-                        onCancel(request, context);
+                        onCancel(request, span);
                     }
                 })
                 .contextWrite(ctx -> ReactorPropagation.addPropagatedContext(ctx, currentContext));
@@ -129,12 +129,10 @@ public final class OpenTelemetryServerFilter implements HttpServerFilter {
      * did not fail and OpenTelemetry semantic conventions only mark server spans as errors for 5xx
      * responses or errors.
      */
-    private void onCancel(HttpRequest<?> request, Context context) {
-        if (request.getAttribute(OpenTelemetryServerResponseFilter.FINISHED, Boolean.class).orElse(false)) {
-            return;
+    private void onCancel(HttpRequest<?> request, ServerSpanState span) {
+        if (span.tryEnd()) {
+            instrumenter.end(span.context(), request, null, null);
         }
-        request.setAttribute(OpenTelemetryServerResponseFilter.FINISHED, true);
-        instrumenter.end(context, request, null, null);
     }
 
     /**
@@ -159,12 +157,13 @@ public final class OpenTelemetryServerFilter implements HttpServerFilter {
             });
     }
 
-    private void onError(HttpRequest<?> request, Context context, Throwable e) {
-        Span.fromContext(context)
-            .setStatus(StatusCode.ERROR)
-            .recordException(e);
-        instrumenter.end(context, request, null, e);
-        request.setAttribute(OpenTelemetryServerResponseFilter.FINISHED, true);
+    private void onError(HttpRequest<?> request, ServerSpanState span, Throwable e) {
+        if (span.tryEnd()) {
+            Span.fromContext(span.context())
+                .setStatus(StatusCode.ERROR)
+                .recordException(e);
+            instrumenter.end(span.context(), request, null, e);
+        }
         request.setAttribute(CONTINUE, true);
     }
 

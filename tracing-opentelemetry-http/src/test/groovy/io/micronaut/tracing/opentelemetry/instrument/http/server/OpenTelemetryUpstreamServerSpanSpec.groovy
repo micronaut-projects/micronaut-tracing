@@ -1,11 +1,12 @@
-package io.micronaut.tracing.opentelemetry.instrument.http
+package io.micronaut.tracing.opentelemetry.instrument.http.server
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.core.propagation.MutablePropagatedContext
+import io.micronaut.core.propagation.PropagatedContext
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.MutableHttpResponse
 import io.micronaut.http.filter.ServerFilterChain
-import io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryServerFilter
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.context.Context
@@ -46,7 +47,10 @@ class OpenTelemetryUpstreamServerSpanSpec extends Specification {
         ServerFilterChain chain = new ServerFilterChain() {
             @Override
             Publisher<MutableHttpResponse<?>> proceed(HttpRequest<?> request) {
-                Mono.just(HttpResponse.ok())
+                Mono.just(HttpResponse.ok()).doOnNext { response ->
+                    // as the response filter of the tracing phase, which ends the server span
+                    context.getBean(OpenTelemetryServerResponseFilter).finishResponse(request, response, MutablePropagatedContext.of(PropagatedContext.getOrEmpty()))
+                }
             }
         }
 

@@ -81,13 +81,14 @@ public final class OpenTracingServerFilter extends AbstractOpenTracingFilter imp
         request.setAttribute(CURRENT_SPAN, span);
 
         PropagatedContext propagatedContext = propagationContext(span);
-        return propagateOnSubscribe(propagatedContext, () -> Mono.from(chain.proceed(request))
+        // the handlers wrap the deferred chain, so that they also see an exception thrown by chain.proceed
+        return propagateOnSubscribe(propagatedContext, () -> Mono.from(chain.proceed(request)))
             .doOnNext(response -> {
                 tracer.inject(span.context(), HTTP_HEADERS, new HttpHeadersTextMap(response.getHeaders()));
                 setResponseTags(request, response, span);
             })
             .doOnError(throwable -> setErrorTags(span, throwable))
-            .doFinally(signalType -> span.finish()));
+            .doFinally(signalType -> span.finish());
     }
 
     @Override

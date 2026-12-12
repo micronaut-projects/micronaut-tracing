@@ -2,9 +2,9 @@ Tracing adds work to every traced request and method call. The following setting
 
 == Sampling
 
-By default every trace is recorded (`parentbased_always_on`). A sampler that drops a share of the traces reduces the cost of recording and exporting spans, which is usually the largest part of the overhead once an exporter is configured. The sampler is configured with the standard OpenTelemetry properties:
+By default (`parentbased_always_on`) every new root trace is recorded, and a request that arrives with a trace context keeps the caller's decision: if the caller did not sample its trace, the request is not recorded either. A sampler that drops a share of the traces reduces the cost of recording and exporting spans, which is usually the largest part of the overhead once an exporter is configured. The sampler is configured with the standard OpenTelemetry properties:
 
-.Sampling 10% of the traces
+.Sampling 10% of the new root traces, keeping the caller's decision for the others
 [configuration]
 ----
 otel.traces.sampler: parentbased_traceidratio
@@ -61,7 +61,7 @@ NOTE: Sampling does not make an unsampled request free: the span context is stil
 
 == Excluding paths
 
-Requests whose path matches one of the `otel.exclusions` regular expressions are not traced at all: the HTTP server and client filters skip them before any OpenTelemetry work. Use them for high-frequency endpoints that never need a trace:
+Requests whose path matches one of the `otel.exclusions` regular expressions get no HTTP server or client span: the HTTP server and client filters skip them before any OpenTelemetry work. Other instrumentation still applies, so a `@NewSpan` method called while handling an excluded request still creates a span. Use them for high-frequency endpoints that never need a trace:
 
 [configuration]
 ----
@@ -108,7 +108,7 @@ tracing:
           enabled: false
 ----
 
-If the application also uses https://micronaut-projects.github.io/micronaut-micrometer/latest/guide/[Micronaut Micrometer] with its web metrics binder (`micronaut.metrics.binders.web.enabled`, enabled by default), every request is timed twice, and a warning is logged at startup. Disable either the OpenTelemetry HTTP metrics as above or `micronaut.metrics.binders.web.enabled`. See <<http, HTTP Server and Client>>.
+If the application also uses https://micronaut-projects.github.io/micronaut-micrometer/latest/guide/[Micronaut Micrometer] with its web metrics binder (`micronaut.metrics.binders.web.enabled`, enabled by default), a request can be timed twice. The check is made for the server and the client separately: a warning is logged at startup for a side when OpenTelemetry records that side's duration histogram and the Micrometer web metrics filter for that side is active. For each side that is timed twice, disable either the OpenTelemetry HTTP metrics of that side as above or `micronaut.metrics.binders.web.enabled`. With the OpenTelemetry HTTP metrics disabled for both sides, as in the example above, Micrometer is the only timer and no warning is logged. See <<http, HTTP Server and Client>>.
 
 == Captured headers
 
@@ -127,4 +127,4 @@ The repository contains JMH benchmarks for the HTTP server, `@NewSpan` methods a
 ./gradlew :benchmarks:jmh -Pjmh.includes=HttpServerBenchmark -Pjmh.profilers=gc
 ----
 
-Compare the `gc.alloc.rate.norm` (bytes allocated per operation): it is much more stable than the throughput on a shared machine. See the `benchmarks/README.md` file for the options.
+Compare the `gc.alloc.rate.norm` (bytes allocated per operation): it is much more stable than the throughput on a shared machine. It can still differ between runs of identical code, because the JIT compiler may optimize a run differently, and the short defaults use a single fork: repeat a measurement over several forks (for example `-Pjmh.fork=3`) before treating a difference as a regression. See the `benchmarks/README.md` file for the options.

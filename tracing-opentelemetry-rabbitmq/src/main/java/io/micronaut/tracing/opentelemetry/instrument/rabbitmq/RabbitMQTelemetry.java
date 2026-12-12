@@ -19,6 +19,7 @@ import com.rabbitmq.client.AMQP;
 import com.rabbitmq.client.Channel;
 import com.rabbitmq.client.Consumer;
 import com.rabbitmq.client.Envelope;
+import com.rabbitmq.client.RecoverableChannel;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
@@ -26,6 +27,7 @@ import io.micronaut.rabbitmq.bind.RabbitConsumerState;
 import io.micronaut.rabbitmq.connect.ChannelPool;
 import io.micronaut.rabbitmq.reactive.RabbitPublishState;
 import io.micronaut.rabbitmq.reactive.ReactivePublisher;
+import io.micronaut.tracing.opentelemetry.utils.OpenTelemetryReactorPropagation;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.trace.Span;
@@ -39,15 +41,8 @@ import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 
 import java.io.IOException;
-import java.lang.reflect.InvocationHandler;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
-import java.lang.reflect.Proxy;
 import java.util.HashMap;
-import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 
 /**
@@ -76,29 +71,6 @@ public final class RabbitMQTelemetry {
     private static final String INSTRUMENTATION_NAME = "io.micronaut.tracing.rabbitmq";
     private static final String PUBLISH = "publish";
 
-    /**
-     * Proxy interfaces per channel implementation class. Preserves every public interface of the
-     * delegate (for example {@code RecoverableChannel}) so that {@code instanceof} checks performed by
-     * Micronaut RabbitMQ keep working on the tracing proxy.
-     */
-    private static final ClassValue<Class<?>[]> PROXY_INTERFACES = new ClassValue<>() {
-        @Override
-        protected Class<?>[] computeValue(Class<?> type) {
-            ClassLoader classLoader = RabbitMQTelemetry.class.getClassLoader();
-            Set<Class<?>> interfaces = new LinkedHashSet<>();
-            interfaces.add(Channel.class);
-            for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
-                for (Class<?> candidate : current.getInterfaces()) {
-                    if (Modifier.isPublic(candidate.getModifiers()) && isVisible(classLoader, candidate)) {
-                        interfaces.add(candidate);
-                    }
-                }
-            }
-            interfaces.add(TracingChannel.class);
-            return interfaces.toArray(Class<?>[]::new);
-        }
-    };
-
     private final Tracer tracer;
     private final TextMapPropagator propagator;
 
@@ -119,19 +91,10 @@ public final class RabbitMQTelemetry {
         if (channel instanceof TracingChannel) {
             return channel;
         }
-        return (Channel) Proxy.newProxyInstance(
-            RabbitMQTelemetry.class.getClassLoader(),
-            PROXY_INTERFACES.get(channel.getClass()),
-            new TracingChannelInvocationHandler(channel, this)
-        );
-    }
-
-    private static boolean isVisible(ClassLoader classLoader, Class<?> type) {
-        try {
-            return Class.forName(type.getName(), false, classLoader) == type;
-        } catch (ClassNotFoundException | LinkageError e) {
-            return false;
+        if (channel instanceof RecoverableChannel recoverableChannel) {
+            return new TracingRecoverableChannelWrapper(recoverableChannel, this);
         }
+        return new TracingChannelWrapper(channel, this);
     }
 
     Channel unwrap(Channel channel) {
@@ -189,16 +152,17 @@ public final class RabbitMQTelemetry {
     }
 
     private <T> Publisher<T> tracePublisherOperation(String operation, RabbitPublishState publishState, Function<RabbitPublishState, Publisher<T>> publisherFactory) {
-        return Mono.defer(() -> {
-            Context parentContext = Context.current();
+        return Mono.deferContextual(contextView -> {
+            // the parent can be only in the subscriber context, when the publisher is subscribed on another thread
+            Context parentContext = OpenTelemetryReactorPropagation.currentContext(contextView);
             Span span = tracer.spanBuilder("rabbitmq " + operation)
                 .setParent(parentContext)
                 .setSpanKind(SpanKind.PRODUCER)
                 .startSpan();
             setSpanAttributes(span, operation, publishState.getExchange(), publishState.getRoutingKey());
             Context context = parentContext.with(span);
-            RabbitPublishState tracedState = injectContext(context, publishState);
             try {
+                RabbitPublishState tracedState = injectContext(context, publishState);
                 Publisher<T> publisher;
                 try (Scope ignored = context.makeCurrent()) {
                     publisher = publisherFactory.apply(tracedState);
@@ -218,6 +182,9 @@ public final class RabbitMQTelemetry {
         Map<String, Object> headers = publishState.getProperties().getHeaders() == null
             ? new HashMap<>()
             : new HashMap<>(publishState.getProperties().getHeaders());
+        // forwarded headers can carry the propagation fields of another trace, which the injection below does not
+        // replace when the context has no value for them (tracestate or baggage, for example)
+        propagator.fields().forEach(headers::remove);
         propagator.inject(context, headers, new RabbitMQHeadersSetter());
         AMQP.BasicProperties properties = publishState.getProperties().builder()
             .headers(headers)
@@ -273,54 +240,5 @@ public final class RabbitMQTelemetry {
 
     interface TracingChannel {
         Channel getDelegate();
-    }
-
-    private static final class TracingChannelInvocationHandler implements InvocationHandler {
-
-        private final Channel channel;
-        private final RabbitMQTelemetry telemetry;
-
-        private TracingChannelInvocationHandler(Channel channel, RabbitMQTelemetry telemetry) {
-            this.channel = channel;
-            this.telemetry = telemetry;
-        }
-
-        @Override
-        public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {
-            if (method.getDeclaringClass() == TracingChannel.class) {
-                return channel;
-            }
-            if (method.getDeclaringClass() == Object.class) {
-                return switch (method.getName()) {
-                    case "equals" -> proxy == args[0];
-                    case "hashCode" -> System.identityHashCode(proxy);
-                    case "toString" -> "TracingChannel(" + channel + ")";
-                    default -> method.invoke(channel, args);
-                };
-            }
-            Object[] instrumentedArgs = instrumentArgs(method, args);
-            try {
-                return method.invoke(channel, instrumentedArgs);
-            } catch (InvocationTargetException e) {
-                throw e.getCause();
-            }
-        }
-
-        private Object[] instrumentArgs(Method method, Object[] args) {
-            if (args == null || !"basicConsume".equals(method.getName())) {
-                return args;
-            }
-            if (args.length > 0 && DIRECT_REPLY_TO.equals(args[0])) {
-                // RPC reply consumers registered by publishAndReply are covered by the producer span
-                return args;
-            }
-            Object[] instrumentedArgs = args.clone();
-            for (int i = 0; i < instrumentedArgs.length; i++) {
-                if (instrumentedArgs[i] instanceof Consumer consumer) {
-                    instrumentedArgs[i] = telemetry.wrap(consumer);
-                }
-            }
-            return instrumentedArgs;
-        }
     }
 }

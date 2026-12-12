@@ -1,0 +1,43 @@
+The `micronaut-tracing-opentelemetry-test` module captures the spans and metrics of your application in memory so tests can assert on them. Add it to the test classpath only:
+
+dependency:micronaut-tracing-opentelemetry-test[scope="testImplementation", groupId="io.micronaut.tracing"]
+
+With the module on the classpath, the OpenTelemetry SDK built by Micronaut also:
+
+* exports every sampled span to an `InMemorySpanExporter` bean through a `SimpleSpanProcessor`, so a span is visible as soon as it ends. Spans that the sampler drops are not captured: if the application configures ratio sampling, set a deterministic sampler (for example `otel.traces.sampler: always_on`) in tests that assert on an exact number of spans.
+* registers an `InMemoryMetricReader` bean with the meter provider.
+* provides a api:tracing.opentelemetry.test.TestSpans[] bean to find and wait for spans and to assert on traces.
+
+The beans are added with api:tracing.opentelemetry.OpenTelemetryBuilderCustomizer[] beans, so the rest of the SDK configuration (resource, sampler, propagators, your own customizers and exporters) stays the same as in production. You do not need to replace the `OpenTelemetry` bean.
+
+NOTE: Builder customizers only apply to an SDK that Micronaut builds. If a non-noop `GlobalOpenTelemetry` is already registered, for example by the OpenTelemetry Java agent or by another test, Micronaut uses that instance and the in-memory exporter and metric reader are not attached. In that case, register the `InMemorySpanExporter` with that SDK yourself, or let Micronaut build the SDK for the test.
+
+NOTE: The beans do not require the `test` environment, because many tests start an `ApplicationContext` without it. Keep the module out of the runtime classpath of your application.
+
+The following example injects api:tracing.opentelemetry.test.TestSpans[] into a test:
+
+snippet::io.micronaut.tracing.docs.TestSpansExampleTest[project-base="test-suite", tags="imports,clazz"]
+
+<1> With `@MicronautTest`, the captured spans are reset before each test method.
+<2> Inject api:tracing.opentelemetry.test.TestSpans[]. You can also inject the `InMemorySpanExporter` or the `InMemoryMetricReader` directly.
+<3> `spanNamed` returns the only finished span with the given name, and fails the test otherwise. `spansNamed`, `spansOfKind`, `childrenOf` and `parentOf` look up other spans.
+<4> `awaitSpans` waits, ten seconds by default, until at least the given number of spans have finished. Use it when spans end on another thread, for example in a reactive or messaging test.
+<5> `traces()` groups the spans by trace, and `assertTraces()` returns the `TracesAssert` of the https://github.com/open-telemetry/opentelemetry-java/tree/main/sdk/testing[OpenTelemetry SDK testing] AssertJ assertions. `OpenTelemetryAssertions.assertThat(SpanData)` asserts on a single span.
+
+TIP: In Groovy, coerce closures passed to the AssertJ assertions to `java.util.function.Consumer` (`{ ... } as Consumer<TraceAssert>`), otherwise Groovy picks the `Iterable` overload of methods such as `hasTracesSatisfyingExactly`.
+
+== Resetting between tests
+
+With `@MicronautTest` (JUnit 5 or Spock) the application context is shared by the test methods of a class, and the module discards the captured spans before each test method through a Micronaut Test `TestExecutionListener`. Set `tracing.opentelemetry.test.reset-before-each` to `false` to keep the spans across test methods.
+
+The test methods that share a context also share the exporter, so with parallel test execution one method's reset can discard the spans that another method is asserting on. Run the test methods that assert on the captured spans sequentially (for example with JUnit 5 `@Execution(ExecutionMode.SAME_THREAD)` or Spock `@Isolated`), or give them separate application contexts.
+
+Without `@MicronautTest`, either start a new `ApplicationContext` per test, or call `TestSpans.reset()` in a `setup()` or `@BeforeEach` method.
+
+== Configuration
+
+include::{includedir}configurationProperties/io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration.adoc[]
+
+include::{includedir}configurationProperties/io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration$Metrics.adoc[]
+
+For example, set `tracing.opentelemetry.test.enabled` to `false` in a test that configures its own exporter, or `tracing.opentelemetry.test.metrics.enabled` to `false` to test a metrics exporter.

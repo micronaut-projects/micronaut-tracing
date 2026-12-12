@@ -9,9 +9,8 @@ import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.MutableHttpRequest
 import io.micronaut.http.annotation.Controller
-import io.micronaut.http.filter.ClientFilterChain
+import io.micronaut.http.filter.FilterContinuation
 import io.micronaut.tracing.opentelemetry.instrument.http.client.OpenTelemetryClientFilter
-import reactor.core.publisher.Mono
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.client.annotation.Client
 import io.micronaut.http.client.exceptions.HttpClientResponseException
@@ -47,7 +46,10 @@ import jakarta.inject.Singleton
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
-import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CompletionStage
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class MicronautHttpTelemetryFactorySpec extends Specification {
@@ -220,14 +222,14 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         given:
         context = startContext(true)
         def filter = context.getBean(OpenTelemetryClientFilter)
-        ClientFilterChain chain = Mock()
-        chain.proceed(_) >> { args -> chainResult.call() }
+        FilterContinuation<CompletionStage<HttpResponse<?>>> continuation = Mock()
+        continuation.proceed() >> { args -> chainResult.call() }
 
         when:
         def response = null
         Throwable error = null
         try {
-            response = Mono.from(filter.doFilter(HttpRequest.GET("/chain"), chain)).block(Duration.ofSeconds(10))
+            response = filter.doFilter(HttpRequest.GET("/chain"), continuation).toCompletableFuture().get(10, TimeUnit.SECONDS)
         } catch (IllegalStateException e) {
             error = e
         }
@@ -241,7 +243,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
 
         where:
         description                     | chainResult                                         | failed
-        'completes without a response'  | { -> Mono.empty() }                                 | false
+        'completes without a response'  | { -> CompletableFuture.completedFuture(null) }      | false
         'throws'                        | { -> throw new IllegalStateException('chain') }     | true
     }
 
@@ -250,15 +252,21 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         context = startContext(true)
         def filter = context.getBean(OpenTelemetryClientFilter)
         def exception = new HttpClientResponseException("not found", HttpResponse.notFound())
-        ClientFilterChain chain = Mock()
-        chain.proceed(_) >> { args -> chainResult.call(exception) }
+        FilterContinuation<CompletionStage<HttpResponse<?>>> continuation = Mock()
+        continuation.proceed() >> { args -> chainResult.call(exception) }
 
         when:
-        Mono.from(filter.doFilter(HttpRequest.GET("/chain"), chain)).block(Duration.ofSeconds(10))
+        Throwable error = null
+        try {
+            filter.doFilter(HttpRequest.GET("/chain"), continuation).toCompletableFuture().get(10, TimeUnit.SECONDS)
+        } catch (HttpClientResponseException e) {
+            error = e
+        } catch (ExecutionException e) {
+            error = e.cause
+        }
 
         then:
-        HttpClientResponseException e = thrown()
-        e.is(exception)
+        error.is(exception)
         def spans = context.getBean(InMemorySpanExporter).finishedSpanItems
         spans*.kind == [SpanKind.CLIENT]
         spans[0].attributes.get(HttpAttributes.HTTP_RESPONSE_STATUS_CODE) == 404L
@@ -266,7 +274,7 @@ class MicronautHttpTelemetryFactorySpec extends Specification {
         where:
         description | chainResult
         'throws'    | { HttpClientResponseException ex -> throw ex }
-        'emits'     | { HttpClientResponseException ex -> Mono.error(ex) }
+        'completes' | { HttpClientResponseException ex -> CompletableFuture.failedFuture(ex) }
     }
 
     private static ApplicationContext startContext(boolean custom) {

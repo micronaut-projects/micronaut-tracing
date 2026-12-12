@@ -17,15 +17,16 @@ package io.micronaut.tracing.opentelemetry.instrument.http.server;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
-import io.micronaut.http.HttpAttributes;
+import io.micronaut.http.BasicHttpAttributes;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.HttpVersion;
-import io.micronaut.http.uri.UriMatchTemplate;
+import io.micronaut.http.uri.RouteTemplate;
+import io.micronaut.http.uri.UriRouteTemplate;
+import io.micronaut.web.router.RouteAttributes;
 import io.micronaut.web.router.UriRouteInfo;
 import io.opentelemetry.instrumentation.api.semconv.http.HttpServerAttributesGetter;
 
@@ -78,17 +79,17 @@ enum MicronautHttpServerAttributesGetter implements HttpServerAttributesGetter<H
     }
 
     @Override
+    @Nullable
     public String getHttpRoute(HttpRequest<Object> request) {
-        Optional<String> routeInfo = request.getAttribute(HttpAttributes.ROUTE_INFO)
-            .filter(UriRouteInfo.class::isInstance)
-            .map(ri -> (UriRouteInfo<?, ?>) ri)
-            .map(UriRouteInfo::getUriMatchTemplate)
-            .map(UriMatchTemplate::toPathString);
-        return routeInfo.orElseGet(() ->
-            request.getAttribute(HttpAttributes.URI_TEMPLATE)
-                .map(Object::toString)
-                .orElse(null)
-        );
+        if (RouteAttributes.getRouteInfo(request).orElse(null) instanceof UriRouteInfo<?, ?> routeInfo) {
+            // getUriMatchTemplate() throws for a route declared with a template of another language. The path
+            // of a URI template is cached by the template, which the route reuses
+            RouteTemplate template = routeInfo.getRouteTemplate();
+            return template instanceof UriRouteTemplate uriTemplate
+                ? uriTemplate.getUriMatchTemplate().toPathString()
+                : template.expression();
+        }
+        return BasicHttpAttributes.getUriTemplate(request).orElse(null);
     }
 
     @Override

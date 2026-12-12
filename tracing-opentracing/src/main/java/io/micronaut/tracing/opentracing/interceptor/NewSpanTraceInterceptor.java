@@ -65,7 +65,7 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
         if (!isNew) {
             return context.proceed();
         }
-        String operationName = newSpan.stringValue().orElse(context.getDeclaringType().getSimpleName() + "." + MethodNameFormatter.format(context.getMethodName()));
+        String operationName = newSpan.stringValue().orElse(context.getDeclaringType().getSimpleName() + "." + MethodNameFormatter.format(context.getDeclaringType(), context.getMethodName()));
 
         Tracer.SpanBuilder builder = tracer.buildSpan(operationName);
         if (currentSpan != null) {

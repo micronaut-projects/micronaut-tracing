@@ -1,5 +1,9 @@
 package io.micronaut.tracing.opentelemetry.sampler
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.Logger
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.read.ListAppender
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
@@ -8,6 +12,7 @@ import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.sdk.OpenTelemetrySdk
 import io.opentelemetry.sdk.trace.samplers.Sampler
 import jakarta.inject.Singleton
+import org.slf4j.LoggerFactory
 import spock.lang.Specification
 
 class SamplerConfigurationSpec extends Specification {
@@ -28,6 +33,30 @@ class SamplerConfigurationSpec extends Specification {
 
         then:
         description.startsWith("MicronautRootSampler{rules=[], tracesPerSecond=2.5, burst=3, delegate=ParentBased{root:TraceIdRatioBased{0.500000}")
+    }
+
+    void "the debug message shows the sampler the SDK uses, with the configured delegate"() {
+        given:
+        Logger logger = (Logger) LoggerFactory.getLogger(SamplerBuilderCustomizer)
+        Level level = logger.level
+        ListAppender<ILoggingEvent> appender = new ListAppender<>()
+        appender.start()
+        logger.addAppender(appender)
+        logger.level = Level.DEBUG
+
+        when:
+        def description = sampler([
+            'tracing.opentelemetry.sampler.rate-limit.traces-per-second': '2',
+            'otel.traces.sampler'                                      : 'always_off'
+        ])
+
+        then:
+        appender.list*.formattedMessage == ["Configured sampling: $description".toString()]
+        description.contains('delegate=AlwaysOffSampler')
+
+        cleanup:
+        logger.detachAppender(appender)
+        logger.level = level
     }
 
     void "the rules are bound from a list in order"() {

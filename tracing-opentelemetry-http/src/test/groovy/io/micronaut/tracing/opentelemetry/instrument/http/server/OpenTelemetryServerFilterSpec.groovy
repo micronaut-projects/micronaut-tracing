@@ -107,6 +107,30 @@ class OpenTelemetryServerFilterSpec extends Specification {
         1 * instrumenter.end(spanContext, request, response, null)
     }
 
+    void 'the response filter ends the span with the replacement when a downstream filter replaced the request'() {
+        given:
+        HttpRequest<Object> request = HttpRequest.GET('/test')
+        HttpRequest<Object> replacement = HttpRequest.GET('/test')
+        MutableHttpResponse<Object> response = HttpResponse.ok()
+        Context spanContext = Context.root().with(SPAN, 'first')
+        def continuation = new TestContinuation(Mono.just(response))
+
+        when:
+        Mono.from(filter.startSpan(request, emptyContext(), continuation)).block()
+
+        then:
+        1 * instrumenter.shouldStart(_, request) >> true
+        1 * instrumenter.start(_, request) >> spanContext
+        request.getAttribute(OpenTelemetryServerFilter.SPAN).present
+
+        when: 'the response filter sees the replacement, which has no span attribute'
+        filter.endSpan(replacement, response, MutablePropagatedContext.of(continuation.proceededContext))
+
+        then: 'the instrumenter ends the span with the replacement, and the span attribute of the original is removed'
+        1 * instrumenter.end(spanContext, replacement, response, null)
+        !request.getAttribute(OpenTelemetryServerFilter.SPAN).present
+    }
+
     void 'the parent is the propagated context, not the current thread context'() {
         given:
         HttpRequest<Object> request = HttpRequest.GET('/test')

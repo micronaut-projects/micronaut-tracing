@@ -199,7 +199,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
      */
     public void endSpan(HttpRequest<?> request, HttpResponse<?> response) {
         if (request.getAttribute(SPAN).orElse(null) instanceof ServerSpan span) {
-            span.end(response);
+            span.end(request, response);
         }
     }
 
@@ -217,7 +217,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
             ? s
             : findPropagated(propagatedContext);
         if (span != null) {
-            span.end(response);
+            span.end(request, response);
         }
     }
 
@@ -314,13 +314,21 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
             }
         }
 
-        void end(HttpResponse<?> response) {
+        /**
+         * Ends the span with the response.
+         *
+         * @param effectiveRequest the request of the response filter: the replacement when a filter ordered after
+         *                         this one replaced the request, so the end of the span sees its attributes; the
+         *                         original request still holds the span attribute removed by {@link #tryEnd()}
+         * @param response         the response
+         */
+        void end(HttpRequest<?> effectiveRequest, HttpResponse<?> response) {
             if (!tryEnd()) {
                 return;
             }
             // the instrumenter records the exception of the route and the status (by default, a status of 400 or
             // above marks the span as an error), through the configured ErrorCauseExtractor and SpanStatusExtractor
-            instrumenter.end(context, request, response, RouteAttributes.getException(response).orElse(null));
+            instrumenter.end(context, effectiveRequest, response, RouteAttributes.getException(response).orElse(null));
         }
 
         private boolean tryEnd() {

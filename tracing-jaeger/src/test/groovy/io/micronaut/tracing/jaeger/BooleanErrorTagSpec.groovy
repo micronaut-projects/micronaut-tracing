@@ -23,6 +23,10 @@ class BooleanErrorTagSpec extends Specification {
     @AutoCleanup
     ApplicationContext context
 
+    // declared after the context, so that Spock closes it first
+    @AutoCleanup
+    HttpClient client
+
     PollingConditions conditions = new PollingConditions()
 
     void 'the error tag is a boolean and the message a log event when tracing.opentracing.boolean-error-tag is enabled'() {
@@ -101,7 +105,8 @@ class BooleanErrorTagSpec extends Specification {
 
     private HttpClient client() {
         EmbeddedServer server = context.getBean(EmbeddedServer).start()
-        return context.createBean(HttpClient, server.URL)
+        client = context.createBean(HttpClient, server.URL)
+        return client
     }
 
     @Requires(property = 'spec.name', value = 'BooleanErrorTagSpec')

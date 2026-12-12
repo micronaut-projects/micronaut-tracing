@@ -287,10 +287,11 @@ public final class KafkaTelemetry {
         }
     }
 
-    <K, V> ConsumerRecordContext startConsumerRecordSpan(ConsumerRecord<K, V> consumerRecord, Consumer<K, V> consumer) {
-        return startConsumerRecordSpan(consumerRecord, KafkaUtil.getConsumerGroup(consumer), KafkaUtil.getClientId(consumer));
-    }
-
+    /**
+     * Starts the process span of a record. The consumer group and client id are passed in rather than read from
+     * the consumer because records can be processed on a worker thread while the consumer, which is not thread
+     * safe, is polled again.
+     */
     <K, V> ConsumerRecordContext startConsumerRecordSpan(ConsumerRecord<K, V> consumerRecord, String consumerGroup, String clientId) {
         Context parentContext = Context.current();
         KafkaProcessRequest request = KafkaProcessRequest.create(consumerRecord, consumerGroup, clientId, null);

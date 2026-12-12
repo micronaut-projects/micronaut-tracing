@@ -1,6 +1,8 @@
 package io.micronaut.tracing.opentelemetry.test
 
 import io.micronaut.context.ApplicationContext
+import io.micronaut.inject.qualifiers.Qualifiers
+import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer
 import spock.lang.AutoCleanup
 import spock.lang.Specification
 
@@ -33,6 +35,31 @@ class OpenTelemetryTestConfigurationSpec extends Specification {
         configuration.enabled
         !configuration.resetBeforeEach
         !configuration.metrics.enabled
+    }
+
+    void "the test beans convert string settings as the configuration does"() {
+        when: 'the values are strings, as in a properties file'
+        context = ApplicationContext.run([
+            (OpenTelemetryTestFactory.RESET_BEFORE_EACH): 'FALSE',
+            (OpenTelemetryTestFactory.METRICS_ENABLED): 'False'
+        ])
+        OpenTelemetryTestConfiguration configuration = context.getBean(OpenTelemetryTestConfiguration)
+
+        then:
+        !configuration.resetBeforeEach
+        !configuration.metrics.enabled
+        !context.containsBean(ResetSpansTestExecutionListener)
+        !context.findBean(OpenTelemetryBuilderCustomizer, Qualifiers.byName('inMemoryMetricReader')).present
+        context.findBean(OpenTelemetryBuilderCustomizer, Qualifiers.byName('inMemorySpanExporter')).present
+    }
+
+    void "the test support is disabled by a string FALSE"() {
+        when:
+        context = ApplicationContext.run([(OpenTelemetryTestFactory.ENABLED): 'FALSE'])
+
+        then:
+        !context.containsBean(OpenTelemetryTestConfiguration)
+        !context.containsBean(TestSpans)
     }
 
     void "the configuration is absent when the test support is disabled"() {

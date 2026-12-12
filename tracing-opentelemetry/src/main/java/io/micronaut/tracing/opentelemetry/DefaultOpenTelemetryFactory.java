@@ -17,6 +17,7 @@ package io.micronaut.tracing.opentelemetry;
 
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.env.Environment;
+import io.micronaut.core.naming.conventions.StringConvention;
 import io.micronaut.runtime.ApplicationConfiguration;
 import io.opentelemetry.api.GlobalOpenTelemetry;
 import io.opentelemetry.api.OpenTelemetry;
@@ -32,7 +33,11 @@ import jakarta.inject.Singleton;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * Registers an OpenTelemetry bean.
@@ -43,6 +48,7 @@ import java.util.Map;
 @Factory
 public class DefaultOpenTelemetryFactory {
 
+    private static final String RESOURCE_ATTRIBUTES_KEY = "otel.resource.attributes";
     private static final String DEFAULT_TRACES_EXPORTER = "otel.traces.exporter";
     private static final String DEFAULT_METRICS_EXPORTER = "otel.metrics.exporter";
     private static final String DEFAULT_LOGS_EXPORTER = "otel.logs.exporter";
@@ -75,18 +81,18 @@ public class DefaultOpenTelemetryFactory {
             return existingGlobalOpenTelemetry;
         }
 
-        // Defaults only: OpenTelemetry reads every property through EnvironmentConfigProperties, which
-        // consults the Micronaut environment first and falls back to these.
-        Map<String, String> defaults = Map.of(
-            DEFAULT_TRACES_EXPORTER, NONE,
-            DEFAULT_METRICS_EXPORTER, NONE,
-            DEFAULT_LOGS_EXPORTER, NONE
-        );
+        // The Micronaut otel properties, so that properties customizers see them and OpenTelemetry validates
+        // them. EnvironmentConfigProperties adds the nested map properties the flat keys cannot express.
+        Map<String, String> otel = resolveOtelProperties(environment);
+        otel.putIfAbsent(DEFAULT_TRACES_EXPORTER, NONE);
+        otel.putIfAbsent(DEFAULT_METRICS_EXPORTER, NONE);
+        otel.putIfAbsent(DEFAULT_LOGS_EXPORTER, NONE);
+        Map<String, String> supplied = Collections.unmodifiableMap(otel);
         String applicationName = applicationConfiguration.getName().orElse(null);
 
         AutoConfiguredOpenTelemetrySdkBuilder sdk = AutoConfigureUtil.setConfigPropertiesCustomizer(
             AutoConfiguredOpenTelemetrySdk.builder(),
-            config -> new EnvironmentConfigProperties(environment, config, applicationName)
+            config -> new EnvironmentConfigProperties(environment, config, supplied, applicationName)
         );
 
         if (environment.getProperty(REGISTER_GLOBAL, Boolean.class, false) && !GlobalOpenTelemetry.isSet()) {
@@ -99,7 +105,7 @@ public class DefaultOpenTelemetryFactory {
                 }
                 return resource;
             })
-            .addPropertiesSupplier(() -> defaults)
+            .addPropertiesSupplier(() -> supplied)
             .addTracerProviderCustomizer((tracerProviderBuilder, ignored) -> {
                     if (idGenerator != null) {
                         tracerProviderBuilder.setIdGenerator(idGenerator);
@@ -130,6 +136,29 @@ public class DefaultOpenTelemetryFactory {
 
         OpenTelemetry globalOpenTelemetry = GlobalOpenTelemetry.get();
         return globalOpenTelemetry.getTracerProvider() == TracerProvider.noop() ? null : globalOpenTelemetry;
+    }
+
+    private static Map<String, String> resolveOtelProperties(Environment environment) {
+        Map<String, String> otel = new HashMap<>();
+        environment.getProperties("otel", StringConvention.RAW).forEach((key, value) ->
+            otel.putIfAbsent("otel." + normalizeOtelProperty(key), otelValue(value))
+        );
+        environment.getProperty(RESOURCE_ATTRIBUTES_KEY, String.class).ifPresent(attributes ->
+            otel.putIfAbsent(RESOURCE_ATTRIBUTES_KEY, attributes)
+        );
+        return otel;
+    }
+
+    private static String normalizeOtelProperty(String property) {
+        return property.toLowerCase(Locale.ENGLISH).replace('_', '.');
+    }
+
+    private static String otelValue(Object value) {
+        // a YAML list, for example otel.propagators: [tracecontext, baggage], in the OpenTelemetry list format
+        if (value instanceof Collection<?> collection) {
+            return collection.stream().map(String::valueOf).collect(Collectors.joining(","));
+        }
+        return String.valueOf(value);
     }
 
     /**

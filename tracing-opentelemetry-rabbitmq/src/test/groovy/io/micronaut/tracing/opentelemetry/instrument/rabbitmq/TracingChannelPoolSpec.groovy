@@ -20,6 +20,10 @@ import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import spock.lang.Specification
 
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Method
+import java.lang.reflect.Modifier
+import java.lang.reflect.Proxy
 import java.util.concurrent.Executors
 
 class TracingChannelPoolSpec extends Specification {
@@ -236,6 +240,57 @@ class TracingChannelPoolSpec extends Specification {
 
         cleanup:
         executor.shutdownNow()
+    }
+
+    void "channel wrappers delegate every channel method and wrap every basicConsume consumer"() {
+        given: "a delegate that records its calls (the wrappers are plain classes, not proxies, for native images)"
+        def telemetry = new RabbitMQTelemetry(openTelemetry(InMemorySpanExporter.create()))
+        def calls = []
+        def delegate = { Class<?> type ->
+            Proxy.newProxyInstance(getClass().classLoader, [type] as Class<?>[], { proxy, Method method, Object[] args ->
+                if (method.declaringClass == Object) {
+                    return method.name == "toString" ? "recording" : method.name == "hashCode" ? 0 : false
+                }
+                calls << [method: method, args: args]
+                defaultValue(method.returnType)
+            } as InvocationHandler)
+        }
+        def consumer = Stub(Consumer)
+
+        expect:
+        [(Channel): Channel.methods, (RecoverableChannel): RecoverableChannel.methods].every { type, methods ->
+            def wrapped = telemetry.wrap((Channel) delegate(type))
+            assert wrapped.getClass() == (type == RecoverableChannel ? TracingRecoverableChannelWrapper : TracingChannelWrapper)
+            methods.findAll { !Modifier.isStatic(it.modifiers) }.every { Method method ->
+                calls.clear()
+                Object[] args = method.parameterTypes.collect { it == String ? "orders" : it == Consumer ? consumer : defaultValue(it) } as Object[]
+                method.invoke(wrapped, args)
+                assert calls.size() == 1: "${method} is not delegated"
+                assert calls[0].method.name == method.name && calls[0].method.parameterTypes == method.parameterTypes
+                method.parameterTypes.eachWithIndex { Class<?> parameterType, int i ->
+                    if (parameterType == Consumer && method.name == "basicConsume") {
+                        assert calls[0].args[i] instanceof TracingConsumer: "${method} does not wrap its consumer"
+                    } else {
+                        assert calls[0].args[i].is(args[i])
+                    }
+                }
+                true
+            }
+        }
+    }
+
+    private static Object defaultValue(Class<?> type) {
+        switch (type) {
+            case boolean: return false
+            case int: return 0
+            case long: return 0L
+            case short: return (short) 0
+            case byte: return (byte) 0
+            case double: return 0d
+            case float: return 0f
+            case char: return (char) 0
+            default: return null
+        }
     }
 
     private static OpenTelemetry openTelemetry(InMemorySpanExporter exporter) {

@@ -9,15 +9,26 @@ import io.micronaut.http.MutableHttpResponse
 import io.micronaut.http.filter.FilterContinuation
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
 import io.micronaut.web.router.RouteAttributes
+import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.api.common.Attributes
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.ContextKey
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
+import io.opentelemetry.instrumentation.api.instrumenter.OperationListener
+import io.opentelemetry.instrumentation.api.instrumenter.SpanNameExtractor
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
+import reactor.core.publisher.Sinks
+import reactor.core.Disposable
 import spock.lang.Specification
 
 import java.time.Duration
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class OpenTelemetryServerFilterSpec extends Specification {
 
@@ -83,7 +94,7 @@ class OpenTelemetryServerFilterSpec extends Specification {
         1 * instrumenter.shouldStart(_, request) >> true
         1 * instrumenter.start(_, request) >> spanContext
         0 * instrumenter.end(_, _, _, _)
-        continuation.proceededContext.findOrNull(OpenTelemetryPropagationContext).context() == spanContext
+        continuation.proceededContext.findOrNull(OpenTelemetryPropagationContext).context().get(SPAN) == 'first'
 
         and: 'the context of the filter is left to the downstream'
         propagatedContext.context.findOrNull(OpenTelemetryPropagationContext) == null
@@ -179,11 +190,50 @@ class OpenTelemetryServerFilterSpec extends Specification {
         secondResult.is(second)
 
         and: 'the second pass, e.g. the error handler, is traced by the span in flight'
-        secondContinuation.proceededContext.findOrNull(OpenTelemetryPropagationContext).context() == first
+        secondContinuation.proceededContext.findOrNull(OpenTelemetryPropagationContext).context().get(SPAN) == 'first'
     }
 
     private static MutablePropagatedContext emptyContext() {
         MutablePropagatedContext.of(PropagatedContext.empty())
+    }
+
+    void 'a cancellation racing with an error ends the server span once'() {
+        given:
+        AtomicInteger ends = new AtomicInteger()
+        Instrumenter<HttpRequest<?>, Object> realInstrumenter = Instrumenter.<HttpRequest<?>, Object> builder(OpenTelemetry.noop(), 'test', { 'span' } as SpanNameExtractor<HttpRequest<?>>)
+            .addOperationListener(new OperationListener() {
+                @Override
+                Context onStart(Context context, Attributes startAttributes, long startNanos) {
+                    context
+                }
+
+                @Override
+                void onEnd(Context context, Attributes endAttributes, long endNanos) {
+                    ends.incrementAndGet()
+                }
+            })
+            .buildInstrumenter()
+        OpenTelemetryServerFilter realFilter = new OpenTelemetryServerFilter(null, realInstrumenter)
+        int iterations = 5000
+        ExecutorService executor = Executors.newFixedThreadPool(2)
+
+        when:
+        for (int i = 0; i < iterations; i++) {
+            Sinks.One<HttpResponse<?>> sink = Sinks.one()
+            Disposable subscription = Mono.from(realFilter.startSpan(HttpRequest.GET('/test'), emptyContext(), new TestContinuation(sink.asMono())))
+                .subscribe({}, {})
+            CyclicBarrier barrier = new CyclicBarrier(2)
+            def error = executor.submit { barrier.await(); sink.tryEmitError(new IllegalStateException('boom')) }
+            def cancel = executor.submit { barrier.await(); subscription.dispose() }
+            error.get(10, TimeUnit.SECONDS)
+            cancel.get(10, TimeUnit.SECONDS)
+        }
+
+        then:
+        ends.get() == iterations
+
+        cleanup:
+        executor.shutdownNow()
     }
 
     static class TestContinuation implements FilterContinuation<Publisher<HttpResponse<?>>> {

@@ -19,6 +19,8 @@ import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.order.Ordered;
 import io.micronaut.core.propagation.MutablePropagatedContext;
+import io.micronaut.core.propagation.PropagatedContext;
+import io.micronaut.core.propagation.PropagatedContextElement;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
@@ -32,6 +34,7 @@ import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusion
 import io.micronaut.web.router.RouteAttributes;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
+import io.opentelemetry.context.ContextKey;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
@@ -86,6 +89,10 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     static final String SPAN = OpenTelemetryServerFilter.class.getName() + "-span";
 
     private static final String WEBSOCKET = "websocket";
+    /**
+     * Marks the contexts derived from a server span started by this filter.
+     */
+    private static final ContextKey<Boolean> MICRONAUT_SERVER_CONTEXT = ContextKey.named(OpenTelemetryServerFilter.class.getName() + "-server-context");
 
     private final Instrumenter<HttpRequest<?>, Object> instrumenter;
     @Nullable
@@ -140,7 +147,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         if (request.getAttribute(SPAN).orElse(null) instanceof ServerSpan inFlight) {
             // the chain runs again for the request (e.g. an error raised while the route still runs): the
             // error handler and its filters are traced by the span already in flight
-            return propagate(propagatedContext, inFlight.context, continuation);
+            return propagate(propagatedContext, inFlight, continuation);
         }
 
         Context parentContext = parentContext(propagatedContext);
@@ -157,7 +164,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         // A reactive continuation rather than a CompletionStage one: the subscription reports a cancellation
         // (e.g. the client disconnected before the response), which ends the span when no response was
         // emitted, while a stage continuation does not observe that the response is no longer awaited.
-        return Mono.from(propagate(propagatedContext, context, continuation))
+        return Mono.from(propagate(propagatedContext, span, continuation))
             .doOnNext(span::responded)
             .doOnError(span::failed)
             .doOnCancel(span::cancelled);
@@ -168,15 +175,19 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
      * context when the {@link MutablePropagatedContext} of this filter is unchanged.
      *
      * @param propagatedContext The propagated context of the filter
-     * @param context           The span context
+     * @param span              The server span
      * @param continuation      The continuation
      * @return The response publisher
      */
     private static Publisher<HttpResponse<?>> propagate(MutablePropagatedContext propagatedContext,
-                                                        Context context,
+                                                        ServerSpan span,
                                                         FilterContinuation<Publisher<HttpResponse<?>>> continuation) {
+        // the marker tells a context leaked from this span (see parentContext) from a context of an upstream
+        // instrumentation
         return propagatedContext.getContext()
-            .plus(new OpenTelemetryPropagationContext(context))
+            .plus(new OpenTelemetryPropagationContext(span.context.with(MICRONAUT_SERVER_CONTEXT, Boolean.TRUE)))
+            // for the response filter, when a filter ordered after this one replaced the request
+            .plus(span)
             .propagate(continuation::proceed);
     }
 
@@ -186,7 +197,6 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
      * @param request  The request
      * @param response The response
      */
-    @ResponseFilter
     public void endSpan(HttpRequest<?> request, HttpResponse<?> response) {
         if (request.getAttribute(SPAN).orElse(null) instanceof ServerSpan span) {
             span.end(response);
@@ -194,19 +204,49 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     }
 
     /**
-     * Resolves the parent context of the server span. Only a context propagated by Micronaut is trusted.
-     * The thread-local {@link Context#current()} is deliberately ignored: a server request starts on an
-     * event-loop thread, and a scope opened with {@code Span.makeCurrent()} by a previous request and closed
-     * on another thread (e.g. after a Reactor boundary) leaves that request's context, including its server
-     * span, current on the event-loop thread. Using it would suppress or wrongly parent the next server span
-     * (see issue #475). A remote parent is still extracted from the request headers by the instrumenter.
+     * Ends the server span with the response. The span is looked up in the propagated context when a filter
+     * ordered after this one replaced the request.
+     *
+     * @param request           The request
+     * @param response          The response
+     * @param propagatedContext The propagated context of the request
+     */
+    @ResponseFilter
+    public void endSpan(HttpRequest<?> request, HttpResponse<?> response, MutablePropagatedContext propagatedContext) {
+        ServerSpan span = request.getAttribute(SPAN).orElse(null) instanceof ServerSpan s
+            ? s
+            : findPropagated(propagatedContext);
+        if (span != null) {
+            span.end(response);
+        }
+    }
+
+    @Nullable
+    private static ServerSpan findPropagated(MutablePropagatedContext propagatedContext) {
+        ServerSpan span = propagatedContext.getContext().findOrNull(ServerSpan.class);
+        return span != null ? span : PropagatedContext.getOrEmpty().findOrNull(ServerSpan.class);
+    }
+
+    /**
+     * Resolves the parent context of the server span. A context propagated by Micronaut comes first. Otherwise
+     * the thread-local {@link Context#current()} is used, so that a server span started by an upstream
+     * instrumentation (for example the OpenTelemetry instrumentation of a servlet container) for this request
+     * suppresses a second one, unless it derives from a server span of this filter: a scope opened with
+     * {@code Span.makeCurrent()} by a previous request and closed on another thread (e.g. after a Reactor
+     * boundary) leaves that request's context current on the event-loop thread, and using it would suppress or
+     * wrongly parent the next server span (see issue #475). A remote parent is still extracted from the request
+     * headers by the instrumenter.
      *
      * @param propagatedContext The propagated context of the request
      * @return the parent context
      */
     private static Context parentContext(MutablePropagatedContext propagatedContext) {
         OpenTelemetryPropagationContext element = propagatedContext.getContext().findOrNull(OpenTelemetryPropagationContext.class);
-        return element == null ? Context.root() : element.context();
+        if (element != null) {
+            return element.context();
+        }
+        Context current = Context.current();
+        return current.get(MICRONAUT_SERVER_CONTEXT) == null ? current : Context.root();
     }
 
     /**
@@ -215,7 +255,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
      * or without a response if the request is cancelled before the response, leaving the status unset (the
      * server did not fail, as for the HTTP client filter).
      */
-    static final class ServerSpan {
+    static final class ServerSpan implements PropagatedContextElement {
 
         private static final VarHandle ENDED_HANDLE;
 

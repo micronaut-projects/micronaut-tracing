@@ -77,29 +77,34 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
             return chain.proceed(request);
         }
 
+        // the parent is the span active when the request is filtered; each subscription, for example a retry,
+        // is a separate attempt with its own span
         Span currentSpan = tracer.activeSpan();
-        SpanContext activeContext = currentSpan == null ? null : currentSpan.context();
-        SpanBuilder spanBuilder = newSpan(request, activeContext);
-        if (currentSpan != null) {
-            spanBuilder.asChildOf(currentSpan);
-        }
-        Span span = spanBuilder.start();
-        span.setTag(TAG_HTTP_CLIENT, true);
-        span.setTag(SPAN_KIND.getKey(), SPAN_KIND_CLIENT);
-        request.setAttribute(CURRENT_SPAN_CONTEXT, span.context());
-        request.setAttribute(CURRENT_SPAN, span);
+        return Mono.defer(() -> {
+            SpanContext activeContext = currentSpan == null ? null : currentSpan.context();
+            SpanBuilder spanBuilder = newSpan(request, activeContext);
+            if (currentSpan != null) {
+                spanBuilder.asChildOf(currentSpan);
+            }
+            Span span = spanBuilder.start();
+            span.setTag(TAG_HTTP_CLIENT, true);
+            span.setTag(SPAN_KIND.getKey(), SPAN_KIND_CLIENT);
+            request.setAttribute(CURRENT_SPAN_CONTEXT, span.context());
+            request.setAttribute(CURRENT_SPAN, span);
 
-        PropagatedContext propagatedContext = propagationContext(span);
-        tracer.inject(span.context(), HTTP_HEADERS, new HttpHeadersTextMap(request.getHeaders()));
-        return propagateOnSubscribe(propagatedContext, () -> Mono.<HttpResponse<?>>from(chain.proceed(request))
-            .doOnNext(httpResponse -> setResponseTags(request, httpResponse, span))
-            .doOnError(throwable -> {
-                if (throwable instanceof HttpClientResponseException e) {
-                    // the status only: setErrorTags logs the single error event, with the exception details
-                    setStatusTags(span, e.getResponse().code());
-                }
-                setErrorTags(span, throwable);
-            })
-            .doFinally(signalType -> span.finish()));
+            PropagatedContext propagatedContext = propagationContext(span);
+            tracer.inject(span.context(), HTTP_HEADERS, new HttpHeadersTextMap(request.getHeaders()));
+            // the handlers wrap the deferred chain, so that they also see an exception thrown by chain.proceed
+            return propagateOnSubscribe(propagatedContext, () -> Mono.<HttpResponse<?>>from(chain.proceed(request)))
+                .doOnNext(httpResponse -> setResponseTags(request, httpResponse, span))
+                .doOnError(throwable -> {
+                    if (throwable instanceof HttpClientResponseException e) {
+                        // the status only: setErrorTags logs the single error event, with the exception details
+                        setStatusTags(span, e.getResponse().code());
+                    }
+                    setErrorTags(span, throwable);
+                })
+                .doFinally(signalType -> span.finish());
+        });
     }
 }

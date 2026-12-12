@@ -82,3 +82,9 @@ micronautBuild {
     importMicronautCatalog("micronaut-r2dbc")
     importMicronautCatalog("micronaut-sql")
 }
+
+// last: the Micronaut settings plugin sets the mode while micronautBuild is configured, and its build plugins add
+// mavenCentral() to every project, which would otherwise replace the repositories above
+dependencyResolutionManagement {
+    repositoriesMode = RepositoriesMode.PREFER_SETTINGS
+}

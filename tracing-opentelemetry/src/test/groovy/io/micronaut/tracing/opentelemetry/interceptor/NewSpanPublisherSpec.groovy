@@ -9,6 +9,7 @@ import io.micronaut.tracing.annotation.NewSpan
 import io.opentelemetry.context.Context
 import io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
+import org.reactivestreams.Publisher
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
@@ -164,7 +165,70 @@ class NewSpanPublisherSpec extends Specification {
         0 * instrumenter.end(*_)
     }
 
-    private MethodInvocationContext context(Class<?> returnType, Object result) {
+    void 'a @SingleResult publisher keeps the error after its item, and the span ends once with it'() {
+        given:
+        def error = new IllegalStateException('boom')
+        def source = Flux.just('hello').concatWith(Flux.error(error))
+        List<Object> items = []
+
+        when:
+        Flux.from(interceptor.intercept(singleResultContext(source)) as Publisher)
+            .doOnNext { items << it }
+            .blockLast()
+
+        then:
+        def e = thrown(IllegalStateException)
+        e.is(error)
+        items == ['hello']
+        1 * instrumenter.shouldStart(_, _) >> true
+        1 * instrumenter.start(_, _) >> { Context parent, ClassAndMethod method -> parent }
+        1 * instrumenter.end(_, _, null, error)
+        0 * instrumenter.end(*_)
+    }
+
+    void 'a @SingleResult publisher ends the span once with its item on completion'() {
+        when:
+        def items = Flux.from(interceptor.intercept(singleResultContext(Flux.just('hello'))) as Publisher).collectList().block()
+
+        then:
+        items == ['hello']
+        1 * instrumenter.shouldStart(_, _) >> true
+        1 * instrumenter.start(_, _) >> { Context parent, ClassAndMethod method -> parent }
+        1 * instrumenter.end(_, _, 'hello', null)
+        0 * instrumenter.end(*_)
+    }
+
+    private MethodInvocationContext singleResultContext(Publisher<?> result) {
+        Stub(MethodInvocationContext) {
+            getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).build()
+            getDeclaringType() >> ReactiveService
+            getMethodName() >> 'single'
+            getReturnType() >> new SingleResultReturnType(ReturnType.of(Publisher, Argument.of(String)))
+            getArguments() >> Argument.ZERO_ARGUMENTS
+            getParameterValues() >> ([] as Object[])
+            proceed() >> result
+        }
+    }
+
+    /**
+     * The return type of a {@code @SingleResult Publisher} method.
+     */
+    static class SingleResultReturnType implements ReturnType<Object> {
+        @Delegate
+        final ReturnType<Object> delegate
+
+        SingleResultReturnType(ReturnType<Object> delegate) {
+            this.delegate = delegate
+        }
+
+        @Override
+        boolean isSingleResult() {
+            true
+        }
+    }
+
+    private MethodInvocationContext context(
+Class<?> returnType, Object result) {
         Stub(MethodInvocationContext) {
             getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).build()
             getDeclaringType() >> ReactiveService

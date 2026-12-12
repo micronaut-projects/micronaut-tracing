@@ -9,10 +9,14 @@ dependencies {
     api projects.micronautTracingCore
     api mnReactor.micronaut.reactor
 
+    // the scope of the Brave tracer is cleared with its own API
+    compileOnly libs.brave.opentracing
+
     testImplementation mnReactor.micronaut.reactor
     testImplementation "io.reactivex.rxjava3:rxjava"
     testImplementation mnRxjava3.micronaut.rxjava3.http.client
     testImplementation mnReactor.micronaut.reactor.http.client
     testImplementation project(":micronaut-tracing-jaeger")
+    testImplementation libs.brave.opentracing
     testRuntimeOnly mnSerde.micronaut.serde.jackson
 }

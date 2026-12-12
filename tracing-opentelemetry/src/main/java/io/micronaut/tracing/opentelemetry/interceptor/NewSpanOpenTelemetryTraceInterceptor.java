@@ -25,6 +25,7 @@ import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.tracing.annotation.NewSpan;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
+import io.micronaut.tracing.util.PropagatedContextPublisher;
 import io.micronaut.tracing.util.TracedMethod;
 import io.micronaut.tracing.util.TracedMethodCache;
 import io.opentelemetry.api.trace.Span;
@@ -89,19 +90,20 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
         final Context newContext = instrumenter.start(currentContext, classAndMethod);
         SpanEnd spanEnd = new SpanEnd(instrumenter, newContext, classAndMethod);
-        try (PropagatedContext.Scope ignore = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(newContext))
-            .propagate()) {
+        PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
+            .plus(new OpenTelemetryPropagationContext(newContext));
+        try (var _ = spanPropagatedContext.propagate()) {
 
             tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
 
             switch (interceptedMethod.resultType()) {
                 case PUBLISHER -> {
-                    Publisher<?> publisher = interceptedMethod.interceptResultAsPublisher();
+                    Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
+                        spanPropagatedContext, NewSpanOpenTelemetryTraceInterceptor::withCurrentOpenTelemetryContext);
                     // end the span exactly once, on the terminal signal: completion, error or cancellation
                     if (method.single) {
                         return interceptedMethod.handleResult(
-                            Mono.from(publisher)
+                            Mono.fromDirect(publisher)
                                 .doOnSuccess(spanEnd::success)
                                 .doOnError(spanEnd)
                                 .doOnCancel(spanEnd)
@@ -173,6 +175,28 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         // also an @SingleResult publisher, the default value of the annotation included
         boolean single = context.getReturnType().isSingleResult();
         return new NewSpanMethod(tracedMethod, classAndMethod, synchronous, single);
+    }
+
+    /**
+     * Completes the propagated context of the caller of a reactive method with its current OpenTelemetry
+     * context, when it has no OpenTelemetry element (e.g. a call outside of an HTTP request) or one that is not
+     * current (e.g. a child span the caller made current with {@code makeCurrent()}), so that the downstream
+     * callbacks run in the context of the caller, not in the span of the method.
+     *
+     * @param callerContext the propagated context of the caller
+     * @return the propagated context of the caller, with its OpenTelemetry context
+     */
+    private static PropagatedContext withCurrentOpenTelemetryContext(PropagatedContext callerContext) {
+        Context current = Context.current();
+        OpenTelemetryPropagationContext element = callerContext.findOrNull(OpenTelemetryPropagationContext.class);
+        if (element == null) {
+            return callerContext.plus(new OpenTelemetryPropagationContext(current));
+        }
+        if (element.context() == current) {
+            return callerContext;
+        }
+        // the caller made a context current without propagating it, e.g. a child span with makeCurrent()
+        return callerContext.replace(element, new OpenTelemetryPropagationContext(current));
     }
 
     /**

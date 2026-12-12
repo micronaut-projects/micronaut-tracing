@@ -25,6 +25,7 @@ import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.tracing.annotation.NewSpan;
 import io.micronaut.tracing.opentracing.OpenTracingPropagationContext;
+import io.micronaut.tracing.util.PropagatedContextPublisher;
 import io.micronaut.tracing.util.TracedMethod;
 import io.micronaut.tracing.util.TracedMethodCache;
 import io.opentracing.Span;
@@ -85,6 +86,23 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
             .propagate(() -> interceptWithSpan(context, method, span));
     }
 
+    /**
+     * Completes the propagated context of the caller of a reactive method with the span active when it subscribed,
+     * or with no active span, so that the span of the method is not left active while the caller consumes the
+     * signals: also when the caller activated a span without propagating it.
+     *
+     * @param callerContext the propagated context of the caller
+     * @return the propagated context of the caller, with its active span
+     */
+    private PropagatedContext withActiveSpan(PropagatedContext callerContext) {
+        Span active = tracer.activeSpan();
+        OpenTracingPropagationContext element = callerContext.findOrNull(OpenTracingPropagationContext.class);
+        if (element != null && element.span() == active) {
+            return callerContext;
+        }
+        return OpenTracingPropagationContext.withSpan(callerContext, tracer, active);
+    }
+
     // errors such as AssertionError must finish the span too; the throwable is rethrown unchanged
     @SuppressWarnings("java:S1181")
     private Object interceptWithSpan(MethodInvocationContext<Object, Object> context, NewSpanMethod method, Span span) {
@@ -103,13 +121,15 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
         try {
             switch (interceptedMethod.resultType()) {
                 case PUBLISHER -> {
-                    Publisher<?> publisher = interceptedMethod.interceptResultAsPublisher();
+                    // the propagated context with the span of the method, current while it is invoked
+                    Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
+                        PropagatedContext.getOrEmpty(), this::withActiveSpan);
                     // finish the span exactly once, on the first terminal signal (completion, error or cancellation)
                     // of the first subscription: the result can be subscribed to more than once
                     SpanEnd spanEnd = new SpanEnd(span);
                     if (method.single) {
                         return interceptedMethod.handleResult(
-                            Mono.from(publisher)
+                            Mono.fromDirect(publisher)
                                 .doOnError(spanEnd::error)
                                 .doFinally(signal -> spanEnd.finish())
                         );

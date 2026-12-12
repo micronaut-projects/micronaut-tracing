@@ -31,11 +31,15 @@ class ScheduledSpanSpec extends Specification {
 
     InMemorySpanExporter exporter
 
-    private void start(Map<String, Object> properties = [:]) {
-        context = ApplicationContext.run([
+    Map<String, Object> configuration() {
+        [
             'spec.name'           : 'ScheduledSpanSpec',
             'otel.register.global': false
-        ] + properties)
+        ]
+    }
+
+    protected void start(Map<String, Object> properties = [:]) {
+        context = ApplicationContext.run(configuration() + properties)
         exporter = context.getBean(InMemorySpanExporter)
     }
 
@@ -70,8 +74,9 @@ class ScheduledSpanSpec extends Specification {
         spans.every { it.attributes.get(ScheduledSpanInterceptor.CRON) == null }
         spans.every { it.instrumentationScopeInfo.name == 'io.micronaut.scheduling' }
         spans*.traceId.toSet().size() == spans.size()
-        // the span is current while the method runs
+        // the run span is current while the method runs
         job.traceIds.containsAll(spans*.traceId)
+        job.spanIds.containsAll(spans*.spanId)
     }
 
     void 'a failed run records the exception and has the error status'() {

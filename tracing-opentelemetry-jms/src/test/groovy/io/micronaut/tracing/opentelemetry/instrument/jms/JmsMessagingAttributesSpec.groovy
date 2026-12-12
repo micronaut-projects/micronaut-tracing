@@ -22,9 +22,9 @@ class JmsMessagingAttributesSpec extends Specification {
         Message message = Stub {
             getJMSCorrelationID() >> 'correlation'
             getJMSMessageID() >> 'ID:1'
+            getJMSDestination() >> Stub(TemporaryQueue)
         }
-        TemporaryQueue queue = Stub { getQueueName() >> 'temp' }
-        JmsRequest request = JmsRequest.of(message, (Destination) queue)
+        JmsRequest request = JmsRequest.of(message, 'temp')
 
         expect:
         getter.getSystem(request) == 'jms'
@@ -55,32 +55,43 @@ class JmsMessagingAttributesSpec extends Specification {
         !getter.isTemporaryDestination(request)
     }
 
-    void 'the destination of a request is resolved from the JMS destination'() {
+    void 'the destination name is the one supplied by Micronaut JMS, and the JMS destination of a #kind message tells whether it is temporary'() {
         given:
-        Destination destination = destinations[kind]
+        Message message = Stub {
+            getJMSDestination() >> destinations[kind]
+        }
+        JmsRequest request = JmsRequest.of(message, 'orders')
 
         expect:
-        JmsRequest.of(Mock(Message), destination).destinationName() == name
-        JmsRequest.of(Mock(Message), destination).temporaryDestination() == temporary
+        request.destinationName() == 'orders'
+        request.temporaryDestination() == temporary
 
         where:
-        kind             | name     | temporary
-        'none'           | null     | false
-        'destination'    | null     | false
-        'queue'          | 'orders' | false
-        'topic'          | 'news'   | false
-        'temporaryTopic' | 'temp'   | true
-        'failing'        | null     | false
+        kind             | temporary
+        'none'           | false
+        'queue'          | false
+        'topic'          | false
+        'temporaryQueue' | true
+        'temporaryTopic' | true
+    }
+
+    void 'a destination that cannot be read is not temporary'() {
+        given:
+        Message message = Stub {
+            getJMSDestination() >> { throw new JMSException('closed') }
+        }
+
+        expect:
+        !JmsRequest.of(message, 'orders').temporaryDestination()
     }
 
     private Map<String, Destination> getDestinations() {
         [
             none          : null,
-            destination   : Stub(Destination),
-            queue         : Stub(Queue) { getQueueName() >> 'orders' },
-            topic         : Stub(Topic) { getTopicName() >> 'news' },
-            temporaryTopic: Stub(TemporaryTopic) { getTopicName() >> 'temp' },
-            failing       : Stub(Queue) { getQueueName() >> { throw new JMSException('closed') } },
+            queue         : Stub(Queue),
+            topic         : Stub(Topic),
+            temporaryQueue: Stub(TemporaryQueue),
+            temporaryTopic: Stub(TemporaryTopic),
         ]
     }
 

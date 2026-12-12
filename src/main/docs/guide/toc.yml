@@ -38,6 +38,7 @@ opentelemetry:
   performance: Performance Tuning
   testing: Testing
   inspector: Trace Inspector
+  startupTrace: Startup Trace
   opentelemetryGuides: OpenTelemetry Guides
 tracingGuides: Micronaut Tracing Guides
 repository: Repository

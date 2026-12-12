@@ -1,0 +1,21 @@
+`micronaut-tracing-opentelemetry` can trace the creation of the beans while the application context starts. The trace shows where the startup time goes, for example in the <<inspector, Trace Inspector>> or in any tracing backend.
+
+The startup trace is active:
+
+* in the `dev` environment (start the application with `-Dmicronaut.environments=dev` or `MICRONAUT_ENVIRONMENTS=dev`), or
+* when the discovery of bean resolution tracers is enabled, with the `micronaut.inject.trace.tracers` system property or the `MICRONAUT_INJECT_TRACE_TRACERS` environment variable set to `true`.
+
+Set the `micronaut.tracing.startup.enabled` system property to `false` to turn it off, also in the `dev` environment. Without one of the activations above, nothing is recorded and no bean is added. When OpenTelemetry is disabled with `micronaut.otel.enabled` set to `false`, the recording stops as soon as the configuration is read and nothing is emitted.
+
+NOTE: The startup trace is configured with system properties or environment variables, not in `application.yml`: it starts before the configuration of the application is read.
+
+== The trace
+
+The trace is emitted when the application has started (on the `StartupEvent`), through the `OpenTelemetry` bean, so it goes to the configured exporters and is subject to the configured sampler. It contains:
+
+* a `micronaut.startup` root span, from the start of the application context to the `StartupEvent`, with the number of recorded bean creations, one per `create` span, in the `micronaut.startup.bean_count` attribute.
+* a `create <BeanType>` span for each bean created during the startup, nested under the bean that it was created for. The `micronaut.bean.type` attribute holds the bean type. When the bean was created for an injection point, the `micronaut.bean.injection.kind` (`constructor`, `field`, `method`, `factory_method`...), `micronaut.bean.injection.declaring_type` and `micronaut.bean.injection.member` attributes describe it.
+
+A bean whose creation failed has a span with the `ERROR` status and an `exception` event. At most 10000 bean creations are recorded; the number of the others is in the `micronaut.startup.dropped_bean_count` attribute of the root span, so the total number of beans created during the startup is the sum of the two attributes. Beans created after the `StartupEvent` are not traced.
+
+The bean creations are recorded with Micronaut's bean resolution tracing (`BeanResolutionTracer`, experimental), before any bean exists, and turned into spans with their recorded timestamps once the `OpenTelemetry` bean is available.

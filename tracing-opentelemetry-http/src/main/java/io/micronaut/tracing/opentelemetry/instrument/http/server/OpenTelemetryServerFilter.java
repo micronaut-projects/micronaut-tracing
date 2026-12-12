@@ -32,6 +32,7 @@ import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
 import io.micronaut.web.router.RouteAttributes;
+import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.ContextKey;
@@ -76,8 +77,9 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
 
     /**
      * The request attribute holding the OpenTelemetry {@link Context} of the server span of a WebSocket upgrade
-     * request, kept after the span ended: the spans of the WebSocket handlers of the session are its children or
-     * are linked to it.
+     * request, kept after the span ended, or of the server span of an upstream instrumentation, such as the one of a
+     * servlet container, when that one owns the server span of the request: the spans of the WebSocket handlers of
+     * the session are its children or are linked to it.
      */
     public static final String WEBSOCKET_UPGRADE_CONTEXT = OpenTelemetryServerFilter.class.getName() + "-websocket-upgrade";
 
@@ -152,13 +154,17 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
 
         Context parentContext = parentContext(propagatedContext);
         if (!instrumenter.shouldStart(parentContext, request)) {
+            if (isWebSocketUpgrade(request) && Span.fromContext(parentContext).getSpanContext().isValid()) {
+                // an upstream instrumentation owns the server span: the WebSocket handlers are traced against it
+                request.setAttribute(WEBSOCKET_UPGRADE_CONTEXT, parentContext);
+            }
             return continuation.proceed();
         }
 
         Context context = instrumenter.start(parentContext, request);
         ServerSpan span = new ServerSpan(instrumenter, request, context);
         request.setAttribute(SPAN, span);
-        if (WEBSOCKET.equalsIgnoreCase(request.getHeaders().get(HttpHeaders.UPGRADE))) {
+        if (isWebSocketUpgrade(request)) {
             request.setAttribute(WEBSOCKET_UPGRADE_CONTEXT, context);
         }
         // A reactive continuation rather than a CompletionStage one: the subscription reports a cancellation
@@ -240,6 +246,10 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
      * @param propagatedContext The propagated context of the request
      * @return the parent context
      */
+    private static boolean isWebSocketUpgrade(HttpRequest<?> request) {
+        return WEBSOCKET.equalsIgnoreCase(request.getHeaders().get(HttpHeaders.UPGRADE));
+    }
+
     private static Context parentContext(MutablePropagatedContext propagatedContext) {
         OpenTelemetryPropagationContext element = propagatedContext.getContext().findOrNull(OpenTelemetryPropagationContext.class);
         if (element != null) {

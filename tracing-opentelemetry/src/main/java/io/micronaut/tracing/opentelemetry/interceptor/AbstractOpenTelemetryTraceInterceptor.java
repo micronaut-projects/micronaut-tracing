@@ -66,9 +66,16 @@ public abstract sealed class AbstractOpenTelemetryTraceInterceptor implements Me
             return;
         }
         String[] tagNames = tracedMethod.getTagNames();
+        Argument<?>[] tagArguments = tracedMethod.getTagArguments();
+        boolean typed = tagArguments.length == tagIndexes.length;
         for (int i = 0; i < tagIndexes.length; i++) {
             Object value = parameterValues[tagIndexes[i]];
-            if (value != null) {
+            if (value == null) {
+                continue;
+            }
+            if (typed) {
+                SpanAttributeBinding.setAttribute(span, tagNames[i], tagArguments[i], value);
+            } else {
                 span.setAttribute(tagNames[i], value.toString());
             }
         }

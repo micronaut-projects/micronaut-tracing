@@ -39,6 +39,11 @@ public final class TracedMethod {
 
     private static final int[] NO_INDEXES = new int[0];
     private static final String[] NO_NAMES = new String[0];
+    private static final Argument<?>[] NO_ARGUMENTS = new Argument<?>[0];
+    /**
+     * The OpenTelemetry annotation whose {@code @SpanAttribute} parameters keep the type of their value.
+     */
+    private static final String ADDING_SPAN_ATTRIBUTES = "io.opentelemetry.instrumentation.annotations.AddingSpanAttributes";
 
     private final boolean newSpan;
     @Nullable
@@ -47,19 +52,25 @@ public final class TracedMethod {
     private final int[] tagIndexes;
     private final String[] tagNames;
     private final boolean precomputed;
+    private final boolean typedTags;
+    private final Argument<?>[] tagArguments;
 
     private TracedMethod(boolean newSpan,
                          @Nullable String newSpanValue,
                          String methodName,
                          int[] tagIndexes,
                          String[] tagNames,
-                         boolean precomputed) {
+                         boolean precomputed,
+                         boolean typedTags,
+                         Argument<?>[] arguments) {
         this.newSpan = newSpan;
         this.newSpanValue = newSpanValue;
         this.methodName = methodName;
         this.tagIndexes = tagIndexes;
         this.tagNames = tagNames;
         this.precomputed = precomputed;
+        this.typedTags = typedTags;
+        this.tagArguments = typedTags ? tagArguments(arguments, tagIndexes) : NO_ARGUMENTS;
     }
 
     /**
@@ -71,19 +82,47 @@ public final class TracedMethod {
     public static TracedMethod of(ExecutableMethod<?, ?> method) {
         AnnotationValue<NewSpan> newSpan = method.getAnnotation(NewSpan.class);
         String newSpanValue = newSpan == null ? null : newSpan.stringValue().filter(StringUtils::isNotEmpty).orElse(null);
+        boolean typedTags = method.hasAnnotation(ADDING_SPAN_ATTRIBUTES);
         AnnotationValue<SpanMetadata> metadata = method.getAnnotation(SpanMetadata.class);
         if (metadata != null) {
             String methodName = metadata.stringValue(SpanMetadata.MEMBER_METHOD).orElse(null);
             int[] tagIndexes = metadata.intValues(SpanMetadata.MEMBER_TAG_INDEXES);
             String[] tagNames = metadata.stringValues(SpanMetadata.MEMBER_TAG_NAMES);
             if (methodName != null && tagIndexes.length == tagNames.length) {
-                return new TracedMethod(newSpan != null, newSpanValue, methodName, tagIndexes, tagNames, true);
+                return new TracedMethod(newSpan != null, newSpanValue, methodName, tagIndexes, tagNames, true, typedTags,
+                    method.getArguments());
             }
         }
-        return runtime(method, newSpan != null, newSpanValue);
+        return runtime(method, newSpan != null, newSpanValue, typedTags);
     }
 
-    private static TracedMethod runtime(ExecutableMethod<?, ?> method, boolean newSpan, @Nullable String newSpanValue) {
+    /**
+     * Resolves the source name of a method: the {@link SpanMetadata#method()} computed at compile time
+     * when present, otherwise the method name without the Kotlin mangling suffix.
+     *
+     * @param method the method
+     * @return the source name of the method
+     */
+    public static String methodName(ExecutableMethod<?, ?> method) {
+        AnnotationValue<SpanMetadata> metadata = method.getAnnotation(SpanMetadata.class);
+        if (metadata != null) {
+            String methodName = metadata.stringValue(SpanMetadata.MEMBER_METHOD).orElse(null);
+            if (methodName != null) {
+                return methodName;
+            }
+        }
+        return MethodNameFormatter.format(method.getMethodName());
+    }
+
+    private static Argument<?>[] tagArguments(Argument<?>[] arguments, int[] tagIndexes) {
+        Argument<?>[] result = new Argument<?>[tagIndexes.length];
+        for (int i = 0; i < tagIndexes.length; i++) {
+            result[i] = arguments[tagIndexes[i]];
+        }
+        return result;
+    }
+
+    private static TracedMethod runtime(ExecutableMethod<?, ?> method, boolean newSpan, @Nullable String newSpanValue, boolean typedTags) {
         Argument<?>[] arguments = method.getArguments();
         List<Integer> indexes = null;
         List<String> names = null;
@@ -105,7 +144,8 @@ public final class TracedMethod {
             tagIndexes = indexes.stream().mapToInt(Integer::intValue).toArray();
             tagNames = names.toArray(NO_NAMES);
         }
-        return new TracedMethod(newSpan, newSpanValue, MethodNameFormatter.format(method.getMethodName()), tagIndexes, tagNames, false);
+        return new TracedMethod(newSpan, newSpanValue, MethodNameFormatter.format(method.getMethodName()), tagIndexes, tagNames, false, typedTags,
+            arguments);
     }
 
     /**
@@ -149,5 +189,27 @@ public final class TracedMethod {
      */
     public boolean isPrecomputed() {
         return precomputed;
+    }
+
+    /**
+     * @return whether the tags keep the OpenTelemetry type of their value (a {@code long} for an {@code int}
+     * parameter, for example) instead of being converted to strings: the {@code @SpanAttribute} parameters of
+     * an OpenTelemetry {@code @AddingSpanAttributes} method
+     * @since 8.4.0
+     */
+    public boolean isTypedTags() {
+        return typedTags;
+    }
+
+    /**
+     * @return the declared arguments of the tags, in the order of {@link #getTagIndexes()}, when
+     * {@link #isTypedTags()}: the OpenTelemetry type of an attribute comes from the declared type of its
+     * parameter, not from the value passed. Empty otherwise, do not modify
+     * @since 8.4.0
+     */
+    // the arguments have different types, as in ExecutableMethod#getArguments()
+    @SuppressWarnings("java:S1452")
+    public Argument<?>[] getTagArguments() {
+        return tagArguments;
     }
 }

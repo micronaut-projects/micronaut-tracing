@@ -30,8 +30,6 @@ import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
 import io.micronaut.tracing.opentelemetry.interceptor.AbstractOpenTelemetryTraceInterceptor;
-import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
@@ -40,6 +38,7 @@ import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static io.micronaut.http.HttpAttributes.INVOCATION_CONTEXT;
 import static io.micronaut.tracing.opentelemetry.instrument.http.client.OpenTelemetryClientFilter.CLIENT_PATH;
@@ -95,15 +94,37 @@ public final class OpenTelemetryClientFilter extends AbstractOpenTelemetryFilter
                 .plus(new OpenTelemetryPropagationContext(context))
                 .propagate()) {
 
-                return Mono.from(chain.proceed(request))
-                    .doOnNext(mutableHttpResponse -> instrumenter.end(context, request, mutableHttpResponse, null))
-                    .doOnCancel(() -> instrumenter.end(context, request, null, null))
+                // A subscriber can cancel after it received the response, so end the span only once:
+                // ending it again would record the request twice in the operation listeners (metrics).
+                AtomicBoolean ended = new AtomicBoolean();
+                Publisher<? extends HttpResponse<?>> responses;
+                try {
+                    responses = chain.proceed(request);
+                } catch (RuntimeException e) {
+                    // the rest of the chain failed before returning a publisher: no signal will end the span
+                    ended.set(true);
+                    instrumenter.end(context, request, findResponseInThrowable(e).orElse(null), e);
+                    throw e;
+                }
+                return Mono.from(responses)
+                    // also called without a response when a downstream filter completes the request empty
+                    .doOnSuccess(mutableHttpResponse -> {
+                        if (ended.compareAndSet(false, true)) {
+                            instrumenter.end(context, request, mutableHttpResponse, null);
+                        }
+                    })
+                    .doOnCancel(() -> {
+                        if (ended.compareAndSet(false, true)) {
+                            instrumenter.end(context, request, null, null);
+                        }
+                    })
                     .doOnError(throwable -> {
-                        Span span = Span.fromContext(context);
-                        span.recordException(throwable);
-                        span.setStatus(StatusCode.ERROR);
-                        HttpResponse<?> response = findResponseInThrowable(throwable).orElse(null);
-                        instrumenter.end(context, request, response, throwable);
+                        if (ended.compareAndSet(false, true)) {
+                            // the instrumenter records the exception and the status, through the configured
+                            // ErrorCauseExtractor and SpanStatusExtractor
+                            HttpResponse<?> response = findResponseInThrowable(throwable).orElse(null);
+                            instrumenter.end(context, request, response, throwable);
+                        }
                     });
 
             }

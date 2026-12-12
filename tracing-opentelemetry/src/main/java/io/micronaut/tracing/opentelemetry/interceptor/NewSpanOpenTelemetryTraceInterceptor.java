@@ -37,6 +37,7 @@ import jakarta.inject.Singleton;
 import reactor.core.publisher.Flux;
 
 import java.util.concurrent.CompletionStage;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Implements tracing logic for {@code ContinueSpan} and {@code NewSpan}
@@ -69,22 +70,10 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
     @Override
     public Object intercept(MethodInvocationContext<Object, Object> context) {
         AnnotationValue<NewSpan> newSpan = context.getAnnotation(NewSpan.class);
-        boolean isNew = newSpan != null;
-        if (!isNew) {
+        if (newSpan == null) {
             return context.proceed();
         }
-        // must be new
-        // don't create a nested span if you're not supposed to.
-        String operationName = newSpan.stringValue().orElse("");
-        ClassAndMethod classAndMethod;
-
-        ClassAndMethod basicClassAndMethod = ClassAndMethod.create(context.getDeclaringType(), MethodNameFormatter.format(context.getMethodName()));
-        if (StringUtils.isNotEmpty(operationName)) {
-            classAndMethod = ClassAndMethod.create(basicClassAndMethod.declaringClass(), basicClassAndMethod.methodName() + '#' + operationName);
-        } else {
-            classAndMethod = basicClassAndMethod;
-        }
-
+        ClassAndMethod classAndMethod = classAndMethod(context, newSpan);
         InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
 
         Context currentContext = Context.current();
@@ -100,40 +89,74 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
 
             tagArguments(context);
 
-            switch (interceptedMethod.resultType()) {
-                case PUBLISHER -> {
-                    return interceptedMethod.handleResult(
-                        Flux.from(interceptedMethod.interceptResultAsPublisher())
-                            .doOnNext(value -> instrumenter.end(newContext, classAndMethod, value, null))
-                            .doOnComplete(() -> instrumenter.end(newContext, classAndMethod, null, null))
-                            .doOnError(throwable -> instrumenter.end(newContext, classAndMethod, null, throwable))
-                    );
-                }
-                case COMPLETION_STAGE -> {
-                    CompletionStage<?> completionStage = interceptedMethod.interceptResultAsCompletionStage();
-                    if (completionStage != null) {
-                        completionStage = completionStage.whenComplete((o, throwable) -> {
-                            if (throwable != null) {
-                                instrumenter.end(newContext, classAndMethod, null, throwable);
-                            } else {
-                                instrumenter.end(newContext, classAndMethod, o, null);
-                            }
-                        });
-                    }
-                    return interceptedMethod.handleResult(completionStage);
-                }
+            return switch (interceptedMethod.resultType()) {
+                case PUBLISHER -> interceptPublisher(context, interceptedMethod, newContext, classAndMethod);
+                case COMPLETION_STAGE -> interceptCompletionStage(interceptedMethod, newContext, classAndMethod);
                 case SYNCHRONOUS -> {
                     Object response = context.proceed();
                     instrumenter.end(newContext, classAndMethod, response, null);
-                    return response;
+                    yield response;
                 }
-                default -> {
-                    return interceptedMethod.unsupported();
-                }
-            }
+                default -> interceptedMethod.unsupported();
+            };
         } catch (Exception e) {
             instrumenter.end(newContext, classAndMethod, null, e);
             return interceptedMethod.handleException(e);
+        }
+    }
+
+    /**
+     * @return the operation of the span: the method, followed by the operation name of the annotation, if any
+     */
+    private static ClassAndMethod classAndMethod(MethodInvocationContext<Object, Object> context, AnnotationValue<NewSpan> newSpan) {
+        String methodName = MethodNameFormatter.format(context.getMethodName());
+        String operationName = newSpan.stringValue().orElse("");
+        if (StringUtils.isNotEmpty(operationName)) {
+            methodName = methodName + '#' + operationName;
+        }
+        return ClassAndMethod.create(context.getDeclaringType(), methodName);
+    }
+
+    /**
+     * Ends the operation once: on the item of a single-result publisher, with the item as the response, otherwise
+     * on completion, error or cancellation without a response, so that no item of a multi-item stream is retained.
+     */
+    private Object interceptPublisher(MethodInvocationContext<Object, Object> context,
+                                      InterceptedMethod interceptedMethod,
+                                      Context newContext,
+                                      ClassAndMethod classAndMethod) {
+        AtomicBoolean ended = new AtomicBoolean();
+        Flux<?> publisher = Flux.from(interceptedMethod.interceptResultAsPublisher());
+        // also an @SingleResult publisher, the default value of the annotation included
+        if (context.getReturnType().isSingleResult()) {
+            publisher = publisher.doOnNext(value -> endOnce(ended, newContext, classAndMethod, value, null));
+        }
+        return interceptedMethod.handleResult(
+            publisher
+                .doOnComplete(() -> endOnce(ended, newContext, classAndMethod, null, null))
+                .doOnCancel(() -> endOnce(ended, newContext, classAndMethod, null, null))
+                .doOnError(throwable -> endOnce(ended, newContext, classAndMethod, null, throwable))
+        );
+    }
+
+    private Object interceptCompletionStage(InterceptedMethod interceptedMethod,
+                                            Context newContext,
+                                            ClassAndMethod classAndMethod) {
+        CompletionStage<?> completionStage = interceptedMethod.interceptResultAsCompletionStage();
+        if (completionStage != null) {
+            completionStage = completionStage.whenComplete((o, throwable) ->
+                instrumenter.end(newContext, classAndMethod, throwable == null ? o : null, throwable));
+        }
+        return interceptedMethod.handleResult(completionStage);
+    }
+
+    private void endOnce(AtomicBoolean ended,
+                         Context newContext,
+                         ClassAndMethod classAndMethod,
+                         @Nullable Object response,
+                         @Nullable Throwable error) {
+        if (ended.compareAndSet(false, true)) {
+            instrumenter.end(newContext, classAndMethod, response, error);
         }
     }
 }

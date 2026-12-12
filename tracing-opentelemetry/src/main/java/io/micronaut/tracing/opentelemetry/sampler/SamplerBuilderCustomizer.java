@@ -66,9 +66,12 @@ final class SamplerBuilderCustomizer implements OpenTelemetryBuilderCustomizer {
             return;
         }
         // validate eagerly, so an invalid configuration fails at startup rather than on the first span
-        RootSampler sampler = new RootSampler(Sampler.alwaysOn(), rules, configuration.getRateLimit(), Clock.getDefault());
-        LOG.debug("Configured sampling: {}", sampler);
-        builder.addSamplerCustomizer((configured, config) ->
-            new RootSampler(configured, rules, configuration.getRateLimit(), Clock.getDefault()));
+        new RootSampler(Sampler.alwaysOn(), rules, configuration.getRateLimit(), Clock.getDefault());
+        builder.addSamplerCustomizer((configured, config) -> {
+            // logged here, so the message shows the sampler the SDK uses, with the configured delegate
+            RootSampler sampler = new RootSampler(configured, rules, configuration.getRateLimit(), Clock.getDefault());
+            LOG.debug("Configured sampling: {}", sampler);
+            return sampler;
+        });
     }
 }

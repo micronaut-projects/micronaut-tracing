@@ -11,8 +11,12 @@ import io.opentelemetry.api.GlobalOpenTelemetry
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.trace.TracerProvider
+import io.opentelemetry.common.ComponentLoader
 import io.opentelemetry.sdk.OpenTelemetrySdk
+import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdkBuilder
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties
+import io.opentelemetry.sdk.autoconfigure.spi.ConfigurationException
+import io.opentelemetry.sdk.autoconfigure.ResourceConfiguration
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
@@ -21,20 +25,26 @@ import spock.lang.Specification
 
 import java.util.concurrent.atomic.AtomicReference
 import java.util.function.BiFunction
+import java.util.function.Function
 
 class DefaultOpenTelemetryFactorySpec extends Specification {
 
     private static final AttributeKey<String> VALUE = AttributeKey.stringKey("value")
     private static final AtomicReference<ConfigProperties> CONFIG_PROPERTIES = new AtomicReference<>()
+    private static final AtomicReference<String> CUSTOMIZER_SAW = new AtomicReference<>()
+    private static final ComponentLoader LOADER = ComponentLoader.forClassLoader(DefaultOpenTelemetryFactorySpec.classLoader)
 
     ApplicationContext context
+    List<ApplicationContext> contexts = []
     OpenTelemetrySdk globalOpenTelemetry
 
     def cleanup() {
         context?.close()
+        contexts.each { it.close() }
         globalOpenTelemetry?.close()
         GlobalOpenTelemetry.resetForTest()
         CONFIG_PROPERTIES.set(null)
+        CUSTOMIZER_SAW.set(null)
     }
 
     void "uses pre-registered GlobalOpenTelemetry for Micronaut spans"() {
@@ -246,10 +256,78 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         ]).getMap('otel.exporter.otlp.headers') == ['Existing': 'present', 'Authorization': 'Bearer token']
     }
 
+    void "properties customizers see the Micronaut otel properties and their overrides win"() {
+        when:
+        ApplicationContext started = run([
+                'spec.customizer'    : 'properties',
+                'otel.traces.sampler': 'always_off'
+        ])
+        OpenTelemetrySdk sdk = started.getBean(OpenTelemetry) as OpenTelemetrySdk
+
+        then: 'the customizer read the application value'
+        CUSTOMIZER_SAW.get() == 'always_off'
+
+        and: 'its override reaches the SDK'
+        CONFIG_PROPERTIES.get().getString('otel.traces.sampler') == 'always_on'
+        sdk.sdkTracerProvider.sampler.description == 'AlwaysOnSampler'
+    }
+
+    void "underscore property names keep reaching the OpenTelemetry SDK"() {
+        when:
+        OpenTelemetrySdk sdk = run(['otel.traces_sampler': 'always_off']).getBean(OpenTelemetry) as OpenTelemetrySdk
+
+        then:
+        sdk.sdkTracerProvider.sampler.description == 'AlwaysOffSampler'
+    }
+
+    void "malformed numeric properties fail with the OpenTelemetry validation"() {
+        when:
+        run(['otel.span.attribute.count.limit': 'invalid']).getBean(OpenTelemetry)
+
+        then:
+        Exception e = thrown()
+        causes(e).any { it instanceof ConfigurationException && it.message.contains('otel.span.attribute.count.limit') }
+    }
+
+    void "a blank service name keeps the resource service name"() {
+        when:
+        ConfigProperties config = configProperties([
+                'micronaut.application.name'           : 'default-app',
+                'otel.service.name'                    : '  ',
+                'otel.resource.attributes.service.name': 'explicit-service'
+        ])
+
+        then: 'the SDK resource from these properties keeps the attribute'
+        config.getString('otel.service.name') == null
+        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('service.name')) == 'explicit-service'
+    }
+
+    void "the component loader of a builder customizer is kept"() {
+        when:
+        run(['spec.customizer': 'loader']).getBean(OpenTelemetry)
+
+        then:
+        CONFIG_PROPERTIES.get().componentLoader.is(LOADER)
+    }
+
     private ConfigProperties configProperties(Map<String, Object> properties) {
-        context = ApplicationContext.run(['spec.name': 'DefaultOpenTelemetryFactorySpec'] + properties)
-        context.getBean(OpenTelemetry)
+        run(properties).getBean(OpenTelemetry)
         return CONFIG_PROPERTIES.get()
+    }
+
+    private ApplicationContext run(Map<String, Object> properties) {
+        // a feature can start several contexts: cleanup closes each of them
+        ApplicationContext started = ApplicationContext.run(['spec.name': 'DefaultOpenTelemetryFactorySpec'] + properties)
+        contexts.add(started)
+        return started
+    }
+
+    private static List<Throwable> causes(Throwable e) {
+        List<Throwable> causes = []
+        for (Throwable current = e; current != null && !causes.contains(current); current = current.cause) {
+            causes.add(current)
+        }
+        return causes
     }
 
     @Factory
@@ -264,6 +342,27 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
                     return resource
                 } as BiFunction)
             } as OpenTelemetryBuilderCustomizer
+        }
+    }
+
+    @Requires(property = 'spec.customizer', value = 'properties')
+    @Singleton
+    static class PropertiesCustomizer implements OpenTelemetryBuilderCustomizer {
+        @Override
+        void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
+            builder.addPropertiesCustomizer({ ConfigProperties config ->
+                CUSTOMIZER_SAW.set(config.getString('otel.traces.sampler'))
+                return ['otel.traces.sampler': 'always_on']
+            } as Function)
+        }
+    }
+
+    @Requires(property = 'spec.customizer', value = 'loader')
+    @Singleton
+    static class LoaderCustomizer implements OpenTelemetryBuilderCustomizer {
+        @Override
+        void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
+            builder.setComponentLoader(LOADER)
         }
     }
 

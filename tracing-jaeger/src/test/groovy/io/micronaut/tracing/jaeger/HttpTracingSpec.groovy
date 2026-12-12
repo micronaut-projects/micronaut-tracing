@@ -727,12 +727,9 @@ class HttpTracingSpec extends Specification {
         response.body.get() == "1"
     }
 
+    @Issue('https://github.com/micronaut-projects/micronaut-tracing/issues/279')
     void 'test netty client request and response logs use current reactive request trace id'() {
-        given: 'a pooled client connection, so the request is written while the filter context is propagated'
-        // Establishing a new connection completes asynchronously inside the HTTP client, which does not
-        // re-propagate the PropagatedContext, and the tracing filter must not leave its scope open on the
-        // event loop to compensate (see OpenTracingFilterScopeLeakSpec).
-        new URL(embeddedServer.URL, '/traced/reactiveClient/warmup').text
+        given: 'a client that only this feature uses, so that its first request opens a new connection'
         TracedController.reactiveClientTraceIds.clear()
         ClientLogAppender.events.clear()
         def logger = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger('io.micronaut.http.client.netty.DefaultHttpClient')
@@ -743,18 +740,22 @@ class HttpTracingSpec extends Specification {
         logger.addAppender(appender)
         logger.level = Level.TRACE
 
-        when:
-        new URL(embeddedServer.URL, '/traced/reactiveClient/John').text
-        new URL(embeddedServer.URL, '/traced/reactiveClient/Jane').text
+        when: 'the first request opens a connection and the next ones reuse it'
+        new URL(embeddedServer.URL, '/traced/freshReactiveClient/Fresh').text
+        new URL(embeddedServer.URL, '/traced/freshReactiveClient/John').text
+        new URL(embeddedServer.URL, '/traced/freshReactiveClient/Jane').text
 
         then:
         new PollingConditions(timeout: 5).eventually {
-            TracedController.reactiveClientTraceIds.size() == 2
-            clientRequestTraceId('/traced/hello/John') == TracedController.reactiveClientTraceIds[0]
-            clientRequestTraceId('/traced/hello/Jane') == TracedController.reactiveClientTraceIds[1]
-            clientResponseTraceId('/traced/hello/John') == TracedController.reactiveClientTraceIds[0]
-            clientResponseTraceId('/traced/hello/Jane') == TracedController.reactiveClientTraceIds[1]
-            TracedController.reactiveClientTraceIds[0] != TracedController.reactiveClientTraceIds[1]
+            TracedController.reactiveClientTraceIds.size() == 3
+            !TracedController.reactiveClientTraceIds.contains(null)
+            TracedController.reactiveClientTraceIds.toSet().size() == 3
+            clientRequestTraceId('/traced/hello/Fresh') == TracedController.reactiveClientTraceIds[0]
+            clientResponseTraceId('/traced/hello/Fresh') == TracedController.reactiveClientTraceIds[0]
+            clientRequestTraceId('/traced/hello/John') == TracedController.reactiveClientTraceIds[1]
+            clientResponseTraceId('/traced/hello/John') == TracedController.reactiveClientTraceIds[1]
+            clientRequestTraceId('/traced/hello/Jane') == TracedController.reactiveClientTraceIds[2]
+            clientResponseTraceId('/traced/hello/Jane') == TracedController.reactiveClientTraceIds[2]
         }
 
         cleanup:
@@ -785,6 +786,9 @@ class HttpTracingSpec extends Specification {
 
         @Inject
         TracedClient tracedClient
+
+        @Inject
+        FreshTracedClient freshTracedClient
 
         static final List<String> reactiveClientTraceIds = new CopyOnWriteArrayList<>()
 
@@ -920,6 +924,13 @@ class HttpTracingSpec extends Specification {
             tracedClient.continuedRx(name)
         }
 
+        @Get('/freshReactiveClient/{name}')
+        @SingleResult
+        Publisher<String> freshReactiveClient(String name) {
+            reactiveClientTraceIds.add(spanCustomizer.activeSpan()?.context()?.toTraceId())
+            freshTracedClient.hello(name)
+        }
+
         @Get('/quota-error')
         @SingleResult
         Publisher<String> quotaError() {
@@ -952,6 +963,18 @@ class HttpTracingSpec extends Specification {
         QuotaException(String message) {
             super(message)
         }
+    }
+
+    /**
+     * A client with its own connection pool (its path differs from that of {@link TracedClient}), used by one
+     * feature only.
+     */
+    @Client('/')
+    static interface FreshTracedClient {
+
+        @Get('/traced/hello/{name}')
+        @SingleResult
+        Publisher<String> hello(String name)
     }
 
     @Client('/traced')
@@ -1010,6 +1033,8 @@ class HttpTracingSpec extends Specification {
 
         @Override
         protected void append(ILoggingEvent eventObject) {
+            // capture the MDC on the logging thread, rather than whenever another appender happens to read it
+            eventObject.prepareForDeferredProcessing()
             events.add(eventObject)
         }
     }

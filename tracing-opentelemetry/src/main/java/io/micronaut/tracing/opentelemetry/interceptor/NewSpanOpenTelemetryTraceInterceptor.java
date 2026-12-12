@@ -78,7 +78,7 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         String operationName = newSpan.stringValue().orElse("");
         ClassAndMethod classAndMethod;
 
-        ClassAndMethod basicClassAndMethod = ClassAndMethod.create(context.getDeclaringType(), MethodNameFormatter.format(context.getMethodName()));
+        ClassAndMethod basicClassAndMethod = ClassAndMethod.create(context.getDeclaringType(), MethodNameFormatter.format(context.getDeclaringType(), context.getMethodName()));
         if (StringUtils.isNotEmpty(operationName)) {
             classAndMethod = ClassAndMethod.create(basicClassAndMethod.declaringClass(), basicClassAndMethod.methodName() + '#' + operationName);
         } else {

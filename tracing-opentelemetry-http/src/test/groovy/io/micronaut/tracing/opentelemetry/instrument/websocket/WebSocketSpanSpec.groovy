@@ -4,6 +4,7 @@ import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
 import io.micronaut.runtime.server.EmbeddedServer
 import io.micronaut.scheduling.annotation.Async
+import io.micronaut.tracing.annotation.NewSpan
 import io.micronaut.tracing.opentelemetry.annotation.WebSocketSpan
 import io.micronaut.tracing.opentelemetry.test.TestSpans
 import io.micronaut.websocket.WebSocketClient
@@ -233,6 +234,29 @@ class WebSocketSpanSpec extends Specification {
         client?.close()
     }
 
+    void 'an @NewSpan span of an @Async void handler stays current on the thread that runs it'() {
+        given:
+        start()
+        AsyncNewSpanServer server = context.getBean(AsyncNewSpanServer)
+
+        when:
+        EchoClient client = Flux.from(webSocketClient.connect(EchoClient, '/async-new-span/lobby')).blockFirst()
+        client.send('hello')
+
+        then: 'the handler runs in the @NewSpan span, a child of the span of the message, not in the span of the message'
+        client.replies.poll(10, TimeUnit.SECONDS) == 'hello'
+        SpanData message = span('MESSAGE /async-new-span/{room}', AsyncNewSpanServer.name)
+        new PollingConditions(timeout: 10).eventually {
+            assert spans.finishedSpans().find { it.name.endsWith('#async-work') }
+        }
+        SpanData work = spans.finishedSpans().find { it.name.endsWith('#async-work') }
+        work.parentSpanId == message.spanId
+        server.runningSpanId == work.spanId
+
+        cleanup:
+        client?.close()
+    }
+
     void 'the Flux and CompletionStage results of the handlers end the spans when they complete'() {
         given:
         start()
@@ -443,6 +467,21 @@ class WebSocketSpanSpec extends Specification {
             runningSpanId = Span.current().spanContext.spanId
             session.sendSync(message)
             workDoneNanos = TimeUnit.MILLISECONDS.toNanos(System.currentTimeMillis())
+        }
+    }
+
+    @Requires(property = 'spec.name', value = SPEC_NAME)
+    @ServerWebSocket('/async-new-span/{room}')
+    static class AsyncNewSpanServer {
+
+        volatile String runningSpanId
+
+        @Async
+        @NewSpan('async-work')
+        @OnMessage
+        void onMessage(String room, String message, WebSocketSession session) {
+            runningSpanId = Span.current().spanContext.spanId
+            session.sendSync(message)
         }
     }
 

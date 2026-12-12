@@ -17,7 +17,6 @@ package io.micronaut.tracing.opentelemetry.test;
 
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Requires;
-import io.micronaut.core.util.StringUtils;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer;
 import io.opentelemetry.sdk.testing.exporter.InMemoryMetricReader;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
@@ -100,7 +99,7 @@ public final class OpenTelemetryTestFactory {
      */
     @Singleton
     @Named("inMemoryMetricReader")
-    @Requires(property = METRICS_ENABLED, notEquals = StringUtils.FALSE)
+    @Requires(condition = EnabledConditions.Metrics.class)
     OpenTelemetryBuilderCustomizer inMemoryMetricReaderCustomizer(InMemoryMetricReader metricReader) {
         return builder -> builder.addMeterProviderCustomizer((meterProviderBuilder, ignored) ->
             meterProviderBuilder.registerMetricReader(metricReader));

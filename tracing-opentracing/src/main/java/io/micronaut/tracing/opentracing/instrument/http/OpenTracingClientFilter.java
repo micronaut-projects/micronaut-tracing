@@ -46,7 +46,10 @@ import static io.opentracing.tag.Tags.SPAN_KIND_CLIENT;
  *
  * @author graemerocher
  * @since 1.0
+ * @deprecated OpenTracing is archived. Use Micronaut Tracing OpenTelemetry HTTP instead. See the
+ * "Migrating from OpenTracing" section of the user guide.
  */
+@Deprecated(since = "8.4.0", forRemoval = true)
 @Internal
 @Filter(CLIENT_PATH)
 @Requires(beans = Tracer.class)
@@ -92,8 +95,8 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
             .doOnNext(httpResponse -> setResponseTags(request, httpResponse, span))
             .doOnError(throwable -> {
                 if (throwable instanceof HttpClientResponseException e) {
-                    HttpResponse<?> response = e.getResponse();
-                    setResponseTags(request, response, span);
+                    // the status only: setErrorTags logs the single error event, with the exception details
+                    setStatusTags(span, e.getResponse().code());
                 }
                 setErrorTags(span, throwable);
             })

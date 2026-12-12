@@ -66,11 +66,15 @@ class HttpMetricsSupportSpec extends Specification {
         OpenTelemetry wrappedRecording = Stub() {
             getMeterProvider() >> new WrappingMeterProvider(recording.meterProvider)
         }
+        BeanContext beanContext = Stub() {
+            getClassLoader() >> HttpMetricsSupportSpec.classLoader
+        }
 
         expect:
         !DefaultOperationMetrics.recordsMetrics(wrapped, 'test')
         !defaultMetrics(wrapped, Mock(BeanContext)).enabled
         DefaultOperationMetrics.recordsMetrics(wrappedRecording, 'test')
+        defaultMetrics(wrappedRecording, beanContext).enabled
     }
 
     void 'explicitly enabled metrics that are not recorded do not warn about the Micrometer web metrics'() {

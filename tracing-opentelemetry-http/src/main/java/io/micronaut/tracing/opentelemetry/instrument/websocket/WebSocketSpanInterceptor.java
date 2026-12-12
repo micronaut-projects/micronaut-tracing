@@ -50,6 +50,7 @@ import io.opentelemetry.api.common.AttributesBuilder;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.SpanContext;
 import io.opentelemetry.context.Context;
+import io.opentelemetry.context.ContextKey;
 import io.opentelemetry.instrumentation.api.instrumenter.AttributesExtractor;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 import io.opentelemetry.instrumentation.api.instrumenter.SpanKindExtractor;
@@ -119,6 +120,13 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
      */
     private static final String DISPATCHED_SPAN_ATTRIBUTE = WebSocketSpanInterceptor.class.getName() + ".dispatchedSpan";
 
+    /**
+     * The span of a dispatched {@code @Async} handler in the context propagated to its executor, so that the span
+     * is made current again on the thread that runs the handler only when the executor did not propagate the
+     * context. A context derived from it, such as the span of an {@code @NewSpan} method, keeps the key.
+     */
+    private static final ContextKey<SpanEnd> DISPATCHED_SPAN = ContextKey.named("micronaut-websocket-dispatched-span");
+
     private final Instrumenter<HandlerInvocation, Object> instrumenter;
     private final ConversionService conversionService;
     private final TracedMethodCache<HandlerMethod> methods = new TracedMethodCache<>(this::resolve);
@@ -180,7 +188,7 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
         }
         SpanEnd spanEnd = new SpanEnd(instrumenter, spanContext, invocation);
         PropagatedContext propagatedContext = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(spanContext));
+            .plus(new OpenTelemetryPropagationContext(method.dispatched() ? spanContext.with(DISPATCHED_SPAN, spanEnd) : spanContext));
         try {
             // the callback form works in both the thread-local and the scoped-value propagation modes
             return propagatedContext.propagate(() -> {
@@ -219,10 +227,17 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
             return context.proceed();
         }
         try {
-            // the executor may not propagate the context: the span of the handler is current while it runs
-            Object result = PropagatedContext.getOrEmpty()
-                .plus(new OpenTelemetryPropagationContext(spanEnd.context))
-                .propagate(() -> context.proceed());
+            Object result;
+            if (Context.current().get(DISPATCHED_SPAN) == spanEnd) {
+                // the executor propagated the context, maybe with a span started within the handler span, such as
+                // the one of an @NewSpan method, which stays current
+                result = context.proceed();
+            } else {
+                // the executor did not propagate the context: the span of the handler is current while it runs
+                result = PropagatedContext.getOrEmpty()
+                    .plus(new OpenTelemetryPropagationContext(spanEnd.context.with(DISPATCHED_SPAN, spanEnd)))
+                    .propagate(() -> context.proceed());
+            }
             spanEnd.end(result, null);
             return result;
         } catch (Throwable e) {

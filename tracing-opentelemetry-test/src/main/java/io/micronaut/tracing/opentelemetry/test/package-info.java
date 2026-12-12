@@ -22,11 +22,10 @@
  * @since 8.4.0
  */
 @Configuration
-@Requires(property = OpenTelemetryTestFactory.ENABLED, notEquals = StringUtils.FALSE)
+@Requires(condition = EnabledConditions.Module.class)
 @NullMarked
 package io.micronaut.tracing.opentelemetry.test;
 
 import org.jspecify.annotations.NullMarked;
 import io.micronaut.context.annotation.Configuration;
 import io.micronaut.context.annotation.Requires;
-import io.micronaut.core.util.StringUtils;

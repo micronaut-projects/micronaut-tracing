@@ -2,6 +2,7 @@ package io.micronaut.tracing.opentelemetry.instrument.jms
 
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Property
+import io.micronaut.jms.model.JMSDestinationType
 import io.micronaut.jms.observation.JMSMessageObserver
 import io.micronaut.test.extensions.spock.annotation.MicronautTest
 import io.micronaut.test.support.TestPropertyProvider
@@ -15,6 +16,9 @@ import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.StatusCode
 import io.opentelemetry.sdk.trace.data.SpanData
 import jakarta.inject.Inject
+import jakarta.jms.Message
+import jakarta.jms.TemporaryQueue
+import jakarta.jms.TemporaryTopic
 import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
@@ -27,6 +31,7 @@ class JmsTelemetrySpec extends Specification implements TestPropertyProvider {
     static final AttributeKey<String> MESSAGING_OPERATION = AttributeKey.stringKey("messaging.operation")
     static final AttributeKey<String> MESSAGING_OPERATION_NAME = AttributeKey.stringKey("messaging.operation.name")
     static final AttributeKey<String> MESSAGING_MESSAGE_ID = AttributeKey.stringKey("messaging.message.id")
+    static final AttributeKey<Boolean> MESSAGING_DESTINATION_TEMPORARY = AttributeKey.booleanKey("messaging.destination.temporary")
 
     @Inject
     TestSpans spans
@@ -232,6 +237,32 @@ class JmsTelemetrySpec extends Specification implements TestPropertyProvider {
         process.status.statusCode == StatusCode.ERROR
         process.events.any { it.name == "exception" }
         publish.status.statusCode == StatusCode.UNSET
+    }
+
+    void "a message received from a temporary #type is traced with a temporary destination"() {
+        given:
+        JmsTelemetry telemetry = context.getBean(JmsTelemetry)
+        spans.reset()
+        Message message = Stub {
+            getJMSDestination() >> destination
+            getJMSMessageID() >> 'ID:temporary'
+        }
+
+        when: 'Micronaut JMS notifies the observer of the message processed by a listener'
+        telemetry.process(type, 'ID:temporary-destination', message).complete(null)
+        // the span is exported when it ends, by the simple span processor of the test support
+        SpanData consumer = spans.finishedSpans().find {
+            it.kind == SpanKind.CONSUMER && it.attributes.get(MESSAGING_MESSAGE_ID) == 'ID:temporary'
+        }
+
+        then:
+        consumer != null
+        consumer.attributes.get(MESSAGING_DESTINATION_TEMPORARY)
+
+        where:
+        type                     | destination
+        JMSDestinationType.QUEUE | Stub(TemporaryQueue)
+        JMSDestinationType.TOPIC | Stub(TemporaryTopic)
     }
 
     void "the instrumentation can be disabled"() {

@@ -109,7 +109,7 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
      * @return the operation of the span: the method, followed by the operation name of the annotation, if any
      */
     private static ClassAndMethod classAndMethod(MethodInvocationContext<Object, Object> context, AnnotationValue<NewSpan> newSpan) {
-        String methodName = MethodNameFormatter.format(context.getMethodName());
+        String methodName = MethodNameFormatter.format(context.getDeclaringType(), context.getMethodName());
         String operationName = newSpan.stringValue().orElse("");
         if (StringUtils.isNotEmpty(operationName)) {
             methodName = methodName + '#' + operationName;

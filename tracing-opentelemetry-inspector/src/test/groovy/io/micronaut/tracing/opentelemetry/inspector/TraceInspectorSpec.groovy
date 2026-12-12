@@ -388,13 +388,31 @@ class TraceInspectorSpec extends Specification {
         inspector.traces()[0].spanCount() == 1
     }
 
-    private void httpTrace(String name, String route, int status, Instant start, Duration duration, boolean error) {
+    void "the name query searches the #field"() {
+        given:
+        start()
+        Instant now = Instant.now()
+        httpTrace("checkout", "/orders/{id}", 200, now.minusSeconds(20), Duration.ofMillis(5), false, "/orders/42")
+        httpTrace("GET /hello", "/hello", 200, now.minusSeconds(10), Duration.ofMillis(5), false)
+
+        expect: 'each search term matches only one of the three fields'
+        inspector.traces(TraceQuery.builder().name(term).build())*.name() == ["checkout"]
+
+        where:
+        term       | field
+        "CHECKOUT" | "root span name"
+        "{ID}"     | "http.route"
+        "42"       | "url.path"
+    }
+
+    private void httpTrace(String name, String route, int status, Instant start, Duration duration, boolean error,
+                           String path = route) {
         Span span = tracer.spanBuilder(name)
             .setSpanKind(SpanKind.SERVER)
             .setStartTimestamp(start)
             .setAttribute("http.request.method", name.split(" ")[0])
             .setAttribute("http.route", route)
-            .setAttribute("url.path", route)
+            .setAttribute("url.path", path)
             .setAttribute("http.response.status_code", (long) status)
             .startSpan()
         if (error) {

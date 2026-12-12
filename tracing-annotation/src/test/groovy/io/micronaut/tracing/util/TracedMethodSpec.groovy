@@ -19,6 +19,7 @@ class TracedMethodSpec extends Specification {
         ExecutableMethod method = Stub() {
             getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).value('op').build()
             getAnnotation(SpanMetadata) >> null
+            getDeclaringType() >> TracedMethodSpec
             getMethodName() >> 'hello-d1pmJ48'
             getArguments() >> ([
                     Argument.of(String, 'plain'),
@@ -51,6 +52,7 @@ class TracedMethodSpec extends Specification {
             getMethodName() >> 'lookup-gjfpqcc'
         }
         ExecutableMethod runtime = Stub() {
+            getDeclaringType() >> TracedMethodSpec
             getAnnotation(SpanMetadata) >> null
             getMethodName() >> 'hello-d1pmJ48'
         }

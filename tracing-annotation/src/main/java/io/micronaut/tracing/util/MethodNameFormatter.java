@@ -35,7 +35,39 @@ public final class MethodNameFormatter {
     }
 
     /**
+     * Normalize Kotlin inline class mangled method names to the source method name, using the Kotlin metadata of the
+     * declaring type to tell a mangled name from a function declared with that literal name in backticks (for example
+     * {@code `refresh-billing`}).
+     *
+     * <p>When no Kotlin metadata of the declaring type or its superclasses declares the method, the name is
+     * formatted as {@link #format(String)} does.</p>
+     *
+     * @param declaringType The type declaring the method
+     * @param methodName The raw method name
+     * @return The formatted method name
+     * @since 8.4.0
+     */
+    public static String format(Class<?> declaringType, String methodName) {
+        String formatted = format(methodName);
+        if (formatted.equals(methodName)) {
+            return methodName;
+        }
+        String jvmName = methodName.endsWith(DEFAULT_METHOD_SUFFIX)
+            ? methodName.substring(0, methodName.length() - DEFAULT_METHOD_SUFFIX.length())
+            : methodName;
+        String sourceName = KotlinMethodNames.sourceName(declaringType, jvmName);
+        if (sourceName != null) {
+            return sourceName;
+        }
+        return formatted;
+    }
+
+    /**
      * Normalize Kotlin inline class mangled method names to the source method name.
+     *
+     * <p>Without the declaring type, a function declared in backticks whose name ends with a hyphen and seven
+     * letters or digits (for example {@code `refresh-billing`}) cannot be told apart from a mangled name; prefer
+     * {@link #format(Class, String)}.</p>
      *
      * @param methodName The raw method name
      * @return The formatted method name

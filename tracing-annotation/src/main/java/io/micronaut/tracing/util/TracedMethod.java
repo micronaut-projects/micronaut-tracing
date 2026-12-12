@@ -111,7 +111,7 @@ public final class TracedMethod {
                 return methodName;
             }
         }
-        return MethodNameFormatter.format(method.getMethodName());
+        return MethodNameFormatter.format(method.getDeclaringType(), method.getMethodName());
     }
 
     private static Argument<?>[] tagArguments(Argument<?>[] arguments, int[] tagIndexes) {
@@ -144,7 +144,7 @@ public final class TracedMethod {
             tagIndexes = indexes.stream().mapToInt(Integer::intValue).toArray();
             tagNames = names.toArray(NO_NAMES);
         }
-        return new TracedMethod(newSpan, newSpanValue, MethodNameFormatter.format(method.getMethodName()), tagIndexes, tagNames, false, typedTags,
+        return new TracedMethod(newSpan, newSpanValue, MethodNameFormatter.format(method.getDeclaringType(), method.getMethodName()), tagIndexes, tagNames, false, typedTags,
             arguments);
     }
 

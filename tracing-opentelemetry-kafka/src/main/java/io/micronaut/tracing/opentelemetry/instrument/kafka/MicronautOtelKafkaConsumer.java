@@ -21,6 +21,7 @@ import io.micronaut.core.propagation.PropagatedContextConfiguration;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.Scope;
+import io.opentelemetry.instrumentation.kafkaclients.common.v0_11.internal.KafkaUtil;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerGroupMetadata;
 import org.apache.kafka.clients.consumer.ConsumerRebalanceListener;
@@ -66,7 +67,11 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
 
     private final Consumer<K, V> consumer;
     private final KafkaTelemetry kafkaTelemetry;
-    private @Nullable ActiveRecordContext activeRecordContext;
+    /**
+     * The record context activated by each thread. Records can be handed off to worker threads, and a scope must
+     * be closed on the thread that opened it, so every thread only ever closes its own record context.
+     */
+    private final ThreadLocal<ActiveRecordContext> activeRecordContext = new ThreadLocal<>();
 
     public MicronautOtelKafkaConsumer(Consumer<K, V> consumer, KafkaTelemetry kafkaTelemetry) {
         this.consumer = consumer;
@@ -125,7 +130,9 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
 
     @Override
     public ConsumerRecords<K, V> poll(Duration duration) {
-        return withInactiveContext(() -> traceConsumerRecords(consumer.poll(duration)));
+        // a poll is a processing boundary: the listener of the previous records has returned
+        closeActiveRecordContext();
+        return traceConsumerRecords(consumer.poll(duration));
     }
 
     private ConsumerRecords<K, V> traceConsumerRecords(ConsumerRecords<K, V> consumerRecords) {
@@ -146,7 +153,9 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
         if (tracedRecords.isEmpty()) {
             return consumerRecords;
         }
-        return new TracingConsumerRecords(recordsByPartition, consumerRecords.nextOffsets(), tracedRecords);
+        // read once on the polling thread: the records can be processed on other threads while the consumer is polled again
+        return new TracingConsumerRecords(recordsByPartition, consumerRecords.nextOffsets(), tracedRecords,
+            KafkaUtil.getConsumerGroup(consumer), KafkaUtil.getClientId(consumer));
     }
 
     @Override
@@ -331,17 +340,20 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
 
     @Override
     public void close() {
-        runWithInactiveContext(consumer::close);
+        closeActiveRecordContext();
+        consumer.close();
     }
 
     @Override
     public void close(Duration duration) {
-        runWithInactiveContext(() -> consumer.close(CloseOptions.timeout(duration)));
+        closeActiveRecordContext();
+        consumer.close(CloseOptions.timeout(duration));
     }
 
     @Override
     public void close(CloseOptions closeOptions) {
-        runWithInactiveContext(() -> consumer.close(closeOptions));
+        closeActiveRecordContext();
+        consumer.close(closeOptions);
     }
 
     @Override
@@ -349,12 +361,44 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
         consumer.wakeup();
     }
 
+    /**
+     * Ends the record context the current thread activated, at a processing boundary (the next record, a poll or
+     * closing the consumer) where the listener has returned.
+     */
     private void closeActiveRecordContext() {
-        if (activeRecordContext == null) {
-            return;
+        ActiveRecordContext current = activeRecordContext.get();
+        if (current != null) {
+            close(current);
         }
-        ActiveRecordContext current = activeRecordContext;
-        activeRecordContext = null;
+    }
+
+    /**
+     * Ends the record context the current thread activated when a listener uses the consumer (for example
+     * {@code commitSync}), unless the listener still has its own scope open on top of the record context: closing
+     * the record scope under it would be out of order and leave the ended record current once the listener's scope
+     * closes. The record context then ends at the next processing boundary.
+     */
+    private void closeUnwoundRecordContext() {
+        ActiveRecordContext current = activeRecordContext.get();
+        if (current != null && Context.current() == current.consumerRecordContext.context()) {
+            close(current);
+        }
+    }
+
+    /**
+     * Ends the record context the current thread activated if the given iterator activated it.
+     *
+     * @param owner The iterator or list that reached its end
+     */
+    private void closeRecordContextOwnedBy(Object owner) {
+        ActiveRecordContext current = activeRecordContext.get();
+        if (current != null && current.owner == owner) {
+            close(current);
+        }
+    }
+
+    private void close(ActiveRecordContext current) {
+        activeRecordContext.remove();
         try {
             // close in reverse order of opening: Micronaut propagated context first, then the OTel scope
             if (current.propagatedContextScope != null) {
@@ -393,25 +437,31 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
     }
 
     private <T> T withInactiveContext(Supplier<T> supplier) {
-        closeActiveRecordContext();
+        closeUnwoundRecordContext();
         return supplier.get();
     }
 
     private void runWithInactiveContext(Runnable runnable) {
-        closeActiveRecordContext();
+        closeUnwoundRecordContext();
         runnable.run();
     }
 
     private final class TracingConsumerRecords extends ConsumerRecords<K, V> {
 
         private final Set<ConsumerRecord<K, V>> tracedRecords;
+        private final @Nullable String consumerGroup;
+        private final @Nullable String clientId;
 
         private TracingConsumerRecords(Map<TopicPartition, List<ConsumerRecord<K, V>>> recordsByPartition,
                                        Map<TopicPartition, OffsetAndMetadata> nextOffsets,
-                                       Set<ConsumerRecord<K, V>> tracedRecords) {
+                                       Set<ConsumerRecord<K, V>> tracedRecords,
+                                       @Nullable String consumerGroup,
+                                       @Nullable String clientId) {
             // the records keep the next offsets of the polled records: the deprecated constructor taints them
             super(recordsByPartition, nextOffsets);
             this.tracedRecords = tracedRecords;
+            this.consumerGroup = consumerGroup;
+            this.clientId = clientId;
         }
 
         @Override
@@ -433,7 +483,7 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             return new AbstractList<>() {
                 @Override
                 public ConsumerRecord<K, V> get(int index) {
-                    return activateIndexedRecord(records.get(index));
+                    return activateIndexedRecord(records.get(index), this);
                 }
 
                 @Override
@@ -458,12 +508,12 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             return new Iterator<>() {
                 @Override
                 public boolean hasNext() {
-                    return hasNextWithContext(iterator);
+                    return hasNextWithContext(iterator.hasNext(), this);
                 }
 
                 @Override
                 public ConsumerRecord<K, V> next() {
-                    return activateNextRecord(iterator.next());
+                    return activateNextRecord(iterator.next(), this);
                 }
             };
         }
@@ -473,26 +523,22 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             return new ListIterator<>() {
                 @Override
                 public boolean hasNext() {
-                    return hasNextWithContext(iterator);
+                    return hasNextWithContext(iterator.hasNext(), this);
                 }
 
                 @Override
                 public ConsumerRecord<K, V> next() {
-                    return activateNextRecord(iterator.next());
+                    return activateNextRecord(iterator.next(), this);
                 }
 
                 @Override
                 public boolean hasPrevious() {
-                    boolean hasPrevious = iterator.hasPrevious();
-                    if (!hasPrevious) {
-                        closeActiveRecordContext();
-                    }
-                    return hasPrevious;
+                    return hasNextWithContext(iterator.hasPrevious(), this);
                 }
 
                 @Override
                 public ConsumerRecord<K, V> previous() {
-                    return activateNextRecord(iterator.previous());
+                    return activateNextRecord(iterator.previous(), this);
                 }
 
                 @Override
@@ -522,30 +568,38 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             };
         }
 
-        private ConsumerRecord<K, V> activateIndexedRecord(ConsumerRecord<K, V> consumerRecord) {
-            if (activeRecordContext != null && activeRecordContext.consumerRecord == consumerRecord) {
+        private ConsumerRecord<K, V> activateIndexedRecord(ConsumerRecord<K, V> consumerRecord, Object owner) {
+            ActiveRecordContext current = activeRecordContext.get();
+            if (current != null && current.consumerRecord == consumerRecord) {
                 // repeated indexed access to the record being processed: keep its current process span
                 return consumerRecord;
             }
-            return activateNextRecord(consumerRecord);
+            return activateNextRecord(consumerRecord, owner);
         }
 
-        private ConsumerRecord<K, V> activateNextRecord(ConsumerRecord<K, V> consumerRecord) {
+        /**
+         * Activates the context of a record on the current thread.
+         *
+         * @param consumerRecord The record
+         * @param owner The iterator or list that returned the record: only reaching its end closes the context
+         * @return The record
+         */
+        private ConsumerRecord<K, V> activateNextRecord(ConsumerRecord<K, V> consumerRecord, Object owner) {
             closeActiveRecordContext();
             if (tracedRecords.contains(consumerRecord)) {
-                KafkaTelemetry.ConsumerRecordContext consumerRecordContext = kafkaTelemetry.startConsumerRecordSpan(consumerRecord, consumer);
+                KafkaTelemetry.ConsumerRecordContext consumerRecordContext = kafkaTelemetry.startConsumerRecordSpan(consumerRecord, consumerGroup, clientId);
                 if (consumerRecordContext != null) {
-                    activeRecordContext = activate(consumerRecord, consumerRecordContext);
+                    activeRecordContext.set(activate(consumerRecord, consumerRecordContext, owner));
                 }
             }
             return consumerRecord;
         }
 
-        private ActiveRecordContext activate(ConsumerRecord<K, V> consumerRecord, KafkaTelemetry.ConsumerRecordContext consumerRecordContext) {
+        private ActiveRecordContext activate(ConsumerRecord<K, V> consumerRecord, KafkaTelemetry.ConsumerRecordContext consumerRecordContext, Object owner) {
             Context context = consumerRecordContext.context();
             Scope scope = context.makeCurrent();
             try {
-                return new ActiveRecordContext(consumerRecord, consumerRecordContext, scope, propagate(context));
+                return new ActiveRecordContext(consumerRecord, consumerRecordContext, owner, scope, propagate(context));
             } catch (RuntimeException | Error e) {
                 scope.close();
                 kafkaTelemetry.endConsumerRecordSpan(consumerRecordContext);
@@ -553,10 +607,9 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             }
         }
 
-        private boolean hasNextWithContext(Iterator<ConsumerRecord<K, V>> iterator) {
-            boolean hasNext = iterator.hasNext();
+        private boolean hasNextWithContext(boolean hasNext, Object owner) {
             if (!hasNext) {
-                closeActiveRecordContext();
+                closeRecordContextOwnedBy(owner);
             }
             return hasNext;
         }
@@ -564,6 +617,7 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
 
     private record ActiveRecordContext(ConsumerRecord<?, ?> consumerRecord,
                                        KafkaTelemetry.ConsumerRecordContext consumerRecordContext,
+                                       Object owner,
                                        Scope scope,
                                        PropagatedContext.@Nullable Scope propagatedContextScope) {
     }

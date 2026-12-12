@@ -128,7 +128,7 @@ The `dd-java-agent` is not needed and should not be combined with the OpenTeleme
 
 == Apache SkyWalking
 
-The SkyWalking OAP server receives OTLP traces over gRPC, on its gRPC port (`11800` by default), when the OpenTelemetry receiver is enabled with the `otlp-traces` handler (`SW_OTEL_RECEIVER=default` and `SW_OTEL_RECEIVER_ENABLED_HANDLERS=otlp-traces`, add `otlp-metrics` and `otlp-logs` for the other signals). See the https://skywalking.apache.org/docs/[SkyWalking documentation] of your OAP version.
+The SkyWalking OAP server receives OTLP traces over gRPC, on its gRPC port (`11800` by default), when the OpenTelemetry receiver is enabled with the `otlp-traces` handler (`SW_OTEL_RECEIVER=default` and `SW_OTEL_RECEIVER_ENABLED_HANDLERS=otlp-traces`, add `otlp-metrics` and `otlp-logs` for the other signals). How the traces are stored depends on the OAP version: SkyWalking 10 converts the OTLP spans to Zipkin spans, so the Zipkin receiver and query modules must be enabled too (`SW_RECEIVER_ZIPKIN=default` and `SW_QUERY_ZIPKIN=default`), while later versions can also store the native OTLP spans (the `otlpTraceStorage` setting of the `receiver-otel` module). See the https://skywalking.apache.org/docs/[SkyWalking documentation] of your OAP version.
 
 [configuration]
 ----

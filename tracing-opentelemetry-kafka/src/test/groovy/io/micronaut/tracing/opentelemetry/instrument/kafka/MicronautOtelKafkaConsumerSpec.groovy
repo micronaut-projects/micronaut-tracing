@@ -19,6 +19,10 @@ import org.apache.kafka.common.TopicPartition
 import spock.lang.Specification
 
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class MicronautOtelKafkaConsumerSpec extends Specification {
 
@@ -763,4 +767,185 @@ class MicronautOtelKafkaConsumerSpec extends Specification {
         micronautConsumer.poll(Duration.ZERO).is(records)
     }
 
+    void "group metadata is read once on the polling thread, not for every record"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def records = new ConsumerRecords<String, String>([(partition): [
+                new ConsumerRecord<String, String>("topic", 0, 0, "key", "first"),
+                new ConsumerRecord<String, String>("topic", 0, 1, "key", "second")]], [:])
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> Context.current()
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+
+        then:
+        1 * consumer.poll(Duration.ZERO) >> records
+        1 * consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        1 * consumer.metrics() >> Collections.emptyMap()
+
+        when:
+        def worker = Thread.start {
+            for (def ignored : tracedRecords) {
+            }
+        }
+        worker.join()
+
+        then:
+        0 * consumer.groupMetadata()
+        0 * consumer.metrics()
+        2 * processInstrumenter.end(_, _, null, null)
+    }
+
+    void "records handed off to a worker thread keep their context on each thread"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def record = new ConsumerRecord<String, String>("topic", 0, 0, "key", "value")
+        def records = new ConsumerRecords<String, String>([(partition): [record]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-handoff-context")
+        def recordContext = Context.root().with(contextKey, "active")
+        def ended = new AtomicInteger()
+        def workerProcessing = new CountDownLatch(1)
+        def polledAgain = new CountDownLatch(1)
+        def workerContexts = new CopyOnWriteArrayList<String>()
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> recordContext
+        processInstrumenter.end(_, _, null, null) >> { ended.incrementAndGet() }
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        def worker = Thread.start {
+            def partitionRecords = tracedRecords.records(partition)
+            partitionRecords.get(0)
+            workerContexts << Context.current().get(contextKey)
+            workerProcessing.countDown()
+            polledAgain.await(10, TimeUnit.SECONDS)
+            workerContexts << Context.current().get(contextKey)
+            // the worker reaches the end of its records
+            partitionRecords.iterator().hasNext()
+            workerContexts << Context.current().get(contextKey)
+        }
+        workerProcessing.await(10, TimeUnit.SECONDS)
+        micronautConsumer.poll(Duration.ZERO)
+        def pollingThreadContext = Context.current().get(contextKey)
+        def endedAfterPoll = ended.get()
+        polledAgain.countDown()
+        worker.join()
+
+        then:
+        pollingThreadContext == null
+        endedAfterPoll == 0
+        workerContexts == ["active", "active", null]
+        ended.get() == 1
+        Context.current().get(contextKey) == null
+    }
+
+    void "commit inside a listener child span leaves the record context to the next processing boundary"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def records = new ConsumerRecords<String, String>([(partition): [new ConsumerRecord<String, String>("topic", 0, 0, "key", "value")]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-commit-record-context")
+        ContextKey<String> childKey = ContextKey.named("test-kafka-commit-child-context")
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> Context.root().with(contextKey, "active")
+
+        when:
+        def iterator = micronautConsumer.poll(Duration.ZERO).iterator()
+        iterator.next()
+        def childScope = Context.current().with(childKey, "child").makeCurrent()
+        micronautConsumer.commitSync()
+
+        then:
+        1 * consumer.commitSync()
+        0 * processInstrumenter.end(_, _, null, null)
+        Context.current().get(childKey) == "child"
+
+        when:
+        childScope.close()
+
+        then:
+        Context.current().get(contextKey) == "active"
+        Context.current().get(childKey) == null
+
+        when:
+        iterator.hasNext()
+
+        then:
+        1 * processInstrumenter.end(_, _, null, null)
+        Context.current().get(contextKey) == null
+    }
+
+    void "an exhausted iterator does not close the record of another partition's iterator"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def first = new TopicPartition("topic", 0)
+        def second = new TopicPartition("topic", 1)
+        def records = new ConsumerRecords<String, String>([
+                (first): [new ConsumerRecord<String, String>("topic", 0, 0, "key", "first")],
+                (second): [new ConsumerRecord<String, String>("topic", 1, 0, "key", "second")]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-exhausted-context")
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> Context.root().with(contextKey, "active")
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        def firstIterator = tracedRecords.records(first).iterator()
+        firstIterator.next()
+        def firstHasNext = firstIterator.hasNext()
+
+        then:
+        !firstHasNext
+        1 * processInstrumenter.end(_, _, null, null)
+
+        when:
+        def secondIterator = tracedRecords.records(second).iterator()
+        secondIterator.next()
+        def probe = firstIterator.hasNext()
+
+        then:
+        !probe
+        0 * processInstrumenter.end(_, _, null, null)
+        Context.current().get(contextKey) == "active"
+
+        when:
+        secondIterator.hasNext()
+
+        then:
+        1 * processInstrumenter.end(_, _, null, null)
+        Context.current().get(contextKey) == null
+    }
+
+    private KafkaTelemetry telemetry(Instrumenter processInstrumenter) {
+        def configuration = Mock(KafkaTelemetryConfiguration)
+        configuration.getIncludedTopics() >> Collections.emptyList()
+        configuration.getExcludedTopics() >> Collections.emptyList()
+        new KafkaTelemetry(
+                Mock(OpenTelemetry),
+                Mock(Instrumenter),
+                processInstrumenter,
+                new ArrayList<KafkaTelemetryProducerTracingFilter>(),
+                new ArrayList<KafkaTelemetryConsumerTracingFilter>(),
+                configuration,
+                true
+        )
+    }
 }

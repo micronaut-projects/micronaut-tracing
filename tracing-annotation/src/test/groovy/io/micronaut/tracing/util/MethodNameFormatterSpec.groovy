@@ -29,4 +29,11 @@ class MethodNameFormatterSpec extends Specification {
         'long-hyphenated-backtick-name'    | 'long-hyphenated-backtick-name'
         'plainMethod'                      | 'plainMethod'
     }
+
+    void 'formats names that no Kotlin metadata declares as without the declaring type'() {
+        expect:
+        MethodNameFormatter.format(Object, 'defaultSpan-d1pmJ48') == 'defaultSpan'
+        MethodNameFormatter.format(MethodNameFormatterSpec, 'refresh-billing') == 'refresh'
+        MethodNameFormatter.format(MethodNameFormatterSpec, 'plainMethod') == 'plainMethod'
+    }
 }

@@ -20,7 +20,6 @@ import io.micronaut.aop.InterceptorBean;
 import io.micronaut.aop.MethodInvocationContext;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.tracing.annotation.NewSpan;
@@ -35,6 +34,7 @@ import io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMetho
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 import jakarta.inject.Named;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -152,9 +152,9 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         }
     }
 
-    private Object interceptSynchronous(MethodInvocationContext<Object, Object> context,
-                                        NewSpanMethod method,
-                                        Context currentContext) {
+    private @Nullable Object interceptSynchronous(MethodInvocationContext<Object, Object> context,
+                                                  NewSpanMethod method,
+                                                  Context currentContext) {
         ClassAndMethod classAndMethod = method.classAndMethod;
         Context newContext = instrumenter.start(currentContext, classAndMethod);
         PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
@@ -172,10 +172,10 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
 
     // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
     @SuppressWarnings("java:S1181")
-    private Object proceedAndEnd(MethodInvocationContext<Object, Object> context,
-                                 NewSpanMethod method,
-                                 ClassAndMethod classAndMethod,
-                                 Context newContext) {
+    private @Nullable Object proceedAndEnd(MethodInvocationContext<Object, Object> context,
+                                           NewSpanMethod method,
+                                           ClassAndMethod classAndMethod,
+                                           Context newContext) {
         Object response;
         try {
             tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());

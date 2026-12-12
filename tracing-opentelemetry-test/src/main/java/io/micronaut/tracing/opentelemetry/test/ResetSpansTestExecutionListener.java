@@ -17,7 +17,6 @@ package io.micronaut.tracing.opentelemetry.test;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.util.StringUtils;
 import io.micronaut.test.context.TestContext;
 import io.micronaut.test.context.TestExecutionListener;
 import jakarta.inject.Singleton;
@@ -32,7 +31,7 @@ import jakarta.inject.Singleton;
 @Internal
 @Singleton
 @Requires(classes = TestExecutionListener.class)
-@Requires(property = OpenTelemetryTestFactory.RESET_BEFORE_EACH, notEquals = StringUtils.FALSE)
+@Requires(condition = EnabledConditions.ResetBeforeEach.class)
 final class ResetSpansTestExecutionListener implements TestExecutionListener {
 
     private final TestSpans testSpans;

@@ -53,9 +53,9 @@ final class OpenTelemetryServerRequestContextFilter implements Ordered {
 
     @RequestFilter
     void propagateRequestContext(HttpRequest<?> request, MutablePropagatedContext propagatedContext) {
-        Context context = request.getAttribute(OpenTelemetryServerFilter.CONTEXT, Context.class).orElse(null);
-        if (context != null) {
-            propagatedContext.add(new OpenTelemetryPropagationContext(context));
+        ServerSpanState span = ServerSpanState.find(request, propagatedContext.getContext());
+        if (span != null) {
+            propagatedContext.add(new OpenTelemetryPropagationContext(span.context()));
         }
     }
 
@@ -74,9 +74,9 @@ final class OpenTelemetryServerResponseContextFilter implements Ordered {
 
     @ResponseFilter
     void propagateResponseContext(HttpRequest<?> request, MutablePropagatedContext propagatedContext) {
-        Context context = request.getAttribute(OpenTelemetryServerFilter.CONTEXT, Context.class).orElse(null);
-        if (context != null) {
-            propagatedContext.add(new OpenTelemetryPropagationContext(context));
+        ServerSpanState span = ServerSpanState.find(request, propagatedContext.getContext());
+        if (span != null) {
+            propagatedContext.add(new OpenTelemetryPropagationContext(span.context()));
         }
     }
 
@@ -91,8 +91,6 @@ final class OpenTelemetryServerResponseContextFilter implements Ordered {
 @Requires(beans = Tracer.class)
 final class OpenTelemetryServerResponseFilter implements Ordered {
 
-    static final String FINISHED = OpenTelemetryServerResponseFilter.class.getName() + "-finished";
-
     private final Instrumenter<HttpRequest<?>, Object> instrumenter;
 
     OpenTelemetryServerResponseFilter(@Named("micronautHttpServerTelemetryInstrumenter") Instrumenter<HttpRequest<?>, Object> instrumenter) {
@@ -100,19 +98,17 @@ final class OpenTelemetryServerResponseFilter implements Ordered {
     }
 
     @ResponseFilter
-    void finishResponse(HttpRequest<?> request, MutableHttpResponse<?> response) {
-        if (request.getAttribute(FINISHED, Boolean.class).orElse(false)) {
+    void finishResponse(HttpRequest<?> request, MutableHttpResponse<?> response, MutablePropagatedContext propagatedContext) {
+        ServerSpanState span = ServerSpanState.find(request, propagatedContext.getContext());
+        if (span == null || !span.tryEnd()) {
             return;
         }
-        Context context = request.getAttribute(OpenTelemetryServerFilter.CONTEXT, Context.class).orElse(null);
-        if (context == null) {
-            return;
-        }
-        request.setAttribute(FINISHED, true);
+        Context context = span.context();
         RouteAttributes.getException(response)
             .ifPresentOrElse(
                 e -> onError(context, request, response, e), () -> {
-                    if (response.status().getCode() >= 400) {
+                    // the numeric code: a custom code such as 599 has no HttpStatus
+                    if (response.code() >= 400) {
                         onError(context, request, response, null);
                     } else {
                         instrumenter.end(context, request, response, null);

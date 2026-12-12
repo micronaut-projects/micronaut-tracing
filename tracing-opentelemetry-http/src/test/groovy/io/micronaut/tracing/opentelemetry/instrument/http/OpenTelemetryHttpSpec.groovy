@@ -6,9 +6,12 @@ import io.micronaut.core.annotation.Introspected
 import io.micronaut.core.annotation.Nullable
 import io.micronaut.core.async.annotation.SingleResult
 import io.micronaut.core.order.Ordered
+import io.micronaut.core.convert.value.MutableConvertibleValues
+import io.micronaut.core.convert.value.MutableConvertibleValuesMap
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
+import io.micronaut.http.HttpRequestWrapper
 import io.micronaut.http.MutableHttpResponse
 import io.micronaut.http.annotation.Body
 import io.micronaut.http.annotation.Controller
@@ -534,6 +537,43 @@ class OpenTelemetryHttpSpec extends Specification {
         exporter.reset()
     }
 
+    void 'a response with a custom status code is traced and not turned into a filter failure'() {
+        when:
+        HttpURLConnection connection = (HttpURLConnection) new URL(embeddedServer.URL, '/filters/custom-status').openConnection()
+
+        then:
+        connection.responseCode == 599
+
+        and:
+        conditions.eventually {
+            def serverSpans = exporter.finishedSpanItems.findAll { it.kind == SpanKind.SERVER }
+            assert serverSpans.size() == 1
+            assert serverSpans[0].attributes.get(AttributeKey.longKey('http.response.status_code')) == 599L
+            assert serverSpans[0].status.statusCode == StatusCode.ERROR
+        }
+
+        cleanup:
+        exporter.reset()
+    }
+
+    void 'the server span is finished when a request filter replaces the request'() {
+        when:
+        HttpResponse<String> response = reactorHttpClient.toBlocking().exchange('/replaced/request', String)
+
+        then:
+        response.body() == 'replaced'
+
+        and:
+        conditions.eventually {
+            def serverSpans = exporter.finishedSpanItems.findAll { it.kind == SpanKind.SERVER }
+            assert serverSpans.size() == 1
+            assert serverSpans[0].attributes.get(AttributeKey.longKey('http.response.status_code')) == 200L
+        }
+
+        cleanup:
+        exporter.reset()
+    }
+
     void 'test consecutive sibling client calls'() {
         def internalSpanCount = 0
         def serverSpanCount = 3
@@ -588,6 +628,52 @@ class OpenTelemetryHttpSpec extends Specification {
         }
     }
 
+    @Controller('/replaced')
+    static class ReplacedRequestController {
+
+        @Get('/request')
+        String request() {
+            'replaced'
+        }
+    }
+
+    /**
+     * Replaces the request with a wrapper that has attributes of its own, after the tracing filter started the server span.
+     */
+    @ServerFilter('/replaced/**')
+    static class ReplacingRequestFilter implements Ordered {
+
+        @Override
+        int getOrder() {
+            TRACING.after()
+        }
+
+        @RequestFilter
+        HttpRequest<?> replace(HttpRequest<?> request) {
+            new OwnAttributesRequest(request)
+        }
+    }
+
+    static class OwnAttributesRequest<B> extends HttpRequestWrapper<B> {
+
+        private final MutableConvertibleValues<Object> attributes = new MutableConvertibleValuesMap<>()
+
+        OwnAttributesRequest(HttpRequest<B> delegate) {
+            super(delegate)
+        }
+
+        @Override
+        MutableConvertibleValues<Object> getAttributes() {
+            attributes
+        }
+
+        @Override
+        HttpRequest<B> setAttribute(CharSequence name, Object value) {
+            attributes.put(name.toString(), value)
+            this
+        }
+    }
+
     @Controller('/filters')
     static class FilterSpanController {
 
@@ -599,6 +685,11 @@ class OpenTelemetryHttpSpec extends Specification {
         @Get('/throwing')
         String throwing() {
             throw new RuntimeException('filter failure')
+        }
+
+        @Get('/custom-status')
+        MutableHttpResponse<String> customStatus() {
+            HttpResponse.ok('custom').status(599, 'Custom Error')
         }
 
         @Get('/bad-request')

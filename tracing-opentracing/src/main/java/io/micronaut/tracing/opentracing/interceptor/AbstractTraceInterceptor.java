@@ -72,7 +72,7 @@ public abstract sealed class AbstractTraceInterceptor implements MethodIntercept
     protected final void populateTags(MethodInvocationContext<Object, Object> context,
                                       Span span) {
         span.setTag(CLASS_TAG, context.getDeclaringType().getSimpleName());
-        span.setTag(METHOD_TAG, MethodNameFormatter.format(context.getMethodName()));
+        span.setTag(METHOD_TAG, MethodNameFormatter.format(context.getDeclaringType(), context.getMethodName()));
         tagArguments(span, context);
     }
 

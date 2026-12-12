@@ -20,10 +20,8 @@ import io.micronaut.core.annotation.Nullable;
 import jakarta.jms.Destination;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
-import jakarta.jms.Queue;
 import jakarta.jms.TemporaryQueue;
 import jakarta.jms.TemporaryTopic;
-import jakarta.jms.Topic;
 
 /**
  * A JMS message sent to or received from a destination, as seen by the instrumentation. The message of a send is
@@ -47,29 +45,15 @@ final class JmsRequest {
     }
 
     /**
-     * Creates a request for a message and the destination it is sent to.
-     *
-     * @param message     The message
-     * @param destination The destination, if known
-     * @return the request
-     */
-    static JmsRequest of(Message message, @Nullable Destination destination) {
-        return new JmsRequest(
-            message,
-            destinationName(destination),
-            destination instanceof TemporaryQueue || destination instanceof TemporaryTopic
-        );
-    }
-
-    /**
-     * Creates a request for a message received from a destination.
+     * Creates a request for a message received from a destination. Micronaut JMS supplies the name of the
+     * destination; whether it is a temporary queue or topic is read from the {@code JMSDestination} of the message.
      *
      * @param message         The message
      * @param destinationName The name of the destination
      * @return the request
      */
     static JmsRequest of(Message message, @Nullable String destinationName) {
-        return new JmsRequest(message, destinationName, false);
+        return new JmsRequest(message, destinationName, isTemporary(message));
     }
 
     /**
@@ -112,18 +96,13 @@ final class JmsRequest {
         return temporaryDestination;
     }
 
-    @Nullable
-    private static String destinationName(@Nullable Destination destination) {
+    private static boolean isTemporary(Message message) {
         try {
-            if (destination instanceof Queue queue) {
-                return queue.getQueueName();
-            }
-            if (destination instanceof Topic topic) {
-                return topic.getTopicName();
-            }
+            Destination destination = message.getJMSDestination();
+            return destination instanceof TemporaryQueue || destination instanceof TemporaryTopic;
         } catch (JMSException | RuntimeException _) {
-            // the destination name is informational only
+            // the destination is informational only
+            return false;
         }
-        return null;
     }
 }

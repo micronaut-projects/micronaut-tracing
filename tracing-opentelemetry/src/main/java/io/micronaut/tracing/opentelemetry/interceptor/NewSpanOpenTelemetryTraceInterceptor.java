@@ -70,6 +70,8 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         this.conversionService = conversionService;
     }
 
+    // errors such as AssertionError must end the span too; the error is rethrown unchanged
+    @SuppressWarnings("java:S1181")
     @Nullable
     @Override
     public Object intercept(MethodInvocationContext<Object, Object> context) {
@@ -105,6 +107,11 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         } catch (Exception e) {
             spanEnd.accept(e);
             return interceptedMethod.handleException(e);
+        } catch (Error e) {
+            // an error such as AssertionError thrown before a publisher or a stage is returned: no completion
+            // callback can end the span, so it ends here and the error is rethrown unchanged
+            spanEnd.accept(e);
+            throw e;
         }
     }
 

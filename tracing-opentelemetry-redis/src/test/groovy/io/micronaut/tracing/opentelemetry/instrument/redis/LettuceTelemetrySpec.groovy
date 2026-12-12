@@ -89,6 +89,7 @@ class LettuceTelemetrySpec extends Specification implements TestPropertyProvider
         set.parentSpanId == parent.spanId
         isRedis(set)
         statement(set) == "SET key ?"
+        set.events.findAll { it.name.startsWith("redis.encode") }.empty
     }
 
     void "commands of a named server are traced"() {
@@ -101,11 +102,12 @@ class LettuceTelemetrySpec extends Specification implements TestPropertyProvider
         isRedis(set)
     }
 
-    void "query sanitization can be disabled"() {
+    void "query sanitization can be disabled and the encoding span events enabled"() {
         given:
         ApplicationContext context = ApplicationContext.run([
                 'redis.uri'                                         : Redis.uri,
                 'otel.instrumentation.lettuce.query-sanitization-enabled': 'false',
+                'otel.instrumentation.lettuce.encoding-span-events-enabled': 'true',
                 'otel.register.global'                              : 'false',
                 'otel.traces.exporter'                              : 'none',
         ])
@@ -117,6 +119,7 @@ class LettuceTelemetrySpec extends Specification implements TestPropertyProvider
 
         then:
         statement(set) == "SET key visible"
+        set.events*.name.containsAll(["redis.encode.start", "redis.encode.end"])
 
         cleanup:
         context.close()

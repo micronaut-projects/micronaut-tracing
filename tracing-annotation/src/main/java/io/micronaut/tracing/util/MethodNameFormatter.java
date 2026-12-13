@@ -39,10 +39,10 @@ public final class MethodNameFormatter {
      * declaring type to tell a mangled name from a function declared with that literal name in backticks (for example
      * {@code `refresh-billing`}).
      *
-     * <p>When no Kotlin metadata of the declaring type or its superclasses declares the method, the name is
-     * formatted as {@link #format(String)} does if the class or interface that declares the method is a Kotlin one,
-     * and kept as it is otherwise: a Groovy or Java method can be named {@code refresh-billing} too, even in a class
-     * that implements a Kotlin interface.</p>
+     * <p>The Kotlin metadata of the declaring type, its superclasses and their interfaces is read. When none of it
+     * declares the method, the name is formatted as {@link #format(String)} does if the declaring type is a Kotlin
+     * class, and kept as it is otherwise: a Groovy or Java method can be named {@code refresh-billing} too, even in a
+     * class that extends or implements a Kotlin type.</p>
      *
      * @param declaringType The type declaring the method
      * @param methodName The raw method name
@@ -61,7 +61,7 @@ public final class MethodNameFormatter {
         if (sourceName != null) {
             return sourceName;
         }
-        return KotlinMethodNames.isKotlin(declaringType, jvmName) ? formatted : methodName;
+        return KotlinMethodNames.isKotlin(declaringType) ? formatted : methodName;
     }
 
     /**

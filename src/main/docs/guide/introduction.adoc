@@ -23,6 +23,35 @@ snippet::io.micronaut.tracing.docs.HelloService[project-base="test-suite", tags=
 <2> Use ann:tracing.annotation.SpanTag[] to include method arguments as tags for the span
 <3> Use the ann:tracing.annotation.ContinueSpan[] annotation to continue an existing span and incorporate additional tags using `@SpanTag`
 
+==== Span names of Kotlin functions
+
+The Kotlin compiler adds a suffix to the JVM name of a function that has an inline class, such as `kotlin.Result`, in its signature. The span names use the name of the function in the Kotlin source, without that suffix. Dashboards and saved queries that match the earlier names need updating. For example, for this function:
+
+[source,kotlin]
+----
+@NewSpan
+suspend fun fetch(id: String): Result<Book>
+----
+
+[cols="1,1,1"]
+|===
+| Span | Earlier name | Name
+
+| OpenTelemetry span name
+| `BookService.fetch-d1pmJ48`
+| `BookService.fetch`
+
+| OpenTelemetry span name with `@NewSpan("lookup")`
+| `BookService.fetch-d1pmJ48#lookup`
+| `BookService.fetch#lookup`
+
+| OpenTracing operation name
+| `BookService.fetch-d1pmJ48`
+| `BookService.fetch`
+|===
+
+The suffix shown here is an example: the compiler derives it from the signature. A function declared with a backtick name that contains a hyphen, such as `` `refresh-billing` ``, keeps its name.
+
 === Tracing Instrumentation
 
 In addition to explicit tracing tags, Micronaut includes a number of instrumentations to ensure that the Span context is propagated between threads and across Microservice boundaries.

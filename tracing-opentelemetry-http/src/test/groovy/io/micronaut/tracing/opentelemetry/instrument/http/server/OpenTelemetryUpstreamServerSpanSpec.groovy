@@ -14,6 +14,7 @@ import io.micronaut.websocket.annotation.OnMessage
 import io.micronaut.websocket.annotation.OnOpen
 import io.micronaut.websocket.annotation.ServerWebSocket
 import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.Scope
@@ -83,15 +84,18 @@ class OpenTelemetryUpstreamServerSpanSpec extends Specification {
         HttpRequest<?> request = HttpRequest.GET('/upstream-ws').header(HttpHeaders.UPGRADE, 'websocket')
         UpstreamWebSocket webSocket = context.getBean(UpstreamWebSocket)
 
-        when: 'the upstream instrumentation owns the server span of the upgrade request'
+        when: 'the upstream instrumentation owns the server span of the upgrade request, and a child of it is current'
         Context upstreamContext = upstream.start(Context.root(), 'upstream server span')
-        Scope scope = upstreamContext.makeCurrent()
+        Span upstreamChild = context.getBean(OpenTelemetry).getTracer('upstream').spanBuilder('upstream filter')
+            .setParent(upstreamContext).startSpan()
+        Scope scope = upstreamContext.with(upstreamChild).makeCurrent()
         try {
             Mono.from(filter.startSpan(request, MutablePropagatedContext.of(PropagatedContext.empty()),
                 new OpenTelemetryServerFilterSpec.TestContinuation(Mono.just(HttpResponse.ok())))).block()
         } finally {
             scope.close()
         }
+        upstreamChild.end()
         upstream.end(upstreamContext, 'upstream server span', null, null)
         ServerRequestContext.with(request) {
             webSocket.onOpen()

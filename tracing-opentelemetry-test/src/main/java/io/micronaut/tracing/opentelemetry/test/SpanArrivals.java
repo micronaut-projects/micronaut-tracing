@@ -22,6 +22,7 @@ import io.opentelemetry.sdk.trace.ReadableSpan;
 import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.sdk.trace.data.SpanData;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.LongSupplier;
@@ -75,6 +76,18 @@ final class SpanArrivals implements SpanProcessor {
     boolean arrivedBy(SpanData span, long deadline) {
         Long arrival = arrivals.get(key(span.getTraceId(), span.getSpanId()));
         return arrival != null && arrival - deadline <= 0;
+    }
+
+    /**
+     * Records the spans that are not recorded yet as exported at the given time.
+     *
+     * @param spans    exported spans
+     * @param nanoTime the time, in {@link System#nanoTime()} units
+     */
+    void recordIfAbsent(List<SpanData> spans, long nanoTime) {
+        for (SpanData span : spans) {
+            arrivals.putIfAbsent(key(span.getTraceId(), span.getSpanId()), nanoTime);
+        }
     }
 
     /**

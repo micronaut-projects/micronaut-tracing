@@ -43,7 +43,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -111,13 +111,13 @@ public class DefaultOpenTelemetryFactory {
         String applicationName = applicationConfiguration.getName().orElse(null);
         // the map properties with nested entries added for the properties customizers
         Map<String, String> merged = new ConcurrentHashMap<>();
-        // set once the application name is supplied to the properties customizers as the default service name
-        AtomicBoolean serviceNameDefaulted = new AtomicBoolean();
+        // the application name supplied to the properties customizers as the default service name, if it was
+        AtomicReference<String> defaultServiceName = new AtomicReference<>();
 
         AutoConfiguredOpenTelemetrySdkBuilder sdk = AutoConfigureUtil.setConfigPropertiesCustomizer(
             AutoConfiguredOpenTelemetrySdk.builder(),
             config -> new EnvironmentConfigProperties(environment, config, supplied, merged.keySet(), applicationName,
-                serviceNameDefaulted.get())
+                defaultServiceName.get())
         );
 
         if (environment.getProperty(REGISTER_GLOBAL, Boolean.class, false) && !GlobalOpenTelemetry.isSet()) {
@@ -137,9 +137,12 @@ public class DefaultOpenTelemetryFactory {
                 merged.putAll(overrides);
                 if (applicationName != null && isBlank(config.getString(SERVICE_NAME_KEY))
                     && !hasServiceNameAttribute(config, overrides)) {
-                    // the default service name, which a service.name resource attribute set later still replaces
-                    overrides.put(SERVICE_NAME_KEY, applicationName);
-                    serviceNameDefaulted.set(true);
+                    // the default service name, which a service.name resource attribute set later still replaces.
+                    // A distinct instance, so that the same name returned by a later properties customizer is
+                    // told apart from the default and keeps its precedence over the resource attribute
+                    String serviceName = new String(applicationName);
+                    overrides.put(SERVICE_NAME_KEY, serviceName);
+                    defaultServiceName.set(serviceName);
                 }
                 return overrides;
             })
@@ -177,9 +180,13 @@ public class DefaultOpenTelemetryFactory {
 
     private static Map<String, String> resolveOtelProperties(Environment environment) {
         Map<String, String> otel = new HashMap<>();
-        environment.getProperties("otel", StringConvention.RAW).forEach((key, value) ->
-            otel.putIfAbsent("otel." + normalizeOtelProperty(key), otelValue(value))
-        );
+        environment.getProperties("otel", StringConvention.RAW).forEach((key, value) -> {
+            String name = "otel." + normalizeOtelProperty(key);
+            String otelValue = otelValue(name, value);
+            if (otelValue != null) {
+                otel.putIfAbsent(name, otelValue);
+            }
+        });
         environment.getProperty(RESOURCE_ATTRIBUTES_KEY, String.class).ifPresent(attributes ->
             otel.putIfAbsent(RESOURCE_ATTRIBUTES_KEY, attributes)
         );
@@ -255,16 +262,21 @@ public class DefaultOpenTelemetryFactory {
         return property.toLowerCase(Locale.ENGLISH).replace('_', '.');
     }
 
-    private static String otelValue(Object value) {
+    /**
+     * @return The value in the OpenTelemetry format, or {@code null} for a map the format cannot express, which is
+     * then read from the Micronaut environment
+     */
+    @Nullable
+    private static String otelValue(String name, Object value) {
         // a YAML list, for example otel.propagators: [tracecontext, baggage], in the OpenTelemetry list format
         if (value instanceof Collection<?> collection) {
             return collection.stream().map(String::valueOf).collect(Collectors.joining(","));
         }
         // a map at the key of a map property, for example otel.resource.attributes: {region: west}
         if (value instanceof Map<?, ?> map) {
-            return map.entrySet().stream()
-                .map(entry -> entry.getKey() + "=" + entry.getValue())
-                .collect(Collectors.joining(","));
+            Map<String, String> entries = new LinkedHashMap<>();
+            map.forEach((key, entry) -> entries.put(String.valueOf(key), String.valueOf(entry)));
+            return otelMapValue(name, entries);
         }
         return String.valueOf(value);
     }

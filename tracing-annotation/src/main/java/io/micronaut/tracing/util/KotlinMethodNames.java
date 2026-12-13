@@ -24,7 +24,7 @@ import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -74,14 +74,15 @@ final class KotlinMethodNames {
     }
 
     /**
-     * Finds the Kotlin source name of a method declared by the given type or one of its superclasses.
+     * Finds the Kotlin source name of a method declared by the given type, one of its superclasses or one of their
+     * interfaces, such as a function with a body in a Kotlin interface.
      *
      * @param type The type
      * @param jvmName The JVM method name
      * @return The source name, or {@code null} when no Kotlin class metadata of the hierarchy declares the method
      */
     static @Nullable String sourceName(Class<?> type, String jvmName) {
-        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
+        for (Class<?> current : hierarchy(type)) {
             Map<String, String> names = SOURCE_NAMES.get(current);
             if (names != null) {
                 String sourceName = names.get(jvmName);
@@ -94,60 +95,46 @@ final class KotlinMethodNames {
     }
 
     /**
-     * Whether the declaration that owns a method is a Kotlin class or interface: the first superclass of the type, or
-     * else the first of their interfaces, that declares a method with the name. When none does, whether the type or
-     * one of its superclasses is a Kotlin class.
+     * Whether a method that no Kotlin metadata of the hierarchy of the type declares is still taken as declared by
+     * Kotlin: when the type itself is a Kotlin class, or when the Kotlin metadata of a type of its hierarchy could not
+     * be read. A Groovy or Java type that only extends or implements Kotlin types declares the method itself, since
+     * the metadata of a Kotlin type lists all of its functions.
+     *
+     * <p>Only the {@code kotlin.Metadata} annotations are read, not the methods of the types, which a native image
+     * may not register for reflection.</p>
      *
      * @param type The type
-     * @param jvmName The JVM method name
      * @return whether the method is declared by Kotlin
      */
-    static boolean isKotlin(Class<?> type, String jvmName) {
-        Class<?> owner = owner(type, jvmName);
-        if (owner != null) {
-            return metadata(owner) != null;
+    static boolean isKotlin(Class<?> type) {
+        if (metadata(type) != null) {
+            return true;
         }
-        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
-            if (metadata(current) != null) {
+        for (Class<?> current : hierarchy(type)) {
+            if (metadata(current) != null && SOURCE_NAMES.get(current) == null) {
                 return true;
             }
         }
         return false;
     }
 
-    @Nullable
-    private static Class<?> owner(Class<?> type, String jvmName) {
+    /**
+     * @return the type, its superclasses, then their interfaces, breadth first
+     */
+    private static Set<Class<?>> hierarchy(Class<?> type) {
+        Set<Class<?>> types = new LinkedHashSet<>();
         Deque<Class<?>> interfaces = new ArrayDeque<>();
         for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
-            if (declares(current, jvmName)) {
-                return current;
-            }
+            types.add(current);
             interfaces.addAll(Arrays.asList(current.getInterfaces()));
         }
-        Set<Class<?>> visited = new HashSet<>();
         while (!interfaces.isEmpty()) {
             Class<?> anInterface = interfaces.removeFirst();
-            if (visited.add(anInterface)) {
-                if (declares(anInterface, jvmName)) {
-                    return anInterface;
-                }
+            if (types.add(anInterface)) {
                 interfaces.addAll(Arrays.asList(anInterface.getInterfaces()));
             }
         }
-        return null;
-    }
-
-    private static boolean declares(Class<?> type, String jvmName) {
-        try {
-            for (Method method : type.getDeclaredMethods()) {
-                if (method.getName().equals(jvmName)) {
-                    return true;
-                }
-            }
-        } catch (LinkageError | SecurityException e) {
-            // the methods cannot be listed, so the type is not taken as the owner
-        }
-        return false;
+        return types;
     }
 
     private static @Nullable Map<String, String> readSourceNames(Class<?> type) {

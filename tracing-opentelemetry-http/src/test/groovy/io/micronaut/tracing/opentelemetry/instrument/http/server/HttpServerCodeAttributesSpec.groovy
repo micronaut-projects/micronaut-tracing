@@ -119,9 +119,9 @@ class HttpServerCodeAttributesSpec extends Specification {
         span.attributes.get(CodeAttributes.CODE_FUNCTION_NAME) == null
     }
 
-    void 'the code attributes can be disabled'() {
+    void 'the code attributes can be disabled (#enabled)'() {
         given:
-        start((OpenTelemetryHttpServerCodeAttributesConfig.ENABLED): false)
+        start((OpenTelemetryHttpServerCodeAttributesConfig.ENABLED): enabled)
 
         when:
         client.toBlocking().retrieve('/code-java/books/1')
@@ -129,6 +129,9 @@ class HttpServerCodeAttributesSpec extends Specification {
         then:
         !context.containsBean(HttpServerCodeAttributesExtractor)
         serverSpan().attributes.get(CodeAttributes.CODE_FUNCTION_NAME) == null
+
+        where:
+        enabled << [false, 'FALSE', 'False']
     }
 
     void 'the deprecated code attributes can also be added'() {

@@ -1,6 +1,11 @@
 package io.micronaut.tracing.opentelemetry.test
 
 import io.micronaut.context.ApplicationContext
+import java.util.function.LongConsumer
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.TimeUnit
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
+import io.opentelemetry.sdk.trace.SdkTracerProvider
 import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.SpanKind
@@ -90,21 +95,42 @@ class OpenTelemetryTestFactorySpec extends Specification {
         e.message.contains("async")
     }
 
-    void "awaitSpans does not accept a span finished after the timeout"() {
-        given:
-        context = ApplicationContext.run()
-        TestSpans spans = context.getBean(TestSpans)
-        Tracer tracer = context.getBean(OpenTelemetry).getTracer("test")
-        Thread.start {
-            Thread.sleep(5)
-            tracer.spanBuilder("late").startSpan().end()
-        }
+    void "awaitSpans accepts a span exported before the timeout when the waiting thread resumes after it"() {
+        given: 'a span is exported at 2 ms of an 8 ms wait, and the waiting thread resumes at 9 ms'
+        AtomicLong clock = new AtomicLong()
+        InMemorySpanExporter exporter = InMemorySpanExporter.create()
+        SpanArrivals arrivals = new SpanArrivals(clock::get)
+        Tracer tracer = tracer(exporter, arrivals)
+        TestSpans spans = new TestSpans(exporter, arrivals, clock::get, { long nanos ->
+            clock.set(ms(2))
+            tracer.spanBuilder("on-time").startSpan().end()
+            clock.set(ms(9))
+        } as LongConsumer)
 
-        when: 'the span finishes 5 ms into a 1 ms wait'
+        expect:
+        spans.awaitSpans(1, Duration.ofMillis(8))*.name == ["on-time"]
+    }
+
+    void "awaitSpans does not accept a span exported after the timeout"() {
+        given: 'a span is exported at 5 ms of a 1 ms wait'
+        AtomicLong clock = new AtomicLong()
+        InMemorySpanExporter exporter = InMemorySpanExporter.create()
+        SpanArrivals arrivals = new SpanArrivals(clock::get)
+        Tracer tracer = tracer(exporter, arrivals)
+        List<Long> parks = []
+        TestSpans spans = new TestSpans(exporter, arrivals, clock::get, { long nanos ->
+            parks << nanos
+            clock.set(ms(5))
+            tracer.spanBuilder("late").startSpan().end()
+        } as LongConsumer)
+
+        when:
         spans.awaitSpans(1, Duration.ofMillis(1))
 
-        then:
-        thrown(AssertionError)
+        then: 'the wait was capped at the timeout, and the late span does not count'
+        AssertionError e = thrown()
+        parks == [ms(1)]
+        e.message.contains("but got 0")
     }
 
     void "spanNamed fails when the span is missing"() {
@@ -163,5 +189,17 @@ class OpenTelemetryTestFactorySpec extends Specification {
         context.getBeansOfType(OpenTelemetryBuilderCustomizer).findAll {
             it.getClass().name.startsWith(OpenTelemetryTestFactory.package.name + '.')
         }
+    }
+
+    private static Tracer tracer(InMemorySpanExporter exporter, SpanArrivals arrivals) {
+        SdkTracerProvider.builder()
+            .addSpanProcessor(SimpleSpanProcessor.create(exporter))
+            .addSpanProcessor(arrivals)
+            .build()
+            .get("test")
+    }
+
+    private static long ms(long millis) {
+        TimeUnit.MILLISECONDS.toNanos(millis)
     }
 }

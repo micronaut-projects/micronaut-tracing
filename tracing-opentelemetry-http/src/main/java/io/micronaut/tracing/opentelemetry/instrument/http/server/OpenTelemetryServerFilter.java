@@ -37,6 +37,7 @@ import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.ContextKey;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
+import io.opentelemetry.instrumentation.api.internal.SpanKey;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
@@ -154,9 +155,10 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
 
         Context parentContext = parentContext(propagatedContext);
         if (!instrumenter.shouldStart(parentContext, request)) {
-            if (isWebSocketUpgrade(request) && Span.fromContext(parentContext).getSpanContext().isValid()) {
+            Context upstreamServerContext = upstreamServerContext(parentContext);
+            if (upstreamServerContext != null && isWebSocketUpgrade(request)) {
                 // an upstream instrumentation owns the server span: the WebSocket handlers are traced against it
-                request.setAttribute(WEBSOCKET_UPGRADE_CONTEXT, parentContext);
+                request.setAttribute(WEBSOCKET_UPGRADE_CONTEXT, upstreamServerContext);
             }
             return continuation.proceed();
         }
@@ -221,6 +223,23 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         return span != null ? span : PropagatedContext.getOrEmpty().findOrNull(ServerSpan.class);
     }
 
+    private static boolean isWebSocketUpgrade(HttpRequest<?> request) {
+        return WEBSOCKET.equalsIgnoreCase(request.getHeaders().get(HttpHeaders.UPGRADE));
+    }
+
+    /**
+     * The context of the HTTP server span of an upstream instrumentation, the span that suppresses the one of this
+     * filter, also when one of its child spans is current.
+     *
+     * @param parentContext The parent context of the server span
+     * @return the context with the upstream server span current, or {@code null} if there is none
+     */
+    @Nullable
+    private static Context upstreamServerContext(Context parentContext) {
+        Span serverSpan = SpanKey.HTTP_SERVER.fromContextOrNull(parentContext);
+        return serverSpan != null && serverSpan.getSpanContext().isValid() ? parentContext.with(serverSpan) : null;
+    }
+
     /**
      * Resolves the parent context of the server span. A context propagated by Micronaut comes first. Otherwise
      * the thread-local {@link Context#current()} is used, so that a server span started by an upstream
@@ -234,10 +253,6 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
      * @param propagatedContext The propagated context of the request
      * @return the parent context
      */
-    private static boolean isWebSocketUpgrade(HttpRequest<?> request) {
-        return WEBSOCKET.equalsIgnoreCase(request.getHeaders().get(HttpHeaders.UPGRADE));
-    }
-
     private static Context parentContext(MutablePropagatedContext propagatedContext) {
         OpenTelemetryPropagationContext element = propagatedContext.getContext().findOrNull(OpenTelemetryPropagationContext.class);
         if (element != null) {

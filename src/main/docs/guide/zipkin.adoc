@@ -1,5 +1,7 @@
 https://zipkin.io/[Zipkin] is a distributed tracing system. It helps gather timing data to troubleshoot latency problems in microservice architectures. It manages both the collection and retrieval of this data.
 
+WARNING: The OpenTracing `Tracer` bean that the Brave integration registers (through `brave-opentracing`, which is archived) and `micronaut-tracing-opentracing` are deprecated since Micronaut Tracing `8.4.0` and will be removed in the next major version. The HTTP spans of `micronaut-tracing-brave-http` are created with Brave's own `HttpClientHandler` and `HttpServerHandler`, not through OpenTracing, so that instrumentation keeps working. Code that uses the OpenTracing `Tracer` bean or the OpenTracing based annotations should move to <<opentelemetry, OpenTelemetry>> (sending to Zipkin through an OpenTelemetry Collector), or to Brave with the <<brave, Micrometer Tracing Brave bridge>>. See <<migrationFromOpenTracing, Migrating from OpenTracing>>.
+
 == Running Zipkin
 
 The quickest way to get up and started with Zipkin is with Docker:

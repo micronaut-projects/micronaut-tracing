@@ -29,8 +29,11 @@ import io.opentracing.Span;
 import io.opentracing.SpanContext;
 import io.opentracing.Tracer;
 import io.opentracing.Tracer.SpanBuilder;
+import io.opentracing.log.Fields;
+import jakarta.inject.Inject;
 import reactor.core.publisher.Mono;
 
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -43,7 +46,10 @@ import static io.micronaut.http.HttpAttributes.URI_TEMPLATE;
  *
  * @author graemerocher
  * @since 1.0
+ * @deprecated OpenTracing is archived. Use Micronaut Tracing OpenTelemetry HTTP instead. See the
+ * "Migrating from OpenTracing" section of the user guide.
  */
+@Deprecated(since = "8.4.0", forRemoval = true)
 @Internal
 public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
     permits OpenTracingClientFilter, OpenTracingServerFilter {
@@ -57,7 +63,18 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
     public static final String TAG_HTTP_CLIENT = "http.client";
     public static final String TAG_HTTP_SERVER = "http.server";
 
+    /**
+     * The property that switches the {@value #TAG_ERROR} tag to the boolean value defined by the OpenTracing
+     * semantic conventions. The error message is then recorded as a span log event instead.
+     * Defaults to {@code false}, which keeps the error message as the value of the tag.
+     *
+     * @since 8.4.0
+     */
+    public static final String PROPERTY_BOOLEAN_ERROR_TAG = "tracing.opentracing.boolean-error-tag";
+
     private static final int HTTP_SUCCESS_CODE_UPPER_LIMIT = 299;
+    private static final int HTTP_ERROR_CODE_LOWER_LIMIT = 400;
+    private static final String LOG_EVENT_ERROR = "error";
 
     protected final Tracer tracer;
 
@@ -65,6 +82,8 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
 
     @Nullable
     private final Predicate<String> pathExclusionTest;
+
+    private boolean booleanErrorTag;
 
     /**
      * Configure tracer in the filter for span creation and propagation across
@@ -83,6 +102,28 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
     }
 
     /**
+     * Whether the {@value #TAG_ERROR} tag holds the boolean {@code true}, as defined by the OpenTracing
+     * semantic conventions, with the error details recorded as a span log event, instead of the error message.
+     *
+     * @param booleanErrorTag {@code true} to use a boolean error tag
+     * @since 8.4.0
+     */
+    public void setBooleanErrorTag(boolean booleanErrorTag) {
+        this.booleanErrorTag = booleanErrorTag;
+    }
+
+    /**
+     * Applies the OpenTracing HTTP configuration.
+     *
+     * @param configuration the configuration
+     * @since 8.4.0
+     */
+    @Inject
+    public void setConfiguration(OpenTracingHttpConfiguration configuration) {
+        this.booleanErrorTag = configuration.isBooleanErrorTag();
+    }
+
+    /**
      * Sets the response tags.
      *
      * @param request  the request
@@ -93,12 +134,40 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
                                    HttpResponse<?> response,
                                    Span span) {
         int code = response.code();
-        if (code > HTTP_SUCCESS_CODE_UPPER_LIMIT) {
-            span.setTag(TAG_HTTP_STATUS_CODE, code);
-            span.setTag(TAG_ERROR, HttpStatus.getDefaultReason(code));
+        Throwable error = request.getAttribute(ERROR, Throwable.class).orElse(null);
+        boolean failed = setStatusTags(span, code);
+        if (error != null) {
+            setErrorTags(span, error);
+        } else if (failed && booleanErrorTag) {
+            // one error event per span: with the exception details when there is one, otherwise the reason
+            span.log(Map.of(Fields.EVENT, LOG_EVENT_ERROR, Fields.MESSAGE, HttpStatus.getDefaultReason(code)));
         }
-        request.getAttribute(ERROR, Throwable.class)
-                .ifPresent(error -> setErrorTags(span, error));
+    }
+
+    /**
+     * Records the status code of a response that is not a success, and the {@value #TAG_ERROR} tag of a failed
+     * one, without a log event. With the boolean error tag, only a status of 400 or above is a failure: a
+     * redirect or a {@code 304 Not Modified} is not. Without it, the tag holds the reason of any status above
+     * 299, as in earlier versions.
+     *
+     * @param span the span
+     * @param code the status code
+     * @return whether the response is a failure that needs an error log event with the boolean error tag
+     */
+    boolean setStatusTags(Span span, int code) {
+        if (code <= HTTP_SUCCESS_CODE_UPPER_LIMIT) {
+            return false;
+        }
+        span.setTag(TAG_HTTP_STATUS_CODE, code);
+        if (!booleanErrorTag) {
+            span.setTag(TAG_ERROR, HttpStatus.getDefaultReason(code));
+            return false;
+        }
+        if (code < HTTP_ERROR_CODE_LOWER_LIMIT) {
+            return false;
+        }
+        span.setTag(TAG_ERROR, true);
+        return true;
     }
 
     /**
@@ -116,7 +185,17 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
         if (message == null) {
             message = error.getClass().getSimpleName();
         }
-        span.setTag(TAG_ERROR, message);
+        if (booleanErrorTag) {
+            span.setTag(TAG_ERROR, true);
+            span.log(Map.of(
+                Fields.EVENT, LOG_EVENT_ERROR,
+                Fields.ERROR_KIND, error.getClass().getName(),
+                Fields.ERROR_OBJECT, error,
+                Fields.MESSAGE, message
+            ));
+        } else {
+            span.setTag(TAG_ERROR, message);
+        }
     }
 
     /**

@@ -40,7 +40,8 @@ public final class MethodNameFormatter {
      * {@code `refresh-billing`}).
      *
      * <p>When no Kotlin metadata of the declaring type or its superclasses declares the method, the name is
-     * formatted as {@link #format(String)} does.</p>
+     * formatted as {@link #format(String)} does if the type is a Kotlin class, and kept as it is otherwise: a
+     * Groovy or Java method can be named {@code refresh-billing} too.</p>
      *
      * @param declaringType The type declaring the method
      * @param methodName The raw method name
@@ -59,7 +60,7 @@ public final class MethodNameFormatter {
         if (sourceName != null) {
             return sourceName;
         }
-        return formatted;
+        return KotlinMethodNames.isKotlin(declaringType) ? formatted : methodName;
     }
 
     /**

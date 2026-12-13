@@ -34,6 +34,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * OpenTelemetry {@link ConfigProperties} that add what the flat OpenTelemetry properties cannot express to the
@@ -62,6 +63,7 @@ final class EnvironmentConfigProperties implements ConfigProperties {
     private final PropertyResolver environment;
     private final ConfigProperties fallback;
     private final Map<String, String> supplied;
+    private final Set<String> merged;
     @Nullable
     private final String applicationName;
 
@@ -69,13 +71,15 @@ final class EnvironmentConfigProperties implements ConfigProperties {
      * @param environment The Micronaut environment
      * @param fallback The properties OpenTelemetry resolved
      * @param supplied The properties supplied to OpenTelemetry from the Micronaut environment
+     * @param merged The map properties OpenTelemetry resolved with the nested entries added
      * @param applicationName The application name, the default service name
      */
     EnvironmentConfigProperties(PropertyResolver environment, ConfigProperties fallback, Map<String, String> supplied,
-                                @Nullable String applicationName) {
+                                Set<String> merged, @Nullable String applicationName) {
         this.environment = environment;
         this.fallback = fallback;
         this.supplied = supplied;
+        this.merged = merged;
         this.applicationName = applicationName;
     }
 
@@ -127,8 +131,9 @@ final class EnvironmentConfigProperties implements ConfigProperties {
 
     @Override
     public Map<String, String> getMap(String name) {
-        if (!Objects.equals(supplied.get(name), fallback.getString(name))) {
-            // set by a properties customizer, a system property or an environment variable
+        if (merged.contains(name) || !Objects.equals(supplied.get(name), fallback.getString(name))) {
+            // with the nested entries added, or set by a properties customizer, a system property or an
+            // environment variable
             return fallback.getMap(name);
         }
         Map<String, String> map = environmentMap(environment, name);
@@ -146,7 +151,7 @@ final class EnvironmentConfigProperties implements ConfigProperties {
      * @return The map, or {@code null} if the environment does not set the property
      */
     @Nullable
-    static Map<String, String> environmentMap(PropertyResolver environment, String name) {
+    private static Map<String, String> environmentMap(PropertyResolver environment, String name) {
         Map<String, String> nested = environment.getProperty(name, FLAT_MAP).orElse(null);
         if (nested != null && !nested.isEmpty()) {
             return nested;

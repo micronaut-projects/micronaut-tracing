@@ -8,6 +8,8 @@ import io.micronaut.core.propagation.PropagatedContext
 import io.micronaut.core.propagation.PropagatedContextElement
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
+import io.micronaut.http.MutableHttpRequest
+import io.micronaut.http.cookie.Cookie
 import io.micronaut.http.filter.ClientFilterChain
 import io.micronaut.http.filter.ServerFilterChain
 import io.opentracing.Scope
@@ -17,6 +19,7 @@ import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
 import spock.lang.AutoCleanup
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -132,7 +135,9 @@ class OpenTracingFilterSubscriptionSpec extends Specification {
         then:
         response.status().code == 200
         seen.find(CallerElement).isPresent()
-        reporter.spans.size() == 1
+        new PollingConditions(timeout: 10).eventually {
+            assert reporter.spans.size() == 1
+        }
     }
 
     void 'overlapping subscriptions of the client filter publisher each send the trace header of their own span'() {
@@ -166,11 +171,50 @@ class OpenTracingFilterSubscriptionSpec extends Specification {
         then:
         firstResponse.status().code == 200
         second.status().code == 200
+        new PollingConditions(timeout: 10).eventually {
+            assert reporter.spans.findAll { it.operationName == 'GET /overlapping-client' }.size() == 2
+        }
         List<JaegerSpan> clientSpans = reporter.spans.findAll { it.operationName == 'GET /overlapping-client' }
-        clientSpans.size() == 2
         sentTraceHeaders.size() == 2
         sentTraceHeaders.values().collect { Long.parseUnsignedLong(it.split(':')[1], 16) }.toSet() ==
             clientSpans*.context()*.spanId.toSet()
+    }
+
+    void 'an overlapping attempt copies the request as received, and keeps its cookies when a filter adds one'() {
+        given:
+        def filter = new OpenTracingClientFilter(tracer, ConversionService.SHARED, null)
+        def request = HttpRequest.GET('/overlapping-cookies').cookie(Cookie.of('a', '1')).header('X-Original', 'yes')
+        def secondSent = new CountDownLatch(1)
+        Map<Integer, Map<String, List<String>>> sentHeaders = new ConcurrentHashMap<>()
+        def attempts = new AtomicInteger()
+        def chain = { MutableHttpRequest<?> req ->
+            int attempt = attempts.getAndIncrement()
+            // a downstream filter of each attempt adds a cookie; the first attempt also changes a header
+            req.cookie(Cookie.of('b', '2'))
+            if (attempt == 0) {
+                req.header('X-First', 'changed')
+                return Mono.fromCallable {
+                    assert secondSent.await(10, TimeUnit.SECONDS)
+                    HttpResponse.ok()
+                }.subscribeOn(Schedulers.boundedElastic())
+            }
+            sentHeaders[attempt] = req.headers.asMap()
+            secondSent.countDown()
+            Mono.just(HttpResponse.ok())
+        } as ClientFilterChain
+
+        when: 'the second attempt starts after the first one changed its request'
+        def publisher = filter.doFilter(request, chain)
+        def first = Mono.from(publisher).toFuture()
+        def second = Mono.from(publisher).block()
+        first.get(10, TimeUnit.SECONDS)
+
+        then:
+        second.status().code == 200
+        Map<String, List<String>> secondHeaders = sentHeaders[1]
+        secondHeaders.find { it.key.equalsIgnoreCase('X-First') } == null
+        secondHeaders.find { it.key.equalsIgnoreCase('X-Original') }.value == ['yes']
+        secondHeaders.find { it.key.equalsIgnoreCase('Cookie') }.value.join(';').split(';')*.trim().toSet() == ['a=1', 'b=2'] as Set
     }
 
     static class CallerElement implements PropagatedContextElement {

@@ -172,7 +172,18 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
      * @return The propagated context
      */
     protected PropagatedContext propagationContext(Span span) {
-        return OpenTracingPropagationContext.withSpan(PropagatedContext.getOrEmpty(), tracer, span);
+        return propagationContext(PropagatedContext.getOrEmpty(), span);
+    }
+
+    /**
+     * Creates the propagated context that makes the given span current, on top of the given context.
+     *
+     * @param base The context to add the span to, for example the one captured when the request was filtered
+     * @param span The span to propagate
+     * @return The propagated context
+     */
+    protected PropagatedContext propagationContext(PropagatedContext base, Span span) {
+        return OpenTracingPropagationContext.withSpan(base, tracer, span);
     }
 
     /**

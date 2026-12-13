@@ -625,16 +625,18 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
         }
 
         private ConsumerRecord<K, V> activateIndexedRecord(ConsumerRecord<K, V> consumerRecord, Object owner) {
-            if (Thread.currentThread() != pollingThread) {
-                // switching to indexed access is a processing boundary for a record this thread iterated
-                closeActiveRecordContext();
-                // no processing boundary tells when another thread is done with an indexed record
-                return startDetachedRecord(consumerRecord);
-            }
             ActiveRecordContext current = activeRecordContext.get();
             if (current != null && current.consumerRecord == consumerRecord) {
                 // repeated indexed access to the record being processed: keep its current process span
                 return consumerRecord;
+            }
+            if (Thread.currentThread() != pollingThread) {
+                // switching to indexed access is a processing boundary for a record this thread iterated, unless
+                // the worker still has its own scope open on top of that record's context: the record then ends
+                // at the next processing boundary, once that scope has closed
+                closeUnwoundRecordContext();
+                // no processing boundary tells when another thread is done with an indexed record
+                return startDetachedRecord(consumerRecord);
             }
             return activateNextRecord(consumerRecord, owner);
         }

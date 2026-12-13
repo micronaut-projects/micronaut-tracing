@@ -1,5 +1,6 @@
 package io.micronaut.tracing.util
 
+import kotlin.jvm.internal.markers.KMappedMarker
 import spock.lang.Specification
 
 class MethodNameFormatterSpec extends Specification {
@@ -47,7 +48,24 @@ class MethodNameFormatterSpec extends Specification {
         names.collect { MethodNameFormatter.format(type, it) } == ['refresh', 'refresh-billing']
     }
 
+    void 'a Groovy method named like a mangled one keeps its own span name when the class implements a Kotlin interface'() {
+        given:
+        Class<?> type = GroovyKotlinMarkedBillingService
+        List<String> names = type.declaredMethods*.name.findAll { it.startsWith('refresh') }.sort()
+
+        expect: 'the interface is a Kotlin one'
+        KMappedMarker.declaredAnnotations*.annotationType()*.name.contains('kotlin.Metadata')
+        names == ['refresh', 'refresh-billing']
+        names.collect { MethodNameFormatter.format(type, it) } == ['refresh', 'refresh-billing']
+    }
+
     static class GroovyBillingService {
+        String refresh() { 'refresh' }
+
+        String "refresh-billing"() { 'refresh-billing' }
+    }
+
+    static class GroovyKotlinMarkedBillingService implements KMappedMarker {
         String refresh() { 'refresh' }
 
         String "refresh-billing"() { 'refresh-billing' }

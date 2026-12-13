@@ -875,6 +875,47 @@ class MicronautOtelKafkaConsumerSpec extends Specification {
         1 * consumer.close()
     }
 
+    void "a worker that iterates a sublist to its end does not leave the last record current for the next task"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def recordA = new ConsumerRecord<String, String>("topic", 0, 0, "a", "value")
+        def recordB = new ConsumerRecord<String, String>("topic", 0, 1, "b", "value")
+        def recordC = new ConsumerRecord<String, String>("topic", 0, 2, "c", "value")
+        def records = new ConsumerRecords<String, String>([(partition): [recordA, recordB, recordC]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-sublist-context")
+        def ended = new AtomicInteger()
+        def worker = Executors.newSingleThreadExecutor()
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> { Context parent, request -> Context.root().with(contextKey, request.record.key()) }
+        processInstrumenter.end(_, _, null, null) >> { ended.incrementAndGet() }
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        def seen = worker.submit({
+            List<String> current = []
+            for (def record : tracedRecords.records(partition).subList(0, 2)) {
+                current << Context.current().get(contextKey)
+            }
+            current
+        } as Callable).get(10, TimeUnit.SECONDS)
+        // an unrelated task on the same pooled thread
+        def nextTaskContext = worker.submit({ Context.current().get(contextKey) } as Callable).get(10, TimeUnit.SECONDS)
+
+        then: 'each record was current while processed, and the worker recovered its context at the end of the sublist'
+        seen == ["a", "b"]
+        nextTaskContext == null
+        ended.get() == 2
+
+        cleanup:
+        worker?.shutdownNow()
+    }
+
     void "a worker that switches from iterating to indexed access no longer sees the iterated record's context"() {
         given:
         def processInstrumenter = Mock(Instrumenter)

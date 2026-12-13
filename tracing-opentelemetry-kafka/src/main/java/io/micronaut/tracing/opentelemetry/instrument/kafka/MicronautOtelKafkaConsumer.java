@@ -653,7 +653,10 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             if (tracedRecords.contains(consumerRecord)) {
                 synchronized (detachedRecordContexts) {
                     if (!closed && !detachedRecordContexts.containsKey(consumerRecord)) {
-                        KafkaTelemetry.ConsumerRecordContext consumerRecordContext = kafkaTelemetry.startConsumerRecordSpan(consumerRecord, consumerGroup, clientId);
+                        // not from the context current on the worker, which can be the one of another record: its
+                        // consumer process span would suppress this one, which is traced from its own headers
+                        KafkaTelemetry.ConsumerRecordContext consumerRecordContext = kafkaTelemetry.startConsumerRecordSpan(
+                            Context.root(), consumerRecord, consumerGroup, clientId);
                         if (consumerRecordContext != null) {
                             detachedRecordContexts.put(consumerRecord, consumerRecordContext);
                         }

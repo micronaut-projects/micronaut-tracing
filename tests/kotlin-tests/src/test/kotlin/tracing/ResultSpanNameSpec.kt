@@ -50,6 +50,8 @@ class ResultSpanNameSpec {
         Assertions.assertEquals("hyphen-name", MethodNameFormatter.format(type, "hyphen-name"))
         Assertions.assertEquals("defaultSpan", MethodNameFormatter.format(ResultSpanSubService::class.java, defaultMethod))
         Assertions.assertEquals("refresh-billing", MethodNameFormatter.format(ResultSpanSubService::class.java, "refresh-billing"))
+        // a Kotlin class whose metadata doesn't declare the name: formatted as without the declaring type
+        Assertions.assertEquals("undeclared", MethodNameFormatter.format(type, "undeclared-d1pmJ48"))
     }
 
     @Test

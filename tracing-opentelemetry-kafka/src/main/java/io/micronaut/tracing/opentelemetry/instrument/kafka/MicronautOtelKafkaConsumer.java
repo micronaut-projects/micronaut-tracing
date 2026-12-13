@@ -80,6 +80,11 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
      */
     private final Map<ConsumerRecord<?, ?>, KafkaTelemetry.ConsumerRecordContext> detachedRecordContexts =
         Collections.synchronizedMap(new IdentityHashMap<>());
+    /**
+     * Whether the consumer is closed, guarded by the lock of {@link #detachedRecordContexts}: a record read by index
+     * on another thread after the final drain starts no process span, which nothing would end.
+     */
+    private boolean closed;
 
     public MicronautOtelKafkaConsumer(Consumer<K, V> consumer, KafkaTelemetry kafkaTelemetry) {
         this.consumer = consumer;
@@ -140,7 +145,7 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
     public ConsumerRecords<K, V> poll(Duration duration) {
         // a poll is a processing boundary: the listener of the previous records has returned
         closeActiveRecordContext();
-        endDetachedRecordContexts();
+        endDetachedRecordContexts(false);
         return traceConsumerRecords(consumer.poll(duration));
     }
 
@@ -350,21 +355,21 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
     @Override
     public void close() {
         closeActiveRecordContext();
-        endDetachedRecordContexts();
+        endDetachedRecordContexts(true);
         consumer.close();
     }
 
     @Override
     public void close(Duration duration) {
         closeActiveRecordContext();
-        endDetachedRecordContexts();
+        endDetachedRecordContexts(true);
         consumer.close(CloseOptions.timeout(duration));
     }
 
     @Override
     public void close(CloseOptions closeOptions) {
         closeActiveRecordContext();
-        endDetachedRecordContexts();
+        endDetachedRecordContexts(true);
         consumer.close(closeOptions);
     }
 
@@ -413,9 +418,15 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             || PropagatedContext.find().orElse(null) == current.propagatedContext;
     }
 
-    private void endDetachedRecordContexts() {
+    /**
+     * Ends the process spans of the records read by index on other threads.
+     *
+     * @param closing Whether the consumer closes: no record read by index afterwards starts a process span
+     */
+    private void endDetachedRecordContexts(boolean closing) {
         List<KafkaTelemetry.ConsumerRecordContext> ended;
         synchronized (detachedRecordContexts) {
+            closed |= closing;
             if (detachedRecordContexts.isEmpty()) {
                 return;
             }
@@ -615,6 +626,8 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
 
         private ConsumerRecord<K, V> activateIndexedRecord(ConsumerRecord<K, V> consumerRecord, Object owner) {
             if (Thread.currentThread() != pollingThread) {
+                // switching to indexed access is a processing boundary for a record this thread iterated
+                closeActiveRecordContext();
                 // no processing boundary tells when another thread is done with an indexed record
                 return startDetachedRecord(consumerRecord);
             }
@@ -628,7 +641,8 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
 
         /**
          * Starts the process span of a record read by index on a thread other than the polling thread without making
-         * its context current there. The span ends at the next poll or when the consumer closes.
+         * its context current there. The span ends at the next poll or when the consumer closes; once the consumer
+         * is closed, no span starts.
          *
          * @param consumerRecord The record
          * @return The record
@@ -636,7 +650,7 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
         private ConsumerRecord<K, V> startDetachedRecord(ConsumerRecord<K, V> consumerRecord) {
             if (tracedRecords.contains(consumerRecord)) {
                 synchronized (detachedRecordContexts) {
-                    if (!detachedRecordContexts.containsKey(consumerRecord)) {
+                    if (!closed && !detachedRecordContexts.containsKey(consumerRecord)) {
                         KafkaTelemetry.ConsumerRecordContext consumerRecordContext = kafkaTelemetry.startConsumerRecordSpan(consumerRecord, consumerGroup, clientId);
                         if (consumerRecordContext != null) {
                             detachedRecordContexts.put(consumerRecord, consumerRecordContext);

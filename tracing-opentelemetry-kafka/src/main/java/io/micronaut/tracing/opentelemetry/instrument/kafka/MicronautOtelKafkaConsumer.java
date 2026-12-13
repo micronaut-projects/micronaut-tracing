@@ -42,6 +42,7 @@ import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.AbstractList;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -72,6 +73,13 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
      * be closed on the thread that opened it, so every thread only ever closes its own record context.
      */
     private final ThreadLocal<ActiveRecordContext> activeRecordContext = new ThreadLocal<>();
+    /**
+     * The process spans of records read by index on a thread other than the polling thread. Nothing tells this
+     * wrapper when such a thread is done with the record, so their context is never made current there (it would
+     * leak into the next task of a pooled thread): the spans end at the next poll or when the consumer closes.
+     */
+    private final Map<ConsumerRecord<?, ?>, KafkaTelemetry.ConsumerRecordContext> detachedRecordContexts =
+        Collections.synchronizedMap(new IdentityHashMap<>());
 
     public MicronautOtelKafkaConsumer(Consumer<K, V> consumer, KafkaTelemetry kafkaTelemetry) {
         this.consumer = consumer;
@@ -132,6 +140,7 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
     public ConsumerRecords<K, V> poll(Duration duration) {
         // a poll is a processing boundary: the listener of the previous records has returned
         closeActiveRecordContext();
+        endDetachedRecordContexts();
         return traceConsumerRecords(consumer.poll(duration));
     }
 
@@ -341,18 +350,21 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
     @Override
     public void close() {
         closeActiveRecordContext();
+        endDetachedRecordContexts();
         consumer.close();
     }
 
     @Override
     public void close(Duration duration) {
         closeActiveRecordContext();
+        endDetachedRecordContexts();
         consumer.close(CloseOptions.timeout(duration));
     }
 
     @Override
     public void close(CloseOptions closeOptions) {
         closeActiveRecordContext();
+        endDetachedRecordContexts();
         consumer.close(closeOptions);
     }
 
@@ -380,8 +392,38 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
      */
     private void closeUnwoundRecordContext() {
         ActiveRecordContext current = activeRecordContext.get();
-        if (current != null && Context.current() == current.consumerRecordContext.context()) {
+        if (current != null && isInnermost(current)) {
             close(current);
+        }
+    }
+
+    /**
+     * Whether the record context is still the innermost one: neither the OpenTelemetry context nor the Micronaut
+     * propagated context has been replaced since it was activated. A listener can open a nested Micronaut scope that
+     * only adds an element unrelated to tracing, which keeps the OpenTelemetry context unchanged.
+     *
+     * @param current The record context of the current thread
+     * @return Whether closing it now is in order
+     */
+    private static boolean isInnermost(ActiveRecordContext current) {
+        if (Context.current() != current.consumerRecordContext.context()) {
+            return false;
+        }
+        return current.propagatedContext == null
+            || PropagatedContext.find().orElse(null) == current.propagatedContext;
+    }
+
+    private void endDetachedRecordContexts() {
+        List<KafkaTelemetry.ConsumerRecordContext> ended;
+        synchronized (detachedRecordContexts) {
+            if (detachedRecordContexts.isEmpty()) {
+                return;
+            }
+            ended = new ArrayList<>(detachedRecordContexts.values());
+            detachedRecordContexts.clear();
+        }
+        for (KafkaTelemetry.ConsumerRecordContext recordContext : ended) {
+            kafkaTelemetry.endConsumerRecordSpan(recordContext);
         }
     }
 
@@ -424,16 +466,18 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
      * scoped-value mode only the OpenTelemetry context is made current.</p>
      *
      * @param context The record's OpenTelemetry context
-     * @return The propagated context scope, or {@code null} if propagation is not supported
+     * @return The propagated context to make current, or {@code null} if propagation is not supported
      */
-    @SuppressWarnings("deprecation")
-    private static PropagatedContext.@Nullable Scope propagate(Context context) {
+    private static @Nullable PropagatedContext propagatedContext(Context context) {
         if (PropagatedContextConfiguration.get() != PropagatedContextConfiguration.Mode.THREAD_LOCAL) {
             return null;
         }
-        return PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(context))
-            .propagate();
+        return PropagatedContext.getOrEmpty().plus(new OpenTelemetryPropagationContext(context));
+    }
+
+    @SuppressWarnings("deprecation")
+    private static PropagatedContext.Scope propagate(PropagatedContext propagatedContext) {
+        return propagatedContext.propagate();
     }
 
     private <T> T withInactiveContext(Supplier<T> supplier) {
@@ -451,6 +495,7 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
         private final Set<ConsumerRecord<K, V>> tracedRecords;
         private final @Nullable String consumerGroup;
         private final @Nullable String clientId;
+        private final Thread pollingThread = Thread.currentThread();
 
         private TracingConsumerRecords(Map<TopicPartition, List<ConsumerRecord<K, V>>> recordsByPartition,
                                        Map<TopicPartition, OffsetAndMetadata> nextOffsets,
@@ -569,12 +614,37 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
         }
 
         private ConsumerRecord<K, V> activateIndexedRecord(ConsumerRecord<K, V> consumerRecord, Object owner) {
+            if (Thread.currentThread() != pollingThread) {
+                // no processing boundary tells when another thread is done with an indexed record
+                return startDetachedRecord(consumerRecord);
+            }
             ActiveRecordContext current = activeRecordContext.get();
             if (current != null && current.consumerRecord == consumerRecord) {
                 // repeated indexed access to the record being processed: keep its current process span
                 return consumerRecord;
             }
             return activateNextRecord(consumerRecord, owner);
+        }
+
+        /**
+         * Starts the process span of a record read by index on a thread other than the polling thread without making
+         * its context current there. The span ends at the next poll or when the consumer closes.
+         *
+         * @param consumerRecord The record
+         * @return The record
+         */
+        private ConsumerRecord<K, V> startDetachedRecord(ConsumerRecord<K, V> consumerRecord) {
+            if (tracedRecords.contains(consumerRecord)) {
+                synchronized (detachedRecordContexts) {
+                    if (!detachedRecordContexts.containsKey(consumerRecord)) {
+                        KafkaTelemetry.ConsumerRecordContext consumerRecordContext = kafkaTelemetry.startConsumerRecordSpan(consumerRecord, consumerGroup, clientId);
+                        if (consumerRecordContext != null) {
+                            detachedRecordContexts.put(consumerRecord, consumerRecordContext);
+                        }
+                    }
+                }
+            }
+            return consumerRecord;
         }
 
         /**
@@ -599,7 +669,9 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
             Context context = consumerRecordContext.context();
             Scope scope = context.makeCurrent();
             try {
-                return new ActiveRecordContext(consumerRecord, consumerRecordContext, owner, scope, propagate(context));
+                PropagatedContext propagatedContext = propagatedContext(context);
+                PropagatedContext.Scope propagatedContextScope = propagatedContext == null ? null : propagate(propagatedContext);
+                return new ActiveRecordContext(consumerRecord, consumerRecordContext, owner, scope, propagatedContext, propagatedContextScope);
             } catch (RuntimeException | Error e) {
                 scope.close();
                 kafkaTelemetry.endConsumerRecordSpan(consumerRecordContext);
@@ -619,6 +691,7 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
                                        KafkaTelemetry.ConsumerRecordContext consumerRecordContext,
                                        Object owner,
                                        Scope scope,
+                                       @Nullable PropagatedContext propagatedContext,
                                        PropagatedContext.@Nullable Scope propagatedContextScope) {
     }
 }

@@ -26,7 +26,7 @@ class NewSpanOpenTelemetryTraceInterceptorSpec extends Specification {
         def interceptor = new NewSpanOpenTelemetryTraceInterceptor(instrumenter, ConversionService.SHARED)
         def context = Stub(MethodInvocationContext) {
             getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).build()
-            getDeclaringType() >> KotlinResultService
+            getDeclaringType() >> KOTLIN_TYPE
             getMethodName() >> 'hello-d1pmJ48'
             getReturnType() >> ReturnType.of(String)
             getArguments() >> Argument.ZERO_ARGUMENTS
@@ -52,7 +52,7 @@ class NewSpanOpenTelemetryTraceInterceptorSpec extends Specification {
         def interceptor = new NewSpanOpenTelemetryTraceInterceptor(instrumenter, ConversionService.SHARED)
         def context = Stub(MethodInvocationContext) {
             getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).value('helloworld').build()
-            getDeclaringType() >> KotlinResultService
+            getDeclaringType() >> KOTLIN_TYPE
             getMethodName() >> 'hello-d1pmJ48'
             getReturnType() >> ReturnType.of(String)
             getArguments() >> Argument.ZERO_ARGUMENTS
@@ -65,6 +65,9 @@ class NewSpanOpenTelemetryTraceInterceptorSpec extends Specification {
         classAndMethod.methodName() == 'hello#helloworld'
     }
 
-    static class KotlinResultService {
-    }
+    /**
+     * A Kotlin class, whose metadata does not declare the mangled method of the tests; kotlin-stdlib is on the test
+     * runtime classpath only.
+     */
+    static final Class<?> KOTLIN_TYPE = Class.forName('kotlin.Result')
 }

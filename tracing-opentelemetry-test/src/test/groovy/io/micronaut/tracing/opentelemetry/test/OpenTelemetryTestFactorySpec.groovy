@@ -172,6 +172,50 @@ class OpenTelemetryTestFactorySpec extends Specification {
         new TestSpans(exporter).awaitSpans(1, Duration.ZERO)*.name == ["exported"]
     }
 
+    void "a span of an untracked exporter exported once the wait has started is not counted after the deadline"() {
+        given: 'the span is exported while the clock starts, after the snapshot of the spans already exported'
+        InMemorySpanExporter exporter = InMemorySpanExporter.create()
+        Tracer tracer = SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(exporter)).build().get("test")
+        int reads = 0
+        LongSupplier clock = {
+            if (++reads == 1) {
+                tracer.spanBuilder("late").startSpan().end()
+                return 0L
+            }
+            return ms(5)
+        } as LongSupplier
+        TestSpans spans = new TestSpans(exporter, new SpanArrivals(), clock, { } as LongConsumer)
+
+        when:
+        spans.awaitSpans(1, Duration.ofMillis(1))
+
+        then:
+        AssertionError e = thrown()
+        e.message.contains("but got 0")
+    }
+
+    void "the timeout of an untracked exporter reports the spans found before the deadline"() {
+        given: 'one of the two spans is exported during the first wait, and the clock then passes the deadline'
+        InMemorySpanExporter exporter = InMemorySpanExporter.create()
+        Tracer tracer = SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(exporter)).build().get("test")
+        AtomicLong clock = new AtomicLong()
+        TestSpans spans = new TestSpans(exporter, new SpanArrivals(), clock::get, { long nanos ->
+            if (clock.get() == 0L) {
+                tracer.spanBuilder("first").startSpan().end()
+                clock.set(ms(1))
+            } else {
+                clock.set(ms(5))
+            }
+        } as LongConsumer)
+
+        when:
+        spans.awaitSpans(2, Duration.ofMillis(2))
+
+        then:
+        AssertionError e = thrown()
+        e.message.contains("but got 1: [first]")
+    }
+
     void "the span arrival tracker is not a span processor candidate for the application"() {
         given:
         context = ApplicationContext.run(["spec.processor": true])

@@ -31,7 +31,7 @@ class OrderedTracingServerFilterSpec extends Specification {
 
     void "the filter records to the server span in request and response filters"() {
         given:
-        def conditions = new PollingConditions(timeout: 5)
+        PollingConditions conditions = new PollingConditions(timeout: 5)
 
         when:
         String body = client.toBlocking().retrieve("/api/hello")

@@ -43,7 +43,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -111,13 +110,10 @@ public class DefaultOpenTelemetryFactory {
         String applicationName = applicationConfiguration.getName().orElse(null);
         // the map properties with nested entries added for the properties customizers
         Map<String, String> merged = new ConcurrentHashMap<>();
-        // the application name supplied to the properties customizers as the default service name, if it was
-        AtomicReference<String> defaultServiceName = new AtomicReference<>();
 
         AutoConfiguredOpenTelemetrySdkBuilder sdk = AutoConfigureUtil.setConfigPropertiesCustomizer(
             AutoConfiguredOpenTelemetrySdk.builder(),
-            config -> new EnvironmentConfigProperties(environment, config, supplied, merged.keySet(), applicationName,
-                defaultServiceName.get())
+            config -> new EnvironmentConfigProperties(environment, config, supplied, merged.keySet(), applicationName)
         );
 
         if (environment.getProperty(REGISTER_GLOBAL, Boolean.class, false) && !GlobalOpenTelemetry.isSet()) {
@@ -137,12 +133,10 @@ public class DefaultOpenTelemetryFactory {
                 merged.putAll(overrides);
                 if (applicationName != null && isBlank(config.getString(SERVICE_NAME_KEY))
                     && !hasServiceNameAttribute(config, overrides)) {
-                    // the default service name, which a service.name resource attribute set later still replaces.
-                    // A distinct instance, so that the same name returned by a later properties customizer is
-                    // told apart from the default and keeps its precedence over the resource attribute
-                    String serviceName = new String(applicationName);
-                    overrides.put(SERVICE_NAME_KEY, serviceName);
-                    defaultServiceName.set(serviceName);
+                    // the default service name, set for the properties customizers of the application as if it was
+                    // configured: as otel.service.name, it takes precedence over a service.name resource attribute,
+                    // so a customizer that sets another service name returns otel.service.name
+                    overrides.put(SERVICE_NAME_KEY, applicationName);
                 }
                 return overrides;
             })

@@ -3,7 +3,9 @@ package io.micronaut.tracing.opentelemetry.instrument.kafka
 import io.opentelemetry.api.OpenTelemetry
 import org.apache.kafka.clients.consumer.Consumer
 import org.apache.kafka.clients.consumer.ConsumerGroupMetadata
+import org.apache.kafka.clients.producer.Callback
 import org.apache.kafka.clients.producer.Producer
+import org.apache.kafka.clients.producer.ProducerRecord
 import spock.lang.Specification
 
 class MicronautOtelKafkaProducerSpec extends Specification {
@@ -95,6 +97,33 @@ class MicronautOtelKafkaProducerSpec extends Specification {
         then:
         1 * producer.unregisterMetricFromSubscription(null)
 
+    }
+
+    void "an excluded send forwards the callback to the producer"() {
+        given:
+        def configuration = Mock(KafkaTelemetryConfiguration) {
+            getExcludedTopics() >> (['excluded'] as Set)
+            getIncludedTopics() >> ([] as Set)
+        }
+        def telemetry = new KafkaTelemetry(
+                Mock(OpenTelemetry),
+                Mock(io.opentelemetry.instrumentation.api.instrumenter.Instrumenter),
+                Mock(io.opentelemetry.instrumentation.api.instrumenter.Instrumenter),
+                new ArrayList<KafkaTelemetryProducerTracingFilter>(),
+                new ArrayList<KafkaTelemetryConsumerTracingFilter>(),
+                configuration,
+                true
+        )
+        def micronautProducer = new MicronautOtelKafkaProducer(producer, telemetry)
+        def record = new ProducerRecord('excluded', 'key', 'value')
+        Callback callback = { m, e -> }
+
+        when:
+        micronautProducer.send(record, callback)
+
+        then:
+        1 * producer.send(record, callback)
+        0 * producer.send(record)
     }
 
 }

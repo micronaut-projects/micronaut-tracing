@@ -66,6 +66,7 @@ final class EnvironmentConfigProperties implements ConfigProperties {
     private final Set<String> merged;
     @Nullable
     private final String applicationName;
+    private final boolean serviceNameDefaulted;
 
     /**
      * @param environment The Micronaut environment
@@ -73,21 +74,24 @@ final class EnvironmentConfigProperties implements ConfigProperties {
      * @param supplied The properties supplied to OpenTelemetry from the Micronaut environment
      * @param merged The map properties OpenTelemetry resolved with the nested entries added
      * @param applicationName The application name, the default service name
+     * @param serviceNameDefaulted Whether the application name was supplied to the properties customizers as the
+     *                             service name
      */
     EnvironmentConfigProperties(PropertyResolver environment, ConfigProperties fallback, Map<String, String> supplied,
-                                Set<String> merged, @Nullable String applicationName) {
+                                Set<String> merged, @Nullable String applicationName, boolean serviceNameDefaulted) {
         this.environment = environment;
         this.fallback = fallback;
         this.supplied = supplied;
         this.merged = merged;
         this.applicationName = applicationName;
+        this.serviceNameDefaulted = serviceNameDefaulted;
     }
 
     @Override
     @Nullable
     public String getString(String name) {
         String value = resolved(name).getString(name);
-        if (SERVICE_NAME.equals(name) && isBlank(value)) {
+        if (SERVICE_NAME.equals(name) && (isBlank(value) || serviceNameDefaulted && value.equals(applicationName))) {
             // a service.name resource attribute applies when otel.service.name is not set
             return hasServiceNameAttribute() ? null : applicationName;
         }

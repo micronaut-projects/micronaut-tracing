@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -55,6 +56,8 @@ import java.util.stream.Collectors;
 public class DefaultOpenTelemetryFactory {
 
     private static final String RESOURCE_ATTRIBUTES_KEY = "otel.resource.attributes";
+    private static final String SERVICE_NAME_KEY = "otel.service.name";
+    private static final String SERVICE_NAME_ATTRIBUTE = "service.name";
     private static final String DEFAULT_TRACES_EXPORTER = "otel.traces.exporter";
     private static final String DEFAULT_METRICS_EXPORTER = "otel.metrics.exporter";
     private static final String DEFAULT_LOGS_EXPORTER = "otel.logs.exporter";
@@ -108,10 +111,13 @@ public class DefaultOpenTelemetryFactory {
         String applicationName = applicationConfiguration.getName().orElse(null);
         // the map properties with nested entries added for the properties customizers
         Map<String, String> merged = new ConcurrentHashMap<>();
+        // set once the application name is supplied to the properties customizers as the default service name
+        AtomicBoolean serviceNameDefaulted = new AtomicBoolean();
 
         AutoConfiguredOpenTelemetrySdkBuilder sdk = AutoConfigureUtil.setConfigPropertiesCustomizer(
             AutoConfiguredOpenTelemetrySdk.builder(),
-            config -> new EnvironmentConfigProperties(environment, config, supplied, merged.keySet(), applicationName)
+            config -> new EnvironmentConfigProperties(environment, config, supplied, merged.keySet(), applicationName,
+                serviceNameDefaulted.get())
         );
 
         if (environment.getProperty(REGISTER_GLOBAL, Boolean.class, false) && !GlobalOpenTelemetry.isSet()) {
@@ -127,9 +133,15 @@ public class DefaultOpenTelemetryFactory {
             .addPropertiesSupplier(() -> supplied)
             // before the properties customizers of the application, after system properties and environment variables
             .addPropertiesCustomizer(config -> {
-                Map<String, String> nested = nestedMapProperties(environment, config);
-                merged.putAll(nested);
-                return nested;
+                Map<String, String> overrides = nestedMapProperties(environment, config);
+                merged.putAll(overrides);
+                if (applicationName != null && isBlank(config.getString(SERVICE_NAME_KEY))
+                    && !hasServiceNameAttribute(config, overrides)) {
+                    // the default service name, which a service.name resource attribute set later still replaces
+                    overrides.put(SERVICE_NAME_KEY, applicationName);
+                    serviceNameDefaulted.set(true);
+                }
+                return overrides;
             })
             .addTracerProviderCustomizer((tracerProviderBuilder, ignored) -> {
                     if (idGenerator != null) {
@@ -223,6 +235,22 @@ public class DefaultOpenTelemetryFactory {
         }
     }
 
+    private static boolean hasServiceNameAttribute(ConfigProperties config, Map<String, String> overrides) {
+        String attributes = overrides.get(RESOURCE_ATTRIBUTES_KEY);
+        try {
+            Map<String, String> map = attributes != null
+                ? DefaultConfigProperties.createFromMap(Collections.singletonMap(RESOURCE_ATTRIBUTES_KEY, attributes)).getMap(RESOURCE_ATTRIBUTES_KEY)
+                : config.getMap(RESOURCE_ATTRIBUTES_KEY);
+            return !isBlank(map.get(SERVICE_NAME_ATTRIBUTE));
+        } catch (ConfigurationException e) {
+            return false;
+        }
+    }
+
+    private static boolean isBlank(@Nullable String value) {
+        return value == null || value.isBlank();
+    }
+
     private static String normalizeOtelProperty(String property) {
         return property.toLowerCase(Locale.ENGLISH).replace('_', '.');
     }
@@ -231,6 +259,12 @@ public class DefaultOpenTelemetryFactory {
         // a YAML list, for example otel.propagators: [tracecontext, baggage], in the OpenTelemetry list format
         if (value instanceof Collection<?> collection) {
             return collection.stream().map(String::valueOf).collect(Collectors.joining(","));
+        }
+        // a map at the key of a map property, for example otel.resource.attributes: {region: west}
+        if (value instanceof Map<?, ?> map) {
+            return map.entrySet().stream()
+                .map(entry -> entry.getKey() + "=" + entry.getValue())
+                .collect(Collectors.joining(","));
         }
         return String.valueOf(value);
     }

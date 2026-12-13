@@ -903,6 +903,103 @@ class MicronautOtelKafkaConsumerSpec extends Specification {
         worker?.shutdownNow()
     }
 
+    void "a worker that reads the record it iterated by index keeps that record's process span"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def recordA = new ConsumerRecord<String, String>("topic", 0, 0, "a", "value")
+        def records = new ConsumerRecords<String, String>([(partition): [recordA]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-same-record-context")
+        def started = new AtomicInteger()
+        def ended = new AtomicInteger()
+        def worker = Executors.newSingleThreadExecutor()
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> { Context parent, request ->
+            started.incrementAndGet()
+            Context.root().with(contextKey, request.record.key())
+        }
+        processInstrumenter.end(_, _, null, null) >> { ended.incrementAndGet() }
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        def seen = worker.submit({
+            def iterator = tracedRecords.iterator()
+            def iterated = iterator.next()
+            def indexed = tracedRecords.records(partition).get(0)
+            def afterLookup = [iterated.is(recordA), indexed.is(recordA), Context.current().get(contextKey), started.get(), ended.get()]
+            iterator.hasNext()
+            afterLookup + [Context.current().get(contextKey), started.get(), ended.get()]
+        } as Callable).get(10, TimeUnit.SECONDS)
+
+        then: 'the indexed read neither ends the iterated span nor starts another one'
+        seen == [true, true, "a", 1, 0, null, 1, 1]
+
+        cleanup:
+        worker?.shutdownNow()
+    }
+
+    void "a worker that reads another record by index inside its own scope keeps that scope and recovers its context"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def first = new TopicPartition("topic", 0)
+        def second = new TopicPartition("topic", 1)
+        def records = new ConsumerRecords<String, String>([
+                (first): [new ConsumerRecord<String, String>("topic", 0, 0, "a", "value")],
+                (second): [new ConsumerRecord<String, String>("topic", 1, 0, "b", "value")]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-child-scope-record-context")
+        ContextKey<String> childKey = ContextKey.named("test-kafka-child-scope-child-context")
+        ContextKey<String> workerKey = ContextKey.named("test-kafka-child-scope-worker-context")
+        def ended = new AtomicInteger()
+        def worker = Executors.newSingleThreadExecutor()
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> { Context parent, request -> Context.root().with(contextKey, request.record.key()) }
+        processInstrumenter.end(_, _, null, null) >> { ended.incrementAndGet() }
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        def seen = worker.submit({
+            def workerScope = Context.root().with(workerKey, "worker").makeCurrent()
+            try {
+                def iterator = tracedRecords.records(first).iterator()
+                iterator.next()
+                def childScope = Context.current().with(childKey, "child").makeCurrent()
+                tracedRecords.records(second).get(0)
+                def inChild = [Context.current().get(childKey), Context.current().get(contextKey), ended.get()]
+                childScope.close()
+                def afterChild = [Context.current().get(childKey), Context.current().get(contextKey), ended.get()]
+                iterator.hasNext()
+                def afterIterator = [Context.current().get(contextKey), Context.current().get(workerKey), ended.get()]
+                [inChild, afterChild, afterIterator]
+            } finally {
+                workerScope.close()
+            }
+        } as Callable).get(10, TimeUnit.SECONDS)
+
+        then: 'the child scope survives the lookup, and record A ends at the end of its iterator'
+        seen[0] == ["child", "a", 0]
+        seen[1] == [null, "a", 0]
+        seen[2] == [null, "worker", 1]
+
+        when: 'the next poll ends the record read by index'
+        micronautConsumer.poll(Duration.ZERO)
+
+        then:
+        ended.get() == 2
+
+        cleanup:
+        worker?.shutdownNow()
+    }
+
     void "a record read by index on a worker after the consumer closed starts no process span"() {
         given:
         def processInstrumenter = Mock(Instrumenter)

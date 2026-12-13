@@ -1,0 +1,23 @@
+plugins {
+    id 'groovy'
+    id 'io.micronaut.build.internal.tracing-tests'
+}
+
+// The MDC correlation with the OpenTelemetry Logback MDC appender on the classpath: a module of its own, as
+// the presence of the appender changes the default of tracing.opentelemetry.logging.mdc.enabled
+dependencies {
+    testCompileOnly mn.micronaut.inject.groovy
+
+    testImplementation projects.micronautTracingOpentelemetry
+    testImplementation libs.opentelemetry.instrumentation.logback.mdc
+    testImplementation libs.opentelemetry.sdk
+    testImplementation libs.opentelemetry.sdk.testing
+    testImplementation mnTest.micronaut.test.spock
+
+    testRuntimeOnly mnTest.junit.platform.launcher
+    testRuntimeOnly mnLogging.logback.classic
+}
+
+test {
+    useJUnitPlatform()
+}

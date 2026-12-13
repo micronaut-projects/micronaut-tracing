@@ -16,6 +16,7 @@ import io.micronaut.websocket.annotation.OnError
 import io.micronaut.websocket.annotation.OnMessage
 import io.micronaut.websocket.annotation.OnOpen
 import io.micronaut.websocket.annotation.ServerWebSocket
+import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.StatusCode
 import io.opentelemetry.sdk.trace.data.SpanData
@@ -252,6 +253,33 @@ class WebSocketSpanSpec extends Specification {
         SpanData work = spans.finishedSpans().find { it.name.endsWith('#async-work') }
         work.parentSpanId == message.spanId
         server.runningSpanId == work.spanId
+
+        cleanup:
+        client?.close()
+    }
+
+    void 'an @Async CompletionStage handler on an executor that does not propagate the context runs in its span'() {
+        given:
+        start([
+            'micronaut.executors.ws-worker.type'             : 'fixed',
+            'micronaut.executors.ws-worker.number-of-threads': 1,
+            'micronaut.executors.ws-worker.propagate-context': false
+        ])
+
+        when:
+        EchoClient client = Flux.from(webSocketClient.connect(EchoClient, '/async-future/lobby')).blockFirst()
+        client.send('hello')
+
+        then: 'a span started in the handler is a child of the span of the message, which ends when the stage completes'
+        client.replies.poll(10, TimeUnit.SECONDS) == 'hello'
+        SpanData message = span('MESSAGE /async-future/{room}', AsyncFutureServer.name)
+        new PollingConditions(timeout: 10).eventually {
+            assert spans.finishedSpans().find { it.name == 'future-work' }
+        }
+        SpanData work = spans.finishedSpans().find { it.name == 'future-work' }
+        work.traceId == message.traceId
+        work.parentSpanId == message.spanId
+        message.endEpochNanos >= work.endEpochNanos
 
         cleanup:
         client?.close()
@@ -495,6 +523,24 @@ class WebSocketSpanSpec extends Specification {
                 throw new IllegalStateException('flux boom')
             }
             Flux.from(session.send(message))
+        }
+    }
+
+    @Requires(property = 'spec.name', value = SPEC_NAME)
+    @ServerWebSocket('/async-future/{room}')
+    static class AsyncFutureServer {
+
+        private final OpenTelemetry openTelemetry
+
+        AsyncFutureServer(OpenTelemetry openTelemetry) {
+            this.openTelemetry = openTelemetry
+        }
+
+        @Async('ws-worker')
+        @OnMessage
+        CompletionStage<String> onMessage(String room, String message, WebSocketSession session) {
+            openTelemetry.getTracer('spec').spanBuilder('future-work').startSpan().end()
+            session.sendAsync(message)
         }
     }
 

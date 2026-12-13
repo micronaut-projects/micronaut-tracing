@@ -13,6 +13,8 @@ import io.opentelemetry.context.Context
 import io.opentelemetry.context.ContextKey
 import io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
+import org.reactivestreams.Publisher
+import reactor.core.publisher.Mono
 import spock.lang.Specification
 import spock.lang.Unroll
 
@@ -119,6 +121,44 @@ class NewSpanOpenTelemetryTraceInterceptorSpec extends Specification {
 
         where:
         [mode, failing] << [[PropagatedContextConfiguration.Mode.SCOPED_VALUE, PropagatedContextConfiguration.Mode.THREAD_LOCAL], [false, true]].combinations()
+    }
+
+    @Unroll
+    void 'a reactive method runs in its span (#mode)'() {
+        given:
+        PropagatedContextConfiguration.set(mode)
+        ContextKey<String> key = ContextKey.named('span')
+        List<String> currentInMethod = []
+        Instrumenter<ClassAndMethod, Object> instrumenter = Mock()
+        def interceptor = new NewSpanOpenTelemetryTraceInterceptor(instrumenter, ConversionService.SHARED)
+        def context = Stub(MethodInvocationContext) {
+            getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).build()
+            getDeclaringType() >> KotlinResultService
+            getMethodName() >> 'reactive'
+            getReturnType() >> ReturnType.of(Mono, Argument.of(String))
+            getArguments() >> Argument.ZERO_ARGUMENTS
+            getParameterValues() >> ([] as Object[])
+            proceed() >> {
+                currentInMethod << currentValue(key)
+                Mono.just('hello')
+            }
+        }
+
+        when:
+        def result = Mono.from(interceptor.intercept(context) as Publisher).block()
+
+        then:
+        result == 'hello'
+        currentInMethod == ['child']
+        1 * instrumenter.shouldStart(_, _) >> true
+        1 * instrumenter.start(_, _) >> { Context parent, ClassAndMethod method -> parent.with(key, 'child') }
+        1 * instrumenter.end(_, _, 'hello', null)
+
+        cleanup:
+        PropagatedContextConfiguration.reset()
+
+        where:
+        mode << [PropagatedContextConfiguration.Mode.SCOPED_VALUE, PropagatedContextConfiguration.Mode.THREAD_LOCAL]
     }
 
     private static String currentValue(ContextKey<String> key) {

@@ -2,6 +2,7 @@ package io.micronaut.tracing.opentelemetry.instrument.kafka
 
 import io.micronaut.core.propagation.PropagatedContext
 import io.micronaut.core.propagation.PropagatedContextConfiguration
+import io.micronaut.core.propagation.PropagatedContextElement
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
 import io.opentelemetry.api.OpenTelemetry
 import io.opentelemetry.context.Context
@@ -19,8 +20,8 @@ import org.apache.kafka.common.TopicPartition
 import spock.lang.Specification
 
 import java.time.Duration
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -799,7 +800,7 @@ class MicronautOtelKafkaConsumerSpec extends Specification {
         2 * processInstrumenter.end(_, _, null, null)
     }
 
-    void "records handed off to a worker thread keep their context on each thread"() {
+    void "a record read by index on a pooled worker does not leave its context current for the next task"() {
         given:
         def processInstrumenter = Mock(Instrumenter)
         def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
@@ -809,43 +810,102 @@ class MicronautOtelKafkaConsumerSpec extends Specification {
         ContextKey<String> contextKey = ContextKey.named("test-kafka-handoff-context")
         def recordContext = Context.root().with(contextKey, "active")
         def ended = new AtomicInteger()
-        def workerProcessing = new CountDownLatch(1)
-        def polledAgain = new CountDownLatch(1)
-        def workerContexts = new CopyOnWriteArrayList<String>()
+        def started = new AtomicInteger()
+        def worker = Executors.newSingleThreadExecutor()
 
         consumer.poll(Duration.ZERO) >> records
         consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
         consumer.metrics() >> Collections.emptyMap()
         processInstrumenter.shouldStart(_, _) >> true
-        processInstrumenter.start(_, _) >> recordContext
+        processInstrumenter.start(_, _) >> { started.incrementAndGet(); recordContext }
         processInstrumenter.end(_, _, null, null) >> { ended.incrementAndGet() }
 
         when:
         def tracedRecords = micronautConsumer.poll(Duration.ZERO)
-        def worker = Thread.start {
+        def processed = worker.submit({
             def partitionRecords = tracedRecords.records(partition)
-            partitionRecords.get(0)
-            workerContexts << Context.current().get(contextKey)
-            workerProcessing.countDown()
-            polledAgain.await(10, TimeUnit.SECONDS)
-            workerContexts << Context.current().get(contextKey)
-            // the worker reaches the end of its records
-            partitionRecords.iterator().hasNext()
-            workerContexts << Context.current().get(contextKey)
-        }
-        workerProcessing.await(10, TimeUnit.SECONDS)
+            def first = partitionRecords.get(0)
+            def again = partitionRecords.get(0)
+            [first.is(record) && again.is(record), Context.current().get(contextKey)]
+        } as Callable).get(10, TimeUnit.SECONDS)
+        // an unrelated task on the same pooled thread, without any other call to the consumer
+        def nextTaskContext = worker.submit({ Context.current().get(contextKey) } as Callable).get(10, TimeUnit.SECONDS)
+        def endedBeforePoll = ended.get()
         micronautConsumer.poll(Duration.ZERO)
-        def pollingThreadContext = Context.current().get(contextKey)
-        def endedAfterPoll = ended.get()
-        polledAgain.countDown()
-        worker.join()
 
         then:
-        pollingThreadContext == null
-        endedAfterPoll == 0
-        workerContexts == ["active", "active", null]
+        processed == [true, null]
+        nextTaskContext == null
+        started.get() == 1
+        endedBeforePoll == 0
         ended.get() == 1
         Context.current().get(contextKey) == null
+
+        cleanup:
+        worker?.shutdownNow()
+    }
+
+    void "a record read by index on a worker ends its process span when the consumer closes"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def records = new ConsumerRecords<String, String>([(partition): [new ConsumerRecord<String, String>("topic", 0, 0, "key", "value")]], [:])
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> Context.root()
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        Thread.start { tracedRecords.records(partition).get(0) }.join()
+        micronautConsumer.close()
+
+        then:
+        1 * processInstrumenter.end(_, _, null, null)
+        1 * consumer.close()
+    }
+
+    void "commit inside a nested Micronaut scope that only adds a non-tracing element leaves the record context open"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def records = new ConsumerRecords<String, String>([(partition): [new ConsumerRecord<String, String>("topic", 0, 0, "key", "value")]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-commit-nested-micronaut-context")
+        def marker = new MarkerElement()
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> Context.root().with(contextKey, "active")
+
+        when:
+        def iterator = micronautConsumer.poll(Duration.ZERO).iterator()
+        iterator.next()
+        def nested = PropagatedContext.get().plus(marker).propagate()
+        micronautConsumer.commitSync()
+
+        then:
+        1 * consumer.commitSync()
+        0 * processInstrumenter.end(_, _, _, _)
+        Context.current().get(contextKey) == "active"
+        PropagatedContext.find().flatMap { it.find(MarkerElement) }.orElse(null).is(marker)
+
+        when:
+        nested.close()
+        iterator.hasNext()
+
+        then:
+        1 * processInstrumenter.end(_, _, null, null)
+        Context.current().get(contextKey) == null
+        !PropagatedContext.find().isPresent()
+    }
+
+    static final class MarkerElement implements PropagatedContextElement {
     }
 
     void "commit inside a listener child span leaves the record context to the next processing boundary"() {

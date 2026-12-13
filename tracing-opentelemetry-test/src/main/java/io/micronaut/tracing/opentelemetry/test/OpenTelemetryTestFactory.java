@@ -79,16 +79,26 @@ public final class OpenTelemetryTestFactory {
     }
 
     /**
-     * Adds a {@link SimpleSpanProcessor} exporting to the in-memory span exporter.
+     * @return the arrivals of the spans at the in-memory span exporter
+     */
+    @Singleton
+    SpanArrivals spanArrivals() {
+        return new SpanArrivals();
+    }
+
+    /**
+     * Adds a {@link SimpleSpanProcessor} exporting to the in-memory span exporter, then the processor recording
+     * when the spans reached it.
      *
      * @param exporter the in-memory span exporter
+     * @param arrivals the arrivals of the spans at the exporter
      * @return the customizer
      */
     @Singleton
     @Named("inMemorySpanExporter")
-    OpenTelemetryBuilderCustomizer inMemorySpanExporterCustomizer(InMemorySpanExporter exporter) {
+    OpenTelemetryBuilderCustomizer inMemorySpanExporterCustomizer(InMemorySpanExporter exporter, SpanArrivals arrivals) {
         return builder -> builder.addTracerProviderCustomizer((tracerProviderBuilder, ignored) ->
-            tracerProviderBuilder.addSpanProcessor(SimpleSpanProcessor.create(exporter)));
+            tracerProviderBuilder.addSpanProcessor(SimpleSpanProcessor.create(exporter)).addSpanProcessor(arrivals));
     }
 
     /**

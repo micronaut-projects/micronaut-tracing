@@ -217,6 +217,37 @@ class OpenTracingFilterSubscriptionSpec extends Specification {
         secondHeaders.find { it.key.equalsIgnoreCase('Cookie') }.value.join(';').split(';')*.trim().toSet() == ['a=1', 'b=2'] as Set
     }
 
+    void 'an overlapping attempt keeps cookies that share a name, in their order'() {
+        given:
+        def filter = new OpenTracingClientFilter(tracer, ConversionService.SHARED, null)
+        def request = HttpRequest.GET('/overlapping-same-name-cookies').header('Cookie', 'a=1; a=2')
+        def secondSent = new CountDownLatch(1)
+        Map<Integer, Map<String, List<String>>> sentHeaders = new ConcurrentHashMap<>()
+        def attempts = new AtomicInteger()
+        def chain = { MutableHttpRequest<?> req ->
+            int attempt = attempts.getAndIncrement()
+            if (attempt == 0) {
+                return Mono.fromCallable {
+                    assert secondSent.await(10, TimeUnit.SECONDS)
+                    HttpResponse.ok()
+                }.subscribeOn(Schedulers.boundedElastic())
+            }
+            sentHeaders[attempt] = req.headers.asMap()
+            secondSent.countDown()
+            Mono.just(HttpResponse.ok())
+        } as ClientFilterChain
+
+        when:
+        def publisher = filter.doFilter(request, chain)
+        def first = Mono.from(publisher).toFuture()
+        def second = Mono.from(publisher).block()
+        first.get(10, TimeUnit.SECONDS)
+
+        then:
+        second.status().code == 200
+        sentHeaders[1].find { it.key.equalsIgnoreCase('Cookie') }.value == ['a=1; a=2']
+    }
+
     static class CallerElement implements PropagatedContextElement {
     }
 }

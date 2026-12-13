@@ -25,6 +25,7 @@ import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.tracing.annotation.NewSpan;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
+import io.micronaut.tracing.util.PropagatedContextPublisher;
 import io.micronaut.tracing.util.TracedMethod;
 import io.micronaut.tracing.util.TracedMethodCache;
 import io.opentelemetry.api.trace.Span;
@@ -36,6 +37,7 @@ import jakarta.inject.Named;
 import jakarta.inject.Singleton;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
@@ -89,47 +91,67 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         InterceptedMethod interceptedMethod = InterceptedMethod.of(context, conversionService);
         final Context newContext = instrumenter.start(currentContext, classAndMethod);
         SpanEnd spanEnd = new SpanEnd(instrumenter, newContext, classAndMethod);
-        try (PropagatedContext.Scope ignore = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(newContext))
-            .propagate()) {
-
-            tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
-
-            switch (interceptedMethod.resultType()) {
-                case PUBLISHER -> {
-                    Publisher<?> publisher = interceptedMethod.interceptResultAsPublisher();
-                    // end the span exactly once, on the terminal signal: completion, error or cancellation. A
-                    // single result is observed without cancelling the upstream after its item, so a caller of an
-                    // @SingleResult Publisher still sees an error that follows the item; the span ends with the
-                    // item on completion, or on the cancellation of a Mono after its item
-                    Flux<?> flux = method.single
-                        ? Flux.defer(() -> {
-                            // the item of this subscription: only the guard that ends the span is shared
-                            AtomicReference<Object> item = new AtomicReference<>();
-                            return Flux.from(publisher)
-                                .doOnNext(value -> item.compareAndSet(null, value))
-                                .doOnComplete(() -> spanEnd.success(item.get()))
-                                .doOnCancel(() -> spanEnd.success(item.get()));
-                        })
-                        : Flux.from(publisher).doOnComplete(spanEnd).doOnCancel(spanEnd);
-                    return interceptedMethod.handleResult(flux.doOnError(spanEnd));
-                }
-                case COMPLETION_STAGE -> {
-                    return interceptedMethod.handleResult(
-                        interceptedMethod.interceptResultAsCompletionStage().whenComplete(spanEnd::end));
-                }
-                case SYNCHRONOUS -> {
-                    Object response = context.proceed();
-                    spanEnd.success(response);
-                    return response;
-                }
-                default -> {
-                    return interceptedMethod.unsupported();
+        PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
+            .plus(new OpenTelemetryPropagationContext(newContext));
+        try {
+            if (PropagatedContext.supportsScopes()) {
+                // thread-local mode: a scope avoids allocating a capturing callback on every call
+                try (var _ = spanPropagatedContext.propagate()) {
+                    return proceedInSpan(context, method, interceptedMethod, newContext, spanEnd, spanPropagatedContext);
                 }
             }
+            // the scoped-value propagation mode doesn't support scopes, so it needs a callback
+            return spanPropagatedContext.propagate(() -> proceedInSpan(context, method, interceptedMethod,
+                newContext, spanEnd, spanPropagatedContext));
         } catch (Exception e) {
             spanEnd.accept(e);
             return interceptedMethod.handleException(e);
+        }
+    }
+
+    @Nullable
+    private static Object proceedInSpan(MethodInvocationContext<Object, Object> context,
+                                        NewSpanMethod method,
+                                        InterceptedMethod interceptedMethod,
+                                        Context newContext,
+                                        SpanEnd spanEnd,
+                                        PropagatedContext spanPropagatedContext) {
+        tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
+
+        switch (interceptedMethod.resultType()) {
+            case PUBLISHER -> {
+                Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
+                    spanPropagatedContext, NewSpanOpenTelemetryTraceInterceptor::withCurrentOpenTelemetryContext);
+                // end the span exactly once, on the terminal signal: completion, error or cancellation. A
+                // single result is observed without cancelling the upstream after its item, so a caller of an
+                // @SingleResult Publisher still sees an error that follows the item; the span ends with the
+                // item on completion. Mono.fromDirect passes every signal through, so a Mono is not cancelled
+                // after its value either
+                Flux<?> flux = method.single
+                    ? Flux.defer(() -> {
+                        // the item of this subscription: only the guard that ends the span is shared
+                        AtomicReference<Object> item = new AtomicReference<>();
+                        return Flux.from(publisher)
+                            .doOnNext(value -> item.compareAndSet(null, value))
+                            .doOnComplete(() -> spanEnd.success(item.get()))
+                            .doOnCancel(() -> spanEnd.success(item.get()));
+                    })
+                    : Flux.from(publisher).doOnComplete(spanEnd).doOnCancel(spanEnd);
+                flux = flux.doOnError(spanEnd);
+                return interceptedMethod.handleResult(method.single ? Mono.fromDirect(flux) : flux);
+            }
+            case COMPLETION_STAGE -> {
+                return interceptedMethod.handleResult(
+                    interceptedMethod.interceptResultAsCompletionStage().whenComplete(spanEnd::end));
+            }
+            case SYNCHRONOUS -> {
+                Object response = context.proceed();
+                spanEnd.success(response);
+                return response;
+            }
+            default -> {
+                return interceptedMethod.unsupported();
+            }
         }
     }
 
@@ -173,6 +195,28 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         // also an @SingleResult publisher, the default value of the annotation included
         boolean single = context.getReturnType().isSingleResult();
         return new NewSpanMethod(tracedMethod, classAndMethod, synchronous, single);
+    }
+
+    /**
+     * Completes the propagated context of the caller of a reactive method with its current OpenTelemetry
+     * context, when it has no OpenTelemetry element (e.g. a call outside of an HTTP request) or one that is not
+     * current (e.g. a child span the caller made current with {@code makeCurrent()}), so that the downstream
+     * callbacks run in the context of the caller, not in the span of the method.
+     *
+     * @param callerContext the propagated context of the caller
+     * @return the propagated context of the caller, with its OpenTelemetry context
+     */
+    private static PropagatedContext withCurrentOpenTelemetryContext(PropagatedContext callerContext) {
+        Context current = Context.current();
+        OpenTelemetryPropagationContext element = callerContext.findOrNull(OpenTelemetryPropagationContext.class);
+        if (element == null) {
+            return callerContext.plus(new OpenTelemetryPropagationContext(current));
+        }
+        if (element.context() == current) {
+            return callerContext;
+        }
+        // the caller made a context current without propagating it, e.g. a child span with makeCurrent()
+        return callerContext.replace(element, new OpenTelemetryPropagationContext(current));
     }
 
     /**

@@ -22,6 +22,7 @@ import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import reactor.core.publisher.Mono
 import reactor.core.scheduler.Schedulers
 import spock.lang.Specification
+import spock.util.concurrent.PollingConditions
 
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -176,6 +177,11 @@ class TracingReactivePublisherSpec extends Specification {
 
         then:
         1 * delegate.publish(_) >> Mono.empty()
+
+        and: "the producer span ends in doFinally, which can run after block() returned"
+        new PollingConditions(timeout: 5).eventually {
+            assert exporter.finishedSpanItems.any { it.name == "rabbitmq publish" }
+        }
         def producer = exporter.finishedSpanItems.find { it.name == "rabbitmq publish" }
         producer.traceId == parent.spanContext.traceId
         producer.parentSpanId == parent.spanContext.spanId

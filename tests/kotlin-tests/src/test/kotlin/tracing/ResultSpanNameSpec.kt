@@ -51,6 +51,22 @@ class ResultSpanNameSpec {
         Assertions.assertEquals("defaultSpan", MethodNameFormatter.format(ResultSpanSubService::class.java, defaultMethod))
         Assertions.assertEquals("refresh-billing", MethodNameFormatter.format(ResultSpanSubService::class.java, "refresh-billing"))
     }
+
+    @Test
+    fun `formatter keeps backtick property getters that look mangled when the declaring type is known`() {
+        val type = ResultSpanService::class.java
+        val methodNames = type.declaredMethods.map { it.name }.toSet()
+        val mangledGetter = methodNames.single { it.startsWith("getBilling-") }
+        val mangledSetter = methodNames.single { it.startsWith("setBilling-") }
+
+        Assertions.assertTrue(methodNames.contains("getTotal"))
+        Assertions.assertTrue(methodNames.contains("getTotal-billing"))
+        Assertions.assertEquals("getTotal", MethodNameFormatter.format(type, "getTotal"))
+        Assertions.assertEquals("getTotal-billing", MethodNameFormatter.format(type, "getTotal-billing"))
+        Assertions.assertEquals("getTotal-billing", MethodNameFormatter.format(ResultSpanSubService::class.java, "getTotal-billing"))
+        Assertions.assertEquals("getBilling", MethodNameFormatter.format(type, mangledGetter))
+        Assertions.assertEquals("setBilling", MethodNameFormatter.format(type, mangledSetter))
+    }
 }
 
 open class ResultSpanService {
@@ -67,6 +83,15 @@ open class ResultSpanService {
     open fun refresh(id: BillingId): String = id.value
 
     open fun `refresh-billing`(): String = "hello"
+
+    @get:NewSpan
+    open val total: String = "total"
+
+    @get:NewSpan
+    open val `total-billing`: String = "total-billing"
+
+    @get:NewSpan
+    open var billing: BillingId = BillingId("billing")
 }
 
 open class CustomResultSpanService {

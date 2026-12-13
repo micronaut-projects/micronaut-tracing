@@ -84,7 +84,7 @@ otel:
 
 | `tracing.opentelemetry.inspector.max-spans-per-trace`
 | `2000`
-| The maximum number of spans retained per trace. Further spans are counted in `droppedSpanCount`. The first local root span of a trace is always retained.
+| The maximum number of spans retained per trace. Further spans are counted in `droppedSpanCount`. The earliest-starting local root span of a trace is always retained: one that starts earlier but ends later takes the place of the previous one.
 
 | `tracing.opentelemetry.inspector.max-attribute-length`
 | `1024`
@@ -97,6 +97,6 @@ otel:
 
 == Memory and performance
 
-Memory use is bounded: at most `max-traces` completed and `max-pending-traces` pending traces, each with at most `max-spans-per-trace` spans plus one (the first local root span is always kept, so that the summary reflects the request), with string attribute values of at most `max-attribute-length` characters, array attribute values of at most `max-attribute-array-length` elements, and span names, event names, attribute keys, instrumentation scope names and service names of at most 1024 characters. The number of attributes, events and links per span is bounded by the OpenTelemetry SDK span limits (128 each by default). Each ended span is copied into an immutable snapshot when it ends, before a single lock is taken to add it to its trace, so the lock is held only for the bookkeeping.
+Memory use is bounded: at most `max-traces` completed and `max-pending-traces` pending traces, each with at most `max-spans-per-trace` spans plus one (the earliest-starting local root span is always kept, so that the summary reflects the request), with string attribute values of at most `max-attribute-length` characters, array attribute values of at most `max-attribute-array-length` elements, and span names, event names, attribute keys, instrumentation scope names and service names of at most 1024 characters. The number of attributes, events and links per span is bounded by the OpenTelemetry SDK span limits (128 each by default). Each ended span is copied into an immutable snapshot when it ends, before a single lock is taken to add it to its trace, so the lock is held only for the bookkeeping.
 
 This overhead is acceptable during development but not in production, which is why the inspector is disabled outside the `dev` environment by default. Do not enable it in production, and do not expose the `traces` endpoint publicly.

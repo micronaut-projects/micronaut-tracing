@@ -44,7 +44,7 @@ import java.util.Optional;
  *
  * <p>Memory is bounded by {@link TraceInspectorConfiguration#getMaxTraces()} completed traces plus
  * {@link TraceInspectorConfiguration#getMaxPendingTraces()} pending traces, each with at most
- * {@link TraceInspectorConfiguration#getMaxSpansPerTrace()} spans (plus their first local root span), string
+ * {@link TraceInspectorConfiguration#getMaxSpansPerTrace()} spans (plus their earliest-starting local root span), string
  * attribute values of at most {@link TraceInspectorConfiguration#getMaxAttributeLength()} characters, array
  * attribute values of at most {@link TraceInspectorConfiguration#getMaxAttributeArrayLength()} elements, and span
  * and event names, attribute keys, instrumentation scope names and service names of at most 1024 characters.
@@ -425,9 +425,14 @@ public final class DefaultTraceInspector implements TraceInspector {
                     return;
                 }
                 if (root != null) {
-                    // at capacity, an earlier local root that completes later takes the place of the previous one
+                    // at capacity, an earlier local root that completes later takes the place of the previous one,
+                    // and the end of the trace is the latest end of the retained spans
                     spans.remove(root);
                     droppedSpanCount++;
+                    endEpochNanos = Long.MIN_VALUE;
+                    for (InspectedSpan retained : spans) {
+                        endEpochNanos = Math.max(endEpochNanos, retained.endEpochNanos());
+                    }
                 }
             }
             spans.add(span);

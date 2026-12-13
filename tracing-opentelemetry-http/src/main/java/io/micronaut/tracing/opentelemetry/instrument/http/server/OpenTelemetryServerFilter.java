@@ -198,18 +198,6 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     }
 
     /**
-     * Ends the server span with the response, after the response filters ordered after this filter.
-     *
-     * @param request  The request
-     * @param response The response
-     */
-    public void endSpan(HttpRequest<?> request, HttpResponse<?> response) {
-        if (request.getAttribute(SPAN).orElse(null) instanceof ServerSpan span) {
-            span.end(request, response);
-        }
-    }
-
-    /**
      * Ends the server span with the response. The span is looked up in the propagated context when a filter
      * ordered after this one replaced the request.
      *

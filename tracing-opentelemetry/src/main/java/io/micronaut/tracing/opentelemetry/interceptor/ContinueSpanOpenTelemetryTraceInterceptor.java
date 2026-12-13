@@ -59,10 +59,12 @@ public final class ContinueSpanOpenTelemetryTraceInterceptor extends AbstractOpe
     @Override
     public Object intercept(MethodInvocationContext<Object, Object> context) {
         Context currentContext = Context.current();
-        if (currentContext != Context.root()) {
+        // a context without a recording span, e.g. one holding only baggage, drops the attributes anyway
+        Span span = Span.fromContext(currentContext);
+        if (span.isRecording()) {
             TracedMethod tracedMethod = tracedMethods.get(context);
             if (tracedMethod.getTagIndexes().length > 0) {
-                tagArguments(Span.fromContext(currentContext), tracedMethod, context.getParameterValues());
+                tagArguments(span, tracedMethod, context.getParameterValues());
             }
         }
         return context.proceed();

@@ -45,4 +45,22 @@ class TracedMethodSpec extends Specification {
         expect:
         MethodNameFormatter.format('lookup-gjfpqcc') == 'lookup'
     }
+
+    void 'the source method name is the compile time one when present'() {
+        given:
+        ExecutableMethod precomputed = Stub() {
+            getAnnotation(SpanMetadata) >> AnnotationValue.builder(SpanMetadata).member(SpanMetadata.MEMBER_METHOD, 'lookup').build()
+            getMethodName() >> 'lookup-gjfpqcc'
+        }
+        ExecutableMethod runtime = Stub() {
+            getDeclaringType() >> TracedMethodSpec
+            getAnnotation(SpanMetadata) >> null
+            getMethodName() >> 'hello-d1pmJ48'
+        }
+
+        expect:
+        TracedMethod.methodName(precomputed) == 'lookup'
+        // a method declared outside Kotlin keeps its literal name
+        TracedMethod.methodName(runtime) == 'hello-d1pmJ48'
+    }
 }

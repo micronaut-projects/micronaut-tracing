@@ -25,6 +25,7 @@ import io.opentelemetry.api.trace.TracerProvider;
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk;
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdkBuilder;
 import io.opentelemetry.sdk.autoconfigure.internal.AutoConfigureUtil;
+import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigurationException;
 import io.opentelemetry.sdk.autoconfigure.spi.internal.DefaultConfigProperties;
 import io.opentelemetry.sdk.trace.IdGenerator;
@@ -37,9 +38,11 @@ import org.jspecify.annotations.Nullable;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -58,7 +61,7 @@ public class DefaultOpenTelemetryFactory {
     private static final String REGISTER_GLOBAL = "otel.register.global";
     private static final String NONE = "none";
     /**
-     * The map properties of the OpenTelemetry SDK whose nested configuration properties customizers see.
+     * The map properties whose nested configuration properties customizers see.
      */
     private static final List<String> MAP_PROPERTIES = List.of(
         RESOURCE_ATTRIBUTES_KEY,
@@ -103,10 +106,12 @@ public class DefaultOpenTelemetryFactory {
         otel.putIfAbsent(DEFAULT_LOGS_EXPORTER, NONE);
         Map<String, String> supplied = Collections.unmodifiableMap(otel);
         String applicationName = applicationConfiguration.getName().orElse(null);
+        // the map properties with nested entries added for the properties customizers
+        Map<String, String> merged = new ConcurrentHashMap<>();
 
         AutoConfiguredOpenTelemetrySdkBuilder sdk = AutoConfigureUtil.setConfigPropertiesCustomizer(
             AutoConfiguredOpenTelemetrySdk.builder(),
-            config -> new EnvironmentConfigProperties(environment, config, supplied, applicationName)
+            config -> new EnvironmentConfigProperties(environment, config, supplied, merged.keySet(), applicationName)
         );
 
         if (environment.getProperty(REGISTER_GLOBAL, Boolean.class, false) && !GlobalOpenTelemetry.isSet()) {
@@ -120,6 +125,12 @@ public class DefaultOpenTelemetryFactory {
                 return resource;
             })
             .addPropertiesSupplier(() -> supplied)
+            // before the properties customizers of the application, after system properties and environment variables
+            .addPropertiesCustomizer(config -> {
+                Map<String, String> nested = nestedMapProperties(environment, config);
+                merged.putAll(nested);
+                return nested;
+            })
             .addTracerProviderCustomizer((tracerProviderBuilder, ignored) -> {
                     if (idGenerator != null) {
                         tracerProviderBuilder.setIdGenerator(idGenerator);
@@ -160,16 +171,39 @@ public class DefaultOpenTelemetryFactory {
         environment.getProperty(RESOURCE_ATTRIBUTES_KEY, String.class).ifPresent(attributes ->
             otel.putIfAbsent(RESOURCE_ATTRIBUTES_KEY, attributes)
         );
-        // the effective map, nested entries included, so that properties customizers see it, and a value they
-        // return replaces it
+        return otel;
+    }
+
+    /**
+     * Adds the nested map entries of the Micronaut environment to the map properties resolved by OpenTelemetry,
+     * system properties and environment variables included, so that properties customizers see them, and a value
+     * they return replaces them. A value that is not a valid map stays as it is, so that a properties customizer
+     * can still replace it.
+     *
+     * @param environment The Micronaut environment
+     * @param config      The properties resolved by OpenTelemetry
+     * @return The map properties with their nested entries
+     */
+    private static Map<String, String> nestedMapProperties(Environment environment, ConfigProperties config) {
+        Map<String, String> overrides = new HashMap<>();
         for (String name : MAP_PROPERTIES) {
-            Map<String, String> map = EnvironmentConfigProperties.environmentMap(environment, name);
-            String value = map == null ? null : otelMapValue(name, map);
-            if (value != null) {
-                otel.put(name, value);
+            Map<String, Object> nested = environment.getProperties(name, StringConvention.RAW);
+            if (nested.isEmpty()) {
+                continue;
+            }
+            Map<String, String> map;
+            try {
+                map = new LinkedHashMap<>(config.getMap(name));
+            } catch (ConfigurationException e) {
+                continue;
+            }
+            nested.forEach((key, value) -> map.put(key, String.valueOf(value)));
+            String value = otelMapValue(name, map);
+            if (value != null && !value.equals(config.getString(name))) {
+                overrides.put(name, value);
             }
         }
-        return otel;
+        return overrides;
     }
 
     /**

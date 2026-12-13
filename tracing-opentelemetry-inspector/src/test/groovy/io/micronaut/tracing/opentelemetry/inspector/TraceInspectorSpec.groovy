@@ -188,6 +188,31 @@ class TraceInspectorSpec extends Specification {
         inspector.trace(summary.traceId()).get().spans()*.name() == ["outer"]
     }
 
+    void "the duration of a trace covers its retained spans when an earlier local root replaces another"() {
+        given:
+        start('tracing.opentelemetry.inspector.max-spans-per-trace': 1)
+        SpanContext remote = SpanContext.createFromRemoteParent(
+            "0af7651916cd43dd8448eb211c80319c", "b7ad6b7169203331", TraceFlags.sampled, TraceState.default)
+        Context parent = Context.root().with(Span.wrap(remote))
+        long base = TimeUnit.SECONDS.toNanos(1_000_000)
+
+        when: 'a root covering 20-50 ms is recorded before an earlier one covering 10-30 ms'
+        tracer.spanBuilder("later").setParent(parent).setStartTimestamp(base + ms(20), TimeUnit.NANOSECONDS).startSpan()
+            .end(base + ms(50), TimeUnit.NANOSECONDS)
+        tracer.spanBuilder("earlier").setParent(parent).setStartTimestamp(base + ms(10), TimeUnit.NANOSECONDS).startSpan()
+            .end(base + ms(30), TimeUnit.NANOSECONDS)
+        TraceSummary summary = inspector.traces()[0]
+
+        then:
+        summary.name() == "earlier"
+        summary.durationNanos() == ms(20)
+        inspector.traces(TraceQuery.builder().minDuration(Duration.ofMillis(21)).build()).isEmpty()
+    }
+
+    private static long ms(long millis) {
+        TimeUnit.MILLISECONDS.toNanos(millis)
+    }
+
     void "a dropped error span marks the trace as failed"() {
         given:
         start('tracing.opentelemetry.inspector.max-spans-per-trace': 1)

@@ -59,6 +59,9 @@ public final class TestSpans {
     private final LongConsumer park;
 
     /**
+     * Spans that this instance does not see exported count for {@link #awaitSpans(int, Duration)} when they are
+     * already exported as the wait starts, or found before its deadline.
+     *
      * @param exporter the in-memory span exporter
      */
     public TestSpans(InMemorySpanExporter exporter) {
@@ -135,19 +138,27 @@ public final class TestSpans {
      */
     @NonNull
     public List<SpanData> awaitSpans(int count, @NonNull Duration timeout) {
-        long deadline = nanoTime.getAsLong() + timeout.toNanos();
+        long start = nanoTime.getAsLong();
+        long deadline = start + timeout.toNanos();
+        // the spans already exported when the wait starts count, whether or not their export was recorded, as
+        // with a TestSpans created for an exporter it does not track
+        arrivals.recordIfAbsent(finishedSpans(), start);
         while (true) {
             List<SpanData> spans = finishedSpans();
             long remaining = deadline - nanoTime.getAsLong();
-            // past the deadline, only the spans exported by it count: the thread may have resumed after it
-            List<SpanData> counted = remaining >= 0
-                ? spans
-                : spans.stream().filter(span -> arrivals.arrivedBy(span, deadline)).toList();
-            if (counted.size() >= count) {
-                return spans;
+            if (remaining < 0) {
+                // the thread may have resumed after the deadline: a fresh snapshot, of which only the spans
+                // exported by the deadline count
+                List<SpanData> latest = finishedSpans();
+                List<SpanData> onTime = latest.stream().filter(span -> arrivals.arrivedBy(span, deadline)).toList();
+                if (onTime.size() >= count) {
+                    return latest;
+                }
+                throw timedOut(count, timeout, onTime);
             }
-            if (remaining <= 0) {
-                throw timedOut(count, timeout, counted);
+            // every span of the snapshot was exported before the clock read, so by the deadline
+            if (spans.size() >= count) {
+                return spans;
             }
             park.accept(Math.min(POLL_NANOS, remaining));
             if (Thread.interrupted()) {

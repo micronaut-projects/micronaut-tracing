@@ -18,3 +18,17 @@ dependencies {
     testImplementation(platform(mnTest.boms.testcontainers))
     testImplementation(libs.testcontainers.kafka)
 }
+
+// The stable messaging semantic conventions are read once per JVM, so the producer metrics run in their own test task
+def stableMessagingTest = tasks.register('stableMessagingTest', Test) {
+    description = 'Runs the producer metrics tests with the stable messaging semantic conventions.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    filter.includeTestsMatching('*KafkaProducerMetricsSpec')
+    systemProperty('otel.semconv-stability.opt-in', 'messaging')
+}
+
+tasks.named('check') {
+    dependsOn stableMessagingTest
+}

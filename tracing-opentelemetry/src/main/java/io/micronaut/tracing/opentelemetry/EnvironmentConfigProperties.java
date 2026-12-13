@@ -151,7 +151,7 @@ final class EnvironmentConfigProperties implements ConfigProperties {
      * @return The map, or {@code null} if the environment does not set the property
      */
     @Nullable
-    private static Map<String, String> environmentMap(PropertyResolver environment, String name) {
+    static Map<String, String> environmentMap(PropertyResolver environment, String name) {
         Map<String, String> nested = environment.getProperty(name, FLAT_MAP).orElse(null);
         if (nested != null && !nested.isEmpty()) {
             return nested;

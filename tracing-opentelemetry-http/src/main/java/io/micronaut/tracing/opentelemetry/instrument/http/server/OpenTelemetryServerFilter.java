@@ -22,6 +22,7 @@ import io.micronaut.core.order.Ordered;
 import io.micronaut.core.propagation.MutablePropagatedContext;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.core.propagation.PropagatedContextElement;
+import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.annotation.RequestFilter;
@@ -32,10 +33,12 @@ import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
 import io.micronaut.web.router.RouteAttributes;
+import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.ContextKey;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
+import io.opentelemetry.instrumentation.api.internal.SpanKey;
 import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
@@ -74,12 +77,21 @@ import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
 public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter implements Ordered {
 
     /**
+     * The request attribute holding the OpenTelemetry {@link Context} of the server span of a WebSocket upgrade
+     * request, kept after the span ended, or of the server span of an upstream instrumentation, such as the one of a
+     * servlet container, when that one owns the server span of the request: the spans of the WebSocket handlers of
+     * the session are its children or are linked to it.
+     */
+    public static final String WEBSOCKET_UPGRADE_CONTEXT = OpenTelemetryServerFilter.class.getName() + "-websocket-upgrade";
+
+    /**
      * The request attribute holding the server span until it is ended. If the filter chain runs again for
      * the same request in the meantime (e.g. an error raised by the server while the route still runs), no
      * second span is started. Once the span is ended, a new pass starts a new span.
      */
     static final String SPAN = OpenTelemetryServerFilter.class.getName() + "-span";
 
+    private static final String WEBSOCKET = "websocket";
     /**
      * Marks the contexts derived from a server span started by this filter.
      */
@@ -143,12 +155,20 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
 
         Context parentContext = parentContext(propagatedContext);
         if (!instrumenter.shouldStart(parentContext, request)) {
+            Context upstreamServerContext = upstreamServerContext(parentContext);
+            if (upstreamServerContext != null && isWebSocketUpgrade(request)) {
+                // an upstream instrumentation owns the server span: the WebSocket handlers are traced against it
+                request.setAttribute(WEBSOCKET_UPGRADE_CONTEXT, upstreamServerContext);
+            }
             return continuation.proceed();
         }
 
         Context context = instrumenter.start(parentContext, request);
         ServerSpan span = new ServerSpan(instrumenter, request, context);
         request.setAttribute(SPAN, span);
+        if (isWebSocketUpgrade(request)) {
+            request.setAttribute(WEBSOCKET_UPGRADE_CONTEXT, context);
+        }
         // A reactive continuation rather than a CompletionStage one: the subscription reports a cancellation
         // (e.g. the client disconnected before the response), which ends the span when no response was
         // emitted, while a stage continuation does not observe that the response is no longer awaited.
@@ -201,6 +221,23 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     private static ServerSpan findPropagated(MutablePropagatedContext propagatedContext) {
         ServerSpan span = propagatedContext.getContext().findOrNull(ServerSpan.class);
         return span != null ? span : PropagatedContext.getOrEmpty().findOrNull(ServerSpan.class);
+    }
+
+    private static boolean isWebSocketUpgrade(HttpRequest<?> request) {
+        return WEBSOCKET.equalsIgnoreCase(request.getHeaders().get(HttpHeaders.UPGRADE));
+    }
+
+    /**
+     * The context of the HTTP server span of an upstream instrumentation, the span that suppresses the one of this
+     * filter, also when one of its child spans is current.
+     *
+     * @param parentContext The parent context of the server span
+     * @return the context with the upstream server span current, or {@code null} if there is none
+     */
+    @Nullable
+    private static Context upstreamServerContext(Context parentContext) {
+        Span serverSpan = SpanKey.HTTP_SERVER.fromContextOrNull(parentContext);
+        return serverSpan != null && serverSpan.getSpanContext().isValid() ? parentContext.with(serverSpan) : null;
     }
 
     /**

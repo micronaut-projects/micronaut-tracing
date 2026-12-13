@@ -33,6 +33,7 @@ import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
+import io.opentelemetry.context.ContextKey;
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter;
 import jakarta.inject.Named;
 import org.reactivestreams.Publisher;
@@ -54,6 +55,10 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
 
     private static final String APPLIED = OpenTelemetryServerFilter.class.getName() + "-applied";
     private static final String CONTINUE = OpenTelemetryServerFilter.class.getName() + "-continue";
+    /**
+     * Marks the contexts derived from a server span started by this filter.
+     */
+    private static final ContextKey<Boolean> MICRONAUT_SERVER_CONTEXT = ContextKey.named(OpenTelemetryServerFilter.class.getName() + "-server-context");
 
     private final Instrumenter<HttpRequest<?>, Object> instrumenter;
 
@@ -84,18 +89,16 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
 
         request.setAttribute(APPLIED, true);
 
-        Context parentContext = Context.current();
+        Context parentContext = parentContext();
         if (!instrumenter.shouldStart(parentContext, request)) {
             return chain.proceed(request);
         }
 
-        Context context = instrumenter.start(parentContext, request);
-
-        try (PropagatedContext.Scope ignore = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(context))
-            .propagate()) {
-
-            var propagatedContext = PropagatedContext.get();
+        Context context = instrumenter.start(parentContext, request).with(MICRONAUT_SERVER_CONTEXT, Boolean.TRUE);
+        PropagatedContext propagatedContext = PropagatedContext.getOrEmpty()
+            .plus(new OpenTelemetryPropagationContext(context));
+        return propagatedContext.propagate(() -> {
+            PropagatedContext currentContext = PropagatedContext.get();
             return Mono.from(chain.proceed(request))
                 .doOnNext(mutableHttpResponse -> mutableHttpResponse.getAttribute(HttpAttributes.EXCEPTION, Exception.class)
                     .ifPresentOrElse(
@@ -107,8 +110,30 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
                             }
                         }))
                 .doOnError(throwable -> onError(request, context, null, throwable))
-                .contextWrite(ctx -> ReactorPropagation.addPropagatedContext(ctx, propagatedContext));
-        }
+                .contextWrite(ctx -> ReactorPropagation.addPropagatedContext(ctx, currentContext));
+        });
+    }
+
+    /**
+     * Resolves the parent context of the server span. A context propagated by Micronaut comes first. Otherwise
+     * the thread-local {@link Context#current()} is used, so that a server span started by an upstream
+     * instrumentation (for example the OpenTelemetry instrumentation of a servlet container) for this request
+     * suppresses a second one, unless it derives from a server span of this filter: a scope opened with
+     * {@code Span.makeCurrent()} by a previous request and closed on another thread (e.g. after a Reactor
+     * boundary) leaves that request's context current on the event-loop thread, and using it would suppress or
+     * wrongly parent the next server span (see issue #475). A remote parent is still extracted from the request
+     * headers by the instrumenter.
+     *
+     * @return the parent context
+     */
+    private static Context parentContext() {
+        return PropagatedContext.getOrEmpty()
+            .find(OpenTelemetryPropagationContext.class)
+            .map(OpenTelemetryPropagationContext::context)
+            .orElseGet(() -> {
+                Context current = Context.current();
+                return current.get(MICRONAUT_SERVER_CONTEXT) == null ? current : Context.root();
+            });
     }
 
     private void onError(HttpRequest<?> request, Context context,

@@ -53,7 +53,7 @@ class OpenTelemetryUpstreamServerSpanSpec extends Specification {
             def response = Mono.from(filter.startSpan(request, MutablePropagatedContext.of(PropagatedContext.empty()),
                 new OpenTelemetryServerFilterSpec.TestContinuation(Mono.just(HttpResponse.ok())))).block()
             // as the response filter phase, which ends the server span
-            filter.endSpan(request, response)
+            filter.endSpan(request, response, MutablePropagatedContext.of(PropagatedContext.empty()))
         } finally {
             scope.close()
         }

@@ -90,6 +90,23 @@ class OpenTelemetryTestFactorySpec extends Specification {
         e.message.contains("async")
     }
 
+    void "awaitSpans does not accept a span finished after the timeout"() {
+        given:
+        context = ApplicationContext.run()
+        TestSpans spans = context.getBean(TestSpans)
+        Tracer tracer = context.getBean(OpenTelemetry).getTracer("test")
+        Thread.start {
+            Thread.sleep(5)
+            tracer.spanBuilder("late").startSpan().end()
+        }
+
+        when: 'the span finishes 5 ms into a 1 ms wait'
+        spans.awaitSpans(1, Duration.ofMillis(1))
+
+        then:
+        thrown(AssertionError)
+    }
+
     void "spanNamed fails when the span is missing"() {
         given:
         context = ApplicationContext.run()

@@ -266,20 +266,28 @@ class WebSocketSpanSpec extends Specification {
             'micronaut.executors.ws-worker.propagate-context': false
         ])
 
+        AsyncFutureServer server = context.getBean(AsyncFutureServer)
+
         when:
         EchoClient client = Flux.from(webSocketClient.connect(EchoClient, '/async-future/lobby')).blockFirst()
         client.send('hello')
 
-        then: 'a span started in the handler is a child of the span of the message, which ends when the stage completes'
+        then: 'the handler returned its stage, which is still pending: the span of the message has not ended'
         client.replies.poll(10, TimeUnit.SECONDS) == 'hello'
-        SpanData message = span('MESSAGE /async-future/{room}', AsyncFutureServer.name)
         new PollingConditions(timeout: 10).eventually {
             assert spans.finishedSpans().find { it.name == 'future-work' }
+            assert server.returned
         }
+        matching('MESSAGE /async-future/{room}', AsyncFutureServer.name).isEmpty()
+
+        when:
+        server.stage.complete('done')
+
+        then: 'the span of the message ends when the stage completes, and is the parent of the span started in the handler'
+        SpanData message = span('MESSAGE /async-future/{room}', AsyncFutureServer.name)
         SpanData work = spans.finishedSpans().find { it.name == 'future-work' }
         work.traceId == message.traceId
         work.parentSpanId == message.spanId
-        message.endEpochNanos >= work.endEpochNanos
 
         cleanup:
         client?.close()
@@ -536,11 +544,17 @@ class WebSocketSpanSpec extends Specification {
             this.openTelemetry = openTelemetry
         }
 
+        final CompletableFuture<String> stage = new CompletableFuture<>()
+        volatile boolean returned
+
         @Async('ws-worker')
         @OnMessage
         CompletionStage<String> onMessage(String room, String message, WebSocketSession session) {
             openTelemetry.getTracer('spec').spanBuilder('future-work').startSpan().end()
-            session.sendAsync(message)
+            session.sendSync(message)
+            returned = true
+            // completed by the test
+            stage
         }
     }
 

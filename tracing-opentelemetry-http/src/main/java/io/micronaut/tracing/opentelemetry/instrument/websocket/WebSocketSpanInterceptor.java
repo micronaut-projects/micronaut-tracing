@@ -121,6 +121,12 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
     private static final String DISPATCHED_SPAN_ATTRIBUTE = WebSocketSpanInterceptor.class.getName() + ".dispatchedSpan";
 
     /**
+     * The attribute of the invocation of an {@code @Async} handler returning a {@code CompletionStage} that carries
+     * its span to the thread that runs it. The span ends when the stage completes, not where the handler runs.
+     */
+    private static final String CARRIED_SPAN_ATTRIBUTE = WebSocketSpanInterceptor.class.getName() + ".carriedSpan";
+
+    /**
      * The span of a dispatched {@code @Async} handler in the context propagated to its executor, so that the span
      * is made current again on the thread that runs the handler only when the executor did not propagate the
      * context. A context derived from it, such as the span of an {@code @NewSpan} method, keeps the key.
@@ -188,7 +194,9 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
         }
         SpanEnd spanEnd = new SpanEnd(instrumenter, spanContext, invocation);
         PropagatedContext propagatedContext = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(method.dispatched() ? spanContext.with(DISPATCHED_SPAN, spanEnd) : spanContext));
+            .plus(new OpenTelemetryPropagationContext(method.dispatched() || method.carried()
+                ? spanContext.with(DISPATCHED_SPAN, spanEnd)
+                : spanContext));
         try {
             // the callback form works in both the thread-local and the scoped-value propagation modes
             return propagatedContext.propagate(() -> {
@@ -196,6 +204,11 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
                     // the AsyncInterceptor returns once the handler is dispatched: the span ends where it runs
                     context.setAttribute(DISPATCHED_SPAN_ATTRIBUTE, spanEnd);
                     return context.proceed();
+                }
+                if (method.carried()) {
+                    // the AsyncInterceptor runs the handler on its executor: its span is current there, and ends
+                    // when the stage completes
+                    context.setAttribute(CARRIED_SPAN_ATTRIBUTE, spanEnd);
                 }
                 if (method.synchronous()) {
                     Object result = context.proceed();
@@ -217,33 +230,47 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
      * @param context the invocation, intercepted after the {@code AsyncInterceptor}
      * @return the result of the handler
      */
-    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged.
-    // context::proceed is ambiguous: proceed is overloaded and propagate takes a Supplier or a Runnable
-    @SuppressWarnings({"java:S1181", "java:S1612"})
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
+    @SuppressWarnings("java:S1181")
     @Nullable Object interceptDispatched(MethodInvocationContext<Object, Object> context) {
+        SpanEnd carried = context.getAttribute(CARRIED_SPAN_ATTRIBUTE, SpanEnd.class).orElse(null);
+        if (carried != null) {
+            // only the dispatched invocation carries the span, not a nested invocation of the handler within it
+            return carried.claim() ? proceedInSpan(context, carried) : context.proceed();
+        }
         SpanEnd spanEnd = context.getAttribute(DISPATCHED_SPAN_ATTRIBUTE, SpanEnd.class).orElse(null);
-        // only the dispatched invocation carries the span, not a nested invocation of the handler within it
         if (spanEnd == null || !spanEnd.claim()) {
             return context.proceed();
         }
         try {
-            Object result;
-            if (Context.current().get(DISPATCHED_SPAN) == spanEnd) {
-                // the executor propagated the context, maybe with a span started within the handler span, such as
-                // the one of an @NewSpan method, which stays current
-                result = context.proceed();
-            } else {
-                // the executor did not propagate the context: the span of the handler is current while it runs
-                result = PropagatedContext.getOrEmpty()
-                    .plus(new OpenTelemetryPropagationContext(spanEnd.context.with(DISPATCHED_SPAN, spanEnd)))
-                    .propagate(() -> context.proceed());
-            }
+            Object result = proceedInSpan(context, spanEnd);
             spanEnd.end(result, null);
             return result;
         } catch (Throwable e) {
             spanEnd.accept(e);
             throw e;
         }
+    }
+
+    /**
+     * Runs a dispatched handler with its span current.
+     *
+     * @param context the invocation, intercepted after the {@code AsyncInterceptor}
+     * @param spanEnd the span of the handler
+     * @return the result of the handler
+     */
+    // context::proceed is ambiguous: proceed is overloaded and propagate takes a Supplier or a Runnable
+    @SuppressWarnings("java:S1612")
+    private static @Nullable Object proceedInSpan(MethodInvocationContext<Object, Object> context, SpanEnd spanEnd) {
+        if (Context.current().get(DISPATCHED_SPAN) == spanEnd) {
+            // the executor propagated the context, maybe with a span started within the handler span, such as
+            // the one of an @NewSpan method, which stays current
+            return context.proceed();
+        }
+        // the executor did not propagate the context: the span of the handler is current while it runs
+        return PropagatedContext.getOrEmpty()
+            .plus(new OpenTelemetryPropagationContext(spanEnd.context.with(DISPATCHED_SPAN, spanEnd)))
+            .propagate(() -> context.proceed());
     }
 
     private @Nullable Object interceptAsync(MethodInvocationContext<Object, Object> context, HandlerMethod method, SpanEnd spanEnd) {
@@ -320,10 +347,14 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
                 errorIndex = i;
             }
         }
-        boolean synchronous = !context.isSuspend()
-            && InterceptedMethod.of(context, conversionService).resultType() == InterceptedMethod.ResultType.SYNCHRONOUS;
+        InterceptedMethod.ResultType resultType = context.isSuspend()
+            ? null
+            : InterceptedMethod.of(context, conversionService).resultType();
+        boolean synchronous = resultType == InterceptedMethod.ResultType.SYNCHRONOUS;
+        boolean async = context.hasStereotype(Async.class);
         return new HandlerMethod(event, spanName, functionName, context.hasStereotype(ServerWebSocket.class),
-            sessionIndex, errorIndex, synchronous, synchronous && context.hasStereotype(Async.class),
+            sessionIndex, errorIndex, synchronous, synchronous && async,
+            async && resultType == InterceptedMethod.ResultType.COMPLETION_STAGE,
             Publishers.isSingle(context.getReturnType().getType()));
     }
 
@@ -368,6 +399,8 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
      * @param errorIndex   the index of the {@link Throwable} parameter of an {@code @OnError} method, or {@code -1}
      * @param synchronous  whether the method returns neither a reactive type nor a future
      * @param dispatched   whether the method is also {@code @Async}, so that its span ends where it runs
+     * @param carried      whether the method is {@code @Async} and returns a {@code CompletionStage}, so that its
+     *                     span is current where it runs, and ends when the stage completes
      * @param single       whether the reactive return type emits a single item
      */
     record HandlerMethod(@Nullable Event event,
@@ -378,6 +411,7 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
                          int errorIndex,
                          boolean synchronous,
                          boolean dispatched,
+                         boolean carried,
                          boolean single) {
     }
 

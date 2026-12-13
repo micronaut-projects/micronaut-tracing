@@ -15,6 +15,7 @@ import reactor.core.publisher.Mono
 import reactor.core.publisher.Sinks
 import spock.lang.Specification
 
+import java.util.concurrent.CompletionStage
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
@@ -265,12 +266,31 @@ Class<?> returnType, Object result) {
         }
     }
 
-    private MethodInvocationContext failingContext(Throwable error) {
+    void 'an error thrown before a #returnType.simpleName is returned ends the span once and is rethrown'() {
+        given:
+        def error = new AssertionError('boom')
+
+        when:
+        interceptor.intercept(failingContext(error, returnType))
+
+        then:
+        def thrownError = thrown(AssertionError)
+        thrownError.is(error)
+        1 * instrumenter.shouldStart(_, _) >> true
+        1 * instrumenter.start(_, _) >> { Context parent, ClassAndMethod method -> parent }
+        1 * instrumenter.end(_, _, null, error)
+        0 * instrumenter.end(*_)
+
+        where:
+        returnType << [Mono, Flux, CompletionStage]
+    }
+
+    private MethodInvocationContext failingContext(Throwable error, Class<?> returnType = String) {
         Stub(MethodInvocationContext) {
             getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).build()
             getDeclaringType() >> ReactiveService
             getMethodName() >> 'fail'
-            getReturnType() >> ReturnType.of(String)
+            getReturnType() >> ReturnType.of(returnType)
             getArguments() >> Argument.ZERO_ARGUMENTS
             getParameterValues() >> ([] as Object[])
             proceed() >> { throw error }

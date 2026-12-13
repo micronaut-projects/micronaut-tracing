@@ -3,6 +3,7 @@ package tracing
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Factory
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.propagation.PropagatedContextConfiguration
 import io.micronaut.http.annotation.Controller
 import io.micronaut.http.annotation.Get
 import io.micronaut.http.client.HttpClient
@@ -29,26 +30,25 @@ import org.junit.jupiter.api.Test
  * Re-tests micronaut-tracing#210 (OpenTelemetry context lost after the first coroutine suspension)
  * and micronaut-tracing#940 (downstream HTTP calls from coroutines end up in separate traces).
  */
-class CoroutineTraceContextSpec {
+open class CoroutineTraceContextSpec {
 
     private lateinit var server: EmbeddedServer
     private lateinit var client: HttpClient
     private lateinit var exporter: InMemorySpanExporter
 
+    protected open fun configuration(): Map<String, Any> = mapOf(
+        "coroutinetracecontext.enabled" to "true",
+        "micronaut.application.name" to "coroutine-trace-context",
+        "otel.traces.exporter" to "none",
+        "otel.metrics.exporter" to "none",
+        "otel.logs.exporter" to "none",
+        "otel.register.global" to "false",
+        "micronaut.http.client.read-timeout" to "30s"
+    )
+
     @BeforeEach
     fun setup() {
-        server = ApplicationContext.run(
-            EmbeddedServer::class.java,
-            mapOf(
-                "coroutinetracecontext.enabled" to "true",
-                "micronaut.application.name" to "coroutine-trace-context",
-                "otel.traces.exporter" to "none",
-                "otel.metrics.exporter" to "none",
-                "otel.logs.exporter" to "none",
-                "otel.register.global" to "false",
-                "micronaut.http.client.read-timeout" to "30s"
-            )
-        )
+        server = ApplicationContext.run(EmbeddedServer::class.java, configuration())
         client = HttpClient.create(server.url)
         exporter = server.applicationContext.getBean(InMemorySpanExporter::class.java)
     }
@@ -116,6 +116,20 @@ class CoroutineTraceContextSpec {
         val spans = exporter.finishedSpanItems
         assertNotNull(null, "expected at least $min spans but got ${spans.size}: $spans")
         return spans
+    }
+}
+
+/**
+ * Runs [CoroutineTraceContextSpec], with its switches to `Dispatchers.Default` and `Dispatchers.IO`, in the
+ * scoped-value propagation mode of Micronaut Core 5.3.
+ */
+class ScopedValueCoroutineTraceContextSpec : CoroutineTraceContextSpec() {
+
+    override fun configuration(): Map<String, Any> = super.configuration() + ("micronaut.propagation" to "scoped-value")
+
+    @Test
+    fun `the scoped-value propagation mode is active`() {
+        assertEquals(PropagatedContextConfiguration.Mode.SCOPED_VALUE, PropagatedContextConfiguration.get())
     }
 }
 

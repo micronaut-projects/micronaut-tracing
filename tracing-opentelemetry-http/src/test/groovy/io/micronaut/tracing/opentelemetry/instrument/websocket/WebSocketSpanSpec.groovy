@@ -51,11 +51,15 @@ class WebSocketSpanSpec extends Specification {
 
     TestSpans spans
 
-    private void start(Map<String, Object> properties = [:]) {
-        context = ApplicationContext.run([
+    Map<String, Object> configuration() {
+        [
             'spec.name'           : SPEC_NAME,
             'otel.register.global': false
-        ] + properties)
+        ]
+    }
+
+    protected void start(Map<String, Object> properties = [:]) {
+        context = ApplicationContext.run(configuration() + properties)
         EmbeddedServer server = context.getBean(EmbeddedServer).start()
         webSocketClient = context.createBean(WebSocketClient, server.URI)
         spans = context.getBean(TestSpans)
@@ -115,6 +119,9 @@ class WebSocketSpanSpec extends Specification {
         message.attributes.get(WebSocketSpanInterceptor.EVENT) == 'message'
         close.attributes.get(WebSocketSpanInterceptor.EVENT) == 'close'
         message.status.statusCode == StatusCode.UNSET
+
+        and: 'the message handler ran with its span current'
+        context.getBean(EchoServer).messageSpanId == message.spanId
 
         and: 'the session id is an attribute of the spans of the server session'
         String sessionId = open.attributes.get(WebSocketSpanInterceptor.SESSION_ID)
@@ -438,6 +445,7 @@ class WebSocketSpanSpec extends Specification {
     static class EchoServer {
 
         volatile boolean closed
+        volatile String messageSpanId
 
         @OnOpen
         void onOpen(String room, WebSocketSession session) {
@@ -445,6 +453,7 @@ class WebSocketSpanSpec extends Specification {
 
         @OnMessage
         void onMessage(String room, String message, WebSocketSession session) {
+            messageSpanId = Span.current().spanContext.spanId
             if (message == 'fail') {
                 throw new IllegalStateException('boom')
             }

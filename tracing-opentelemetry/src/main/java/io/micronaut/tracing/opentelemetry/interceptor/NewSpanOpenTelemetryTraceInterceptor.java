@@ -25,8 +25,8 @@ import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.tracing.annotation.NewSpan;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
-import io.micronaut.tracing.util.PropagatedContextPublisher;
 import io.micronaut.tracing.util.TracedMethod;
+import io.micronaut.tracing.util.PropagatedContextPublisher;
 import io.micronaut.tracing.util.TracedMethodCache;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.Tracer;
@@ -71,6 +71,8 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         this.conversionService = conversionService;
     }
 
+    // errors such as AssertionError must end the span too; the error is rethrown unchanged
+    @SuppressWarnings("java:S1181")
     @Nullable
     @Override
     public Object intercept(MethodInvocationContext<Object, Object> context) {
@@ -106,6 +108,11 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         } catch (Exception e) {
             spanEnd.accept(e);
             return interceptedMethod.handleException(e);
+        } catch (Error e) {
+            // an error such as AssertionError thrown before a publisher or a stage is returned: no completion
+            // callback can end the span, so it ends here and the error is rethrown unchanged
+            spanEnd.accept(e);
+            throw e;
         }
     }
 
@@ -155,29 +162,40 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         }
     }
 
-    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
-    @SuppressWarnings("java:S1181")
     private Object interceptSynchronous(MethodInvocationContext<Object, Object> context,
                                         NewSpanMethod method,
                                         Context currentContext) {
         ClassAndMethod classAndMethod = method.classAndMethod;
         Context newContext = instrumenter.start(currentContext, classAndMethod);
-        // a callback rather than a scope: the scoped-value propagation mode doesn't support scopes. The span
-        // ends inside it, so that the end listeners see the span as the current context
-        return PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(newContext))
-            .propagate(() -> {
-                Object response;
-                try {
-                    tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
-                    response = context.proceed();
-                } catch (Throwable e) {
-                    instrumenter.end(newContext, classAndMethod, null, e);
-                    throw e;
-                }
-                instrumenter.end(newContext, classAndMethod, response, null);
-                return response;
-            });
+        PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
+            .plus(new OpenTelemetryPropagationContext(newContext));
+        // the span ends while its context is current, so that the end listeners see it
+        if (PropagatedContext.supportsScopes()) {
+            // thread-local mode: a scope avoids allocating a capturing callback on every call
+            try (var _ = spanPropagatedContext.propagate()) {
+                return proceedAndEnd(context, method, classAndMethod, newContext);
+            }
+        }
+        // the scoped-value propagation mode doesn't support scopes, so it needs a callback
+        return spanPropagatedContext.propagate(() -> proceedAndEnd(context, method, classAndMethod, newContext));
+    }
+
+    // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
+    @SuppressWarnings("java:S1181")
+    private Object proceedAndEnd(MethodInvocationContext<Object, Object> context,
+                                 NewSpanMethod method,
+                                 ClassAndMethod classAndMethod,
+                                 Context newContext) {
+        Object response;
+        try {
+            tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
+            response = context.proceed();
+        } catch (Throwable e) {
+            instrumenter.end(newContext, classAndMethod, null, e);
+            throw e;
+        }
+        instrumenter.end(newContext, classAndMethod, response, null);
+        return response;
     }
 
     private NewSpanMethod resolve(MethodInvocationContext<?, ?> context) {

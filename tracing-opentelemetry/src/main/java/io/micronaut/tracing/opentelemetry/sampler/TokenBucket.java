@@ -59,7 +59,8 @@ final class TokenBucket {
         if (burst < 1) {
             throw new IllegalArgumentException("The burst must be at least 1: " + burst);
         }
-        double interval = Math.max(1d, Math.floor(NANOS_PER_SECOND / tokensPerSecond));
+        // rounded up, so that the bucket never admits more than the rate
+        double interval = Math.max(1d, Math.ceil(NANOS_PER_SECOND / tokensPerSecond));
         if (interval * burst > MAX_CAPACITY_NANOS) {
             throw new IllegalArgumentException("The burst of " + burst + " traces at " + tokensPerSecond
                 + " traces per second takes longer than " + (MAX_CAPACITY_NANOS / (long) NANOS_PER_SECOND)

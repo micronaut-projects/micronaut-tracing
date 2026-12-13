@@ -20,7 +20,9 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
+import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
+import io.micronaut.http.MutableHttpHeaders;
 import io.micronaut.http.MutableHttpRequest;
 import io.micronaut.http.annotation.Filter;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
@@ -33,6 +35,8 @@ import io.opentracing.Tracer.SpanBuilder;
 import io.opentracing.noop.NoopTracer;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.CLIENT_PATH;
 import static io.micronaut.tracing.opentracing.instrument.http.TraceRequestAttributes.CURRENT_SPAN;
@@ -77,26 +81,32 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
             return chain.proceed(request);
         }
 
-        // the parent is the span active when the request is filtered; each subscription, for example a retry,
-        // is a separate attempt with its own span
+        // the parent is the span active when the request is filtered. The caller's propagated context is captured
+        // with it, since the publisher can be subscribed on another thread after the caller's scope is closed.
+        // Each subscription, for example a retry, is a separate attempt with its own span
         Span currentSpan = tracer.activeSpan();
+        PropagatedContext callerContext = PropagatedContext.getOrEmpty();
+        AtomicInteger attemptsInFlight = new AtomicInteger();
         return Mono.defer(() -> {
+            // an attempt that overlaps one still in flight gets its own copy of the request, so that it does not
+            // replace the trace headers and span attributes of the earlier attempt while that one is being sent
+            MutableHttpRequest<?> attemptRequest = attemptsInFlight.getAndIncrement() == 0 ? request : copy(request);
             SpanContext activeContext = currentSpan == null ? null : currentSpan.context();
-            SpanBuilder spanBuilder = newSpan(request, activeContext);
+            SpanBuilder spanBuilder = newSpan(attemptRequest, activeContext);
             if (currentSpan != null) {
                 spanBuilder.asChildOf(currentSpan);
             }
             Span span = spanBuilder.start();
             span.setTag(TAG_HTTP_CLIENT, true);
             span.setTag(SPAN_KIND.getKey(), SPAN_KIND_CLIENT);
-            request.setAttribute(CURRENT_SPAN_CONTEXT, span.context());
-            request.setAttribute(CURRENT_SPAN, span);
+            attemptRequest.setAttribute(CURRENT_SPAN_CONTEXT, span.context());
+            attemptRequest.setAttribute(CURRENT_SPAN, span);
 
-            PropagatedContext propagatedContext = propagationContext(span);
-            tracer.inject(span.context(), HTTP_HEADERS, new HttpHeadersTextMap(request.getHeaders()));
+            PropagatedContext propagatedContext = propagationContext(callerContext, span);
+            tracer.inject(span.context(), HTTP_HEADERS, new HttpHeadersTextMap(attemptRequest.getHeaders()));
             // the handlers wrap the deferred chain, so that they also see an exception thrown by chain.proceed
-            return propagateOnSubscribe(propagatedContext, () -> Mono.<HttpResponse<?>>from(chain.proceed(request)))
-                .doOnNext(httpResponse -> setResponseTags(request, httpResponse, span))
+            return propagateOnSubscribe(propagatedContext, () -> Mono.<HttpResponse<?>>from(chain.proceed(attemptRequest)))
+                .doOnNext(httpResponse -> setResponseTags(attemptRequest, httpResponse, span))
                 .doOnError(throwable -> {
                     if (throwable instanceof HttpClientResponseException e) {
                         // the status only: setErrorTags logs the single error event, with the exception details
@@ -104,7 +114,25 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
                     }
                     setErrorTags(span, throwable);
                 })
-                .doFinally(signalType -> span.finish());
+                .doFinally(signalType -> {
+                    attemptsInFlight.decrementAndGet();
+                    span.finish();
+                });
         });
+    }
+
+    /**
+     * Copies the method, URI, headers, attributes and body of the request, for an attempt that overlaps another.
+     *
+     * @param request The request
+     * @return The copy
+     */
+    private static MutableHttpRequest<?> copy(MutableHttpRequest<?> request) {
+        MutableHttpRequest<Object> copy = HttpRequest.create(request.getMethod(), request.getUri().toString(), request.getMethodName());
+        MutableHttpHeaders headers = copy.getHeaders();
+        request.getHeaders().forEach((name, values) -> values.forEach(value -> headers.add(name, value)));
+        request.getAttributes().forEach(copy::setAttribute);
+        request.getBody().ifPresent(copy::body);
+        return copy;
     }
 }

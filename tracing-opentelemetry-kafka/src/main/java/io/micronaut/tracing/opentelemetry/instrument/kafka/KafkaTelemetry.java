@@ -293,7 +293,15 @@ public final class KafkaTelemetry {
      * safe, is polled again.
      */
     <K, V> ConsumerRecordContext startConsumerRecordSpan(ConsumerRecord<K, V> consumerRecord, String consumerGroup, String clientId) {
-        Context parentContext = Context.current();
+        return startConsumerRecordSpan(Context.current(), consumerRecord, consumerGroup, clientId);
+    }
+
+    /**
+     * Starts the process span of a record with the given parent context, to which the trace context of the
+     * record headers applies.
+     */
+    <K, V> ConsumerRecordContext startConsumerRecordSpan(Context parentContext, ConsumerRecord<K, V> consumerRecord,
+                                                         String consumerGroup, String clientId) {
         KafkaProcessRequest request = KafkaProcessRequest.create(consumerRecord, consumerGroup, clientId, null);
         if (!consumerProcessInstrumenter.shouldStart(parentContext, request)) {
             return null;

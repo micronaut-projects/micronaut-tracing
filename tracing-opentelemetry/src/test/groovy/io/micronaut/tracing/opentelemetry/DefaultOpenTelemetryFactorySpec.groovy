@@ -339,6 +339,31 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('service.name')) == 'from-attribute'
     }
 
+    void "a service name a properties customizer returns keeps its precedence over a service.name attribute"() {
+        when:
+        ConfigProperties config = configProperties([
+                'spec.customizer'          : 'service-name-explicit',
+                'micronaut.application.name': 'orders'
+        ])
+
+        then:
+        config.getString('otel.service.name') == 'orders'
+        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('service.name')) == 'orders'
+    }
+
+    void "a map value the OpenTelemetry format cannot express is not supplied as a fabricated string"() {
+        when:
+        ConfigProperties config = configProperties([
+                'spec.customizer'         : 'resource-capture',
+                'otel.resource.attributes': [note: 'a,b=c']
+        ])
+
+        then: 'the customizer sees no entry split from the value'
+        !CUSTOMIZER_SAW.get().contains('b=')
+        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('b')) == null
+        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('note')) == 'a,b=c'
+    }
+
     void "nested map entries are added to a map set by a system property"() {
         given:
         String previous = System.getProperty('otel.resource.attributes')
@@ -509,6 +534,17 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
             builder.addPropertiesCustomizer({ ConfigProperties config ->
                 CUSTOMIZER_SAW.set(config.getString('otel.service.name'))
                 return [:]
+            } as Function)
+        }
+    }
+
+    @Requires(property = 'spec.customizer', value = 'service-name-explicit')
+    @Singleton
+    static class ServiceNameExplicitCustomizer implements OpenTelemetryBuilderCustomizer {
+        @Override
+        void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
+            builder.addPropertiesCustomizer({ ConfigProperties config ->
+                ['otel.service.name': 'orders', 'otel.resource.attributes': 'service.name=backend']
             } as Function)
         }
     }

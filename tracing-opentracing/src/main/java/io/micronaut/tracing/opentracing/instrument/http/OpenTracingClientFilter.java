@@ -182,7 +182,8 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
                         continue;
                     }
                     int separator = cookie.indexOf('=');
-                    if (separator <= 0 || !names.add(cookie.substring(0, separator).trim())) {
+                    String name = separator < 0 ? "" : cookie.substring(0, separator).trim();
+                    if (name.isEmpty() || !names.add(name)) {
                         return false;
                     }
                 }

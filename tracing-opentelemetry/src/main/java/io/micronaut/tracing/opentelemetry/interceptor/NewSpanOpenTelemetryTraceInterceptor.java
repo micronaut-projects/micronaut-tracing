@@ -93,48 +93,65 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         SpanEnd spanEnd = new SpanEnd(instrumenter, newContext, classAndMethod);
         PropagatedContext spanPropagatedContext = PropagatedContext.getOrEmpty()
             .plus(new OpenTelemetryPropagationContext(newContext));
-        try (var _ = spanPropagatedContext.propagate()) {
-
-            tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
-
-            switch (interceptedMethod.resultType()) {
-                case PUBLISHER -> {
-                    Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
-                        spanPropagatedContext, NewSpanOpenTelemetryTraceInterceptor::withCurrentOpenTelemetryContext);
-                    // end the span exactly once, on the terminal signal: completion, error or cancellation. A
-                    // single result is observed without cancelling the upstream after its item, so a caller of an
-                    // @SingleResult Publisher still sees an error that follows the item; the span ends with the
-                    // item on completion. Mono.fromDirect passes every signal through, so a Mono is not cancelled
-                    // after its value either
-                    Flux<?> flux = method.single
-                        ? Flux.defer(() -> {
-                            // the item of this subscription: only the guard that ends the span is shared
-                            AtomicReference<Object> item = new AtomicReference<>();
-                            return Flux.from(publisher)
-                                .doOnNext(value -> item.compareAndSet(null, value))
-                                .doOnComplete(() -> spanEnd.success(item.get()))
-                                .doOnCancel(() -> spanEnd.success(item.get()));
-                        })
-                        : Flux.from(publisher).doOnComplete(spanEnd).doOnCancel(spanEnd);
-                    flux = flux.doOnError(spanEnd);
-                    return interceptedMethod.handleResult(method.single ? Mono.fromDirect(flux) : flux);
-                }
-                case COMPLETION_STAGE -> {
-                    return interceptedMethod.handleResult(
-                        interceptedMethod.interceptResultAsCompletionStage().whenComplete(spanEnd::end));
-                }
-                case SYNCHRONOUS -> {
-                    Object response = context.proceed();
-                    spanEnd.success(response);
-                    return response;
-                }
-                default -> {
-                    return interceptedMethod.unsupported();
+        try {
+            if (PropagatedContext.supportsScopes()) {
+                // thread-local mode: a scope avoids allocating a capturing callback on every call
+                try (var _ = spanPropagatedContext.propagate()) {
+                    return proceedInSpan(context, method, interceptedMethod, newContext, spanEnd, spanPropagatedContext);
                 }
             }
+            // the scoped-value propagation mode doesn't support scopes, so it needs a callback
+            return spanPropagatedContext.propagate(() -> proceedInSpan(context, method, interceptedMethod,
+                newContext, spanEnd, spanPropagatedContext));
         } catch (Exception e) {
             spanEnd.accept(e);
             return interceptedMethod.handleException(e);
+        }
+    }
+
+    @Nullable
+    private static Object proceedInSpan(MethodInvocationContext<Object, Object> context,
+                                        NewSpanMethod method,
+                                        InterceptedMethod interceptedMethod,
+                                        Context newContext,
+                                        SpanEnd spanEnd,
+                                        PropagatedContext spanPropagatedContext) {
+        tagArguments(Span.fromContext(newContext), method.tracedMethod, context.getParameterValues());
+
+        switch (interceptedMethod.resultType()) {
+            case PUBLISHER -> {
+                Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
+                    spanPropagatedContext, NewSpanOpenTelemetryTraceInterceptor::withCurrentOpenTelemetryContext);
+                // end the span exactly once, on the terminal signal: completion, error or cancellation. A
+                // single result is observed without cancelling the upstream after its item, so a caller of an
+                // @SingleResult Publisher still sees an error that follows the item; the span ends with the
+                // item on completion. Mono.fromDirect passes every signal through, so a Mono is not cancelled
+                // after its value either
+                Flux<?> flux = method.single
+                    ? Flux.defer(() -> {
+                        // the item of this subscription: only the guard that ends the span is shared
+                        AtomicReference<Object> item = new AtomicReference<>();
+                        return Flux.from(publisher)
+                            .doOnNext(value -> item.compareAndSet(null, value))
+                            .doOnComplete(() -> spanEnd.success(item.get()))
+                            .doOnCancel(() -> spanEnd.success(item.get()));
+                    })
+                    : Flux.from(publisher).doOnComplete(spanEnd).doOnCancel(spanEnd);
+                flux = flux.doOnError(spanEnd);
+                return interceptedMethod.handleResult(method.single ? Mono.fromDirect(flux) : flux);
+            }
+            case COMPLETION_STAGE -> {
+                return interceptedMethod.handleResult(
+                    interceptedMethod.interceptResultAsCompletionStage().whenComplete(spanEnd::end));
+            }
+            case SYNCHRONOUS -> {
+                Object response = context.proceed();
+                spanEnd.success(response);
+                return response;
+            }
+            default -> {
+                return interceptedMethod.unsupported();
+            }
         }
     }
 

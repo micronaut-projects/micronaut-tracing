@@ -29,7 +29,10 @@ import java.util.Map;
  * declared with that literal name in backticks.
  *
  * <p>Only the parts of the metadata needed for this are decoded: the function list of the class and, for each
- * function, its name and the JVM method name the compiler recorded when it differs from the source name.</p>
+ * function, its name and the JVM method name the compiler recorded when it differs from the source name; and the
+ * property list of the class and, for each property, its name and the JVM names of its accessors. An accessor name is
+ * only treated as mangled when removing the hash leaves the default accessor name of the property, so the getter of a
+ * property declared in backticks (for example {@code getTotal-billing}) keeps its name.</p>
  */
 @Internal
 final class KotlinMethodNames {
@@ -37,9 +40,15 @@ final class KotlinMethodNames {
     private static final char UTF8_MODE_MARKER = '\u0000';
     private static final int CLASS_KIND = 1;
     private static final int CLASS_FUNCTION_FIELD = 9;
+    private static final int CLASS_PROPERTY_FIELD = 10;
     private static final int FUNCTION_NAME_FIELD = 2;
     private static final int FUNCTION_METHOD_SIGNATURE_FIELD = 100;
     private static final int METHOD_SIGNATURE_NAME_FIELD = 1;
+    private static final int PROPERTY_NAME_FIELD = 2;
+    private static final int PROPERTY_SIGNATURE_FIELD = 100;
+    private static final int PROPERTY_SIGNATURE_GETTER_FIELD = 3;
+    private static final int PROPERTY_SIGNATURE_SETTER_FIELD = 4;
+    private static final String IS_PREFIX = "is";
     private static final int WIRE_VARINT = 0;
     private static final int WIRE_FIXED64 = 1;
     private static final int WIRE_LENGTH_DELIMITED = 2;
@@ -101,6 +110,8 @@ final class KotlinMethodNames {
                 int tag = reader.readVarint();
                 if (tag >>> 3 == CLASS_FUNCTION_FIELD && (tag & 7) == WIRE_LENGTH_DELIMITED) {
                     readFunction(new Reader(reader.readBytes()), d2, names);
+                } else if (tag >>> 3 == CLASS_PROPERTY_FIELD && (tag & 7) == WIRE_LENGTH_DELIMITED) {
+                    readProperty(new Reader(reader.readBytes()), d2, names);
                 } else {
                     reader.skipField(tag);
                 }
@@ -140,6 +151,80 @@ final class KotlinMethodNames {
                 names.putIfAbsent(methodName, sourceName);
             }
         }
+    }
+
+    private static void readProperty(Reader property, String[] d2, Map<String, String> names) {
+        int name = -1;
+        int getter = -1;
+        int setter = -1;
+        while (!property.isAtEnd()) {
+            int tag = property.readVarint();
+            int field = tag >>> 3;
+            if (field == PROPERTY_NAME_FIELD && (tag & 7) == WIRE_VARINT) {
+                name = property.readVarint();
+            } else if (field == PROPERTY_SIGNATURE_FIELD && (tag & 7) == WIRE_LENGTH_DELIMITED) {
+                Reader signature = new Reader(property.readBytes());
+                while (!signature.isAtEnd()) {
+                    int signatureTag = signature.readVarint();
+                    int signatureField = signatureTag >>> 3;
+                    if (signatureField == PROPERTY_SIGNATURE_GETTER_FIELD && (signatureTag & 7) == WIRE_LENGTH_DELIMITED) {
+                        getter = methodName(new Reader(signature.readBytes()));
+                    } else if (signatureField == PROPERTY_SIGNATURE_SETTER_FIELD && (signatureTag & 7) == WIRE_LENGTH_DELIMITED) {
+                        setter = methodName(new Reader(signature.readBytes()));
+                    } else {
+                        signature.skipField(signatureTag);
+                    }
+                }
+            } else {
+                property.skipField(tag);
+            }
+        }
+        String propertyName = string(d2, name);
+        if (propertyName != null) {
+            addAccessor(names, string(d2, getter), getterName(propertyName));
+            addAccessor(names, string(d2, setter), setterName(propertyName));
+        }
+    }
+
+    private static int methodName(Reader signature) {
+        int name = -1;
+        while (!signature.isAtEnd()) {
+            int tag = signature.readVarint();
+            if (tag >>> 3 == METHOD_SIGNATURE_NAME_FIELD && (tag & 7) == WIRE_VARINT) {
+                name = signature.readVarint();
+            } else {
+                signature.skipField(tag);
+            }
+        }
+        return name;
+    }
+
+    private static void addAccessor(Map<String, String> names, @Nullable String jvmName, String defaultName) {
+        if (jvmName != null) {
+            String formatted = MethodNameFormatter.format(jvmName);
+            names.putIfAbsent(jvmName, formatted.equals(defaultName) ? defaultName : jvmName);
+        }
+    }
+
+    private static String getterName(String propertyName) {
+        return startsWithIsPrefix(propertyName) ? propertyName : "get" + capitalize(propertyName);
+    }
+
+    private static String setterName(String propertyName) {
+        return "set" + (startsWithIsPrefix(propertyName) ? propertyName.substring(IS_PREFIX.length()) : capitalize(propertyName));
+    }
+
+    private static boolean startsWithIsPrefix(String name) {
+        if (!name.startsWith(IS_PREFIX) || name.length() == IS_PREFIX.length()) {
+            return false;
+        }
+        char c = name.charAt(IS_PREFIX.length());
+        return c < 'a' || c > 'z';
+    }
+
+    private static String capitalize(String name) {
+        char c = name.charAt(0);
+        return c >= 'a' && c <= 'z' ? (char) (c - ('a' - 'A')) + name.substring(1) : name;
     }
 
     @Nullable

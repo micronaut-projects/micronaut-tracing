@@ -152,6 +152,24 @@ class NewSpanPublisherSpec extends Specification {
         1 * span.finish()
     }
 
+    void 'a subscription completing before another one fails finishes the span once without the error'() {
+        given:
+        def subscriptions = new AtomicInteger()
+        def source = Flux.defer {
+            subscriptions.getAndIncrement() == 0 ? Flux.empty() : Flux.error(new IllegalStateException('second'))
+        }
+
+        when: 'the subscriber subscribes again when the first subscription completes'
+        Throwable second = null
+        Flux<?> result = interceptor.intercept(context(Flux, source)) as Flux
+        result.doOnComplete { result.subscribe({ }, { second = it }) }.blockLast()
+
+        then:
+        second instanceof IllegalStateException
+        1 * span.finish()
+        0 * span.log(_ as Map)
+    }
+
     private MethodInvocationContext context(Class<?> returnType, Object result) {
         Stub(MethodInvocationContext) {
             getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).build()

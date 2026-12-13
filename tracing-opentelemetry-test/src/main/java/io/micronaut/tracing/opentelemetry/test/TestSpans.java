@@ -138,14 +138,16 @@ public final class TestSpans {
      */
     @NonNull
     public List<SpanData> awaitSpans(int count, @NonNull Duration timeout) {
+        // the spans exported before the wait starts count, whether or not their export was recorded, as with a
+        // TestSpans created for an exporter it does not track: the snapshot is taken before the clock starts
+        List<SpanData> baseline = finishedSpans();
         long start = nanoTime.getAsLong();
         long deadline = start + timeout.toNanos();
-        // the spans already exported when the wait starts count, whether or not their export was recorded, as
-        // with a TestSpans created for an exporter it does not track
-        arrivals.recordIfAbsent(finishedSpans(), start);
+        arrivals.recordIfAbsent(baseline, start);
         while (true) {
             List<SpanData> spans = finishedSpans();
-            long remaining = deadline - nanoTime.getAsLong();
+            long now = nanoTime.getAsLong();
+            long remaining = deadline - now;
             if (remaining < 0) {
                 // the thread may have resumed after the deadline: a fresh snapshot, of which only the spans
                 // exported by the deadline count
@@ -156,7 +158,9 @@ public final class TestSpans {
                 }
                 throw timedOut(count, timeout, onTime);
             }
-            // every span of the snapshot was exported before the clock read, so by the deadline
+            // every span of the snapshot was exported before the clock read, so by the deadline: recorded as such
+            // for the spans of an exporter that is not tracked
+            arrivals.recordIfAbsent(spans, now);
             if (spans.size() >= count) {
                 return spans;
             }

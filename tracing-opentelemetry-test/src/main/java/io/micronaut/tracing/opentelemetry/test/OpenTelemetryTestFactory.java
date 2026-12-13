@@ -15,6 +15,7 @@
  */
 package io.micronaut.tracing.opentelemetry.test;
 
+import io.micronaut.context.annotation.Bean;
 import io.micronaut.context.annotation.Factory;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryBuilderCustomizer;
@@ -82,6 +83,8 @@ public final class OpenTelemetryTestFactory {
      * @return the arrivals of the spans at the in-memory span exporter
      */
     @Singleton
+    // only a SpanArrivals: not a candidate for the SpanProcessor injected by DefaultOpenTelemetryFactory
+    @Bean(typed = SpanArrivals.class)
     SpanArrivals spanArrivals() {
         return new SpanArrivals();
     }

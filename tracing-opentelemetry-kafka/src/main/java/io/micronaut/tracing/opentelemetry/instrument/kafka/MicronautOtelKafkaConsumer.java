@@ -556,6 +556,13 @@ final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
                 public ListIterator<ConsumerRecord<K, V>> listIterator(int index) {
                     return instrumentedListIterator(records.listIterator(index));
                 }
+
+                @Override
+                public List<ConsumerRecord<K, V>> subList(int fromIndex, int toIndex) {
+                    // the iterator of the JDK sublist checks its own end without calling hasNext() on the
+                    // instrumented iterator, which would leave the last record current once it is exhausted
+                    return instrumentedRecords(records.subList(fromIndex, toIndex));
+                }
             };
         }
 

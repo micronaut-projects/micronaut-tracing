@@ -4,6 +4,9 @@ io.micronaut.tracing.brave.http
 io.micronaut.tracing.brave.log
 io.micronaut.tracing.info
 io.micronaut.tracing.jaeger
+io.micronaut.tracing.micrometer
+io.micronaut.tracing.micrometer.brave
+io.micronaut.tracing.micrometer.opentelemetry
 io.micronaut.tracing.opentelemetry
 io.micronaut.tracing.opentelemetry.conf
 io.micronaut.tracing.opentelemetry.exporter.zipkin
@@ -13,6 +16,7 @@ io.micronaut.tracing.opentelemetry.instrument.http
 io.micronaut.tracing.opentelemetry.instrument.http.client
 io.micronaut.tracing.opentelemetry.instrument.http.server
 io.micronaut.tracing.opentelemetry.instrument.kafka
+io.micronaut.tracing.opentelemetry.instrument.rabbitmq
 io.micronaut.tracing.opentelemetry.instrument.util
 io.micronaut.tracing.opentelemetry.interceptor
 io.micronaut.tracing.opentelemetry.log
@@ -22,4 +26,5 @@ io.micronaut.tracing.opentelemetry.xray
 io.micronaut.tracing.opentracing
 io.micronaut.tracing.opentracing.instrument.http
 io.micronaut.tracing.opentracing.interceptor
+io.micronaut.tracing.util
 io.micronaut.tracing.zipkin.http.client

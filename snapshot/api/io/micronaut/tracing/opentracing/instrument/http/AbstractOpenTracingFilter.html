@@ -83,6 +83,9 @@ loadScripts(document, 'script');</script>
 <li><a href="#resolveSpanName(io.micronaut.http.HttpRequest)" tabindex="0">resolveSpanName(HttpRequest)</a></li>
 <li><a href="#newSpan(io.micronaut.http.HttpRequest,io.opentracing.SpanContext)" tabindex="0">newSpan(HttpRequest, SpanContext)</a></li>
 <li><a href="#shouldExclude(java.lang.String)" tabindex="0">shouldExclude(String)</a></li>
+<li><a href="#propagationContext(io.opentracing.Span)" tabindex="0">propagationContext(Span)</a></li>
+<li><a href="#propagationContext(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Span)" tabindex="0">propagationContext(PropagatedContext, Span)</a></li>
+<li><a href="#propagateOnSubscribe(io.micronaut.core.propagation.PropagatedContext,java.util.function.Supplier)" tabindex="0">propagateOnSubscribe(PropagatedContext, Supplier)</a></li>
 </ol>
 </li>
 </ol>
@@ -192,7 +195,7 @@ arbitrary transports.</div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -204,27 +207,46 @@ arbitrary transports.</div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Creates a new span for the given request and span context.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#resolveSpanName(io.micronaut.http.HttpRequest)" class="member-name-link">resolveSpanName</a><wbr>(io.micronaut.http.HttpRequest&lt;?&gt;&nbsp;request)</code></div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>protected static &lt;T&gt;&nbsp;reactor.core.publisher.Mono<wbr>&lt;T&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#propagateOnSubscribe(io.micronaut.core.propagation.PropagatedContext,java.util.function.Supplier)" class="member-name-link">propagateOnSubscribe</a><wbr>(io.micronaut.core.propagation.PropagatedContext&nbsp;propagatedContext,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Supplier.html" title="class or interface in java.util.function" class="external-link">Supplier</a>&lt;reactor.core.publisher.Mono&lt;T&gt;&gt;&nbsp;source)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Wraps the given source so that only the synchronous part of its subscription
+(invoking the filter chain and subscribing downstream) runs with the given
+context propagated on the subscribing thread.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected io.micronaut.core.propagation.PropagatedContext</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#propagationContext(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Span)" class="member-name-link">propagationContext</a><wbr>(io.micronaut.core.propagation.PropagatedContext&nbsp;base,
+ io.opentracing.Span&nbsp;span)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Creates the propagated context that makes the given span current, on top of the given context.</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected io.micronaut.core.propagation.PropagatedContext</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#propagationContext(io.opentracing.Span)" class="member-name-link">propagationContext</a><wbr>(io.opentracing.Span&nbsp;span)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="block">Creates the propagated context for the current OpenTracing span.</div>
+</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#resolveSpanName(io.micronaut.http.HttpRequest)" class="member-name-link">resolveSpanName</a><wbr>(io.micronaut.http.HttpRequest&lt;?&gt;&nbsp;request)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Resolve the span name to use for the request.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setErrorTags(io.opentracing.Span,java.lang.Throwable)" class="member-name-link">setErrorTags</a><wbr>(io.opentracing.Span&nbsp;span,
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setErrorTags(io.opentracing.Span,java.lang.Throwable)" class="member-name-link">setErrorTags</a><wbr>(io.opentracing.Span&nbsp;span,
  <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Throwable.html" title="class or interface in java.lang" class="external-link">Throwable</a>&nbsp;error)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sets the error tags to use on the span.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setResponseTags(io.micronaut.http.HttpRequest,io.micronaut.http.HttpResponse,io.opentracing.Span)" class="member-name-link">setResponseTags</a><wbr>(io.micronaut.http.HttpRequest&lt;?&gt;&nbsp;request,
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setResponseTags(io.micronaut.http.HttpRequest,io.micronaut.http.HttpResponse,io.opentracing.Span)" class="member-name-link">setResponseTags</a><wbr>(io.micronaut.http.HttpRequest&lt;?&gt;&nbsp;request,
  io.micronaut.http.HttpResponse&lt;?&gt;&nbsp;response,
  io.opentracing.Span&nbsp;span)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Sets the response tags.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shouldExclude(java.lang.String)" class="member-name-link">shouldExclude</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;path)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>protected boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#shouldExclude(java.lang.String)" class="member-name-link">shouldExclude</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;path)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Tests if the defined path should be excluded from tracing.</div>
 </div>
 </div>
@@ -506,6 +528,62 @@ arbitrary transports.</div>
 <dd><code>path</code> - the path to test</dd>
 <dt>Returns:</dt>
 <dd><code>true</code> if the path should be excluded</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="propagationContext(io.opentracing.Span)">
+<h3>propagationContext</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">io.micronaut.core.propagation.PropagatedContext</span>&nbsp;<span class="element-name">propagationContext</span><wbr><span class="parameters">(io.opentracing.Span&nbsp;span)</span></div>
+<div class="block">Creates the propagated context for the current OpenTracing span.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>span</code> - The span to propagate</dd>
+<dt>Returns:</dt>
+<dd>The propagated context</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="propagationContext(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Span)">
+<h3>propagationContext</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">protected</span>&nbsp;<span class="return-type">io.micronaut.core.propagation.PropagatedContext</span>&nbsp;<span class="element-name">propagationContext</span><wbr><span class="parameters">(io.micronaut.core.propagation.PropagatedContext&nbsp;base,
+ io.opentracing.Span&nbsp;span)</span></div>
+<div class="block">Creates the propagated context that makes the given span current, on top of the given context.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>base</code> - The context to add the span to, for example the one captured when the request was filtered</dd>
+<dd><code>span</code> - The span to propagate</dd>
+<dt>Returns:</dt>
+<dd>The propagated context</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
+<section class="detail" id="propagateOnSubscribe(io.micronaut.core.propagation.PropagatedContext,java.util.function.Supplier)">
+<h3>propagateOnSubscribe</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="modifiers">protected static</span>&nbsp;<span class="type-parameters">&lt;T&gt;</span>&nbsp;<span class="return-type">reactor.core.publisher.Mono&lt;T&gt;</span>&nbsp;<span class="element-name">propagateOnSubscribe</span><wbr><span class="parameters">(io.micronaut.core.propagation.PropagatedContext&nbsp;propagatedContext,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/function/Supplier.html" title="class or interface in java.util.function" class="external-link">Supplier</a>&lt;reactor.core.publisher.Mono&lt;T&gt;&gt;&nbsp;source)</span></div>
+<div class="block">Wraps the given source so that only the synchronous part of its subscription
+(invoking the filter chain and subscribing downstream) runs with the given
+context propagated on the subscribing thread. The thread-local state is restored
+as soon as <code>subscribe</code> returns, so it is never held open across asynchronous
+boundaries. Asynchronous signals rely on the Reactor context instead, which
+carries the propagated context via <code>ReactorPropagation</code>.</div>
+<dl class="notes">
+<dt>Type Parameters:</dt>
+<dd><span id="propagateOnSubscribe(io.micronaut.core.propagation.PropagatedContext,java.util.function.Supplier)-type-param-T"><code>T</code> - The emitted type</span></dd>
+<dt>Parameters:</dt>
+<dd><code>propagatedContext</code> - The context to propagate</dd>
+<dd><code>source</code> - The source publisher, invoked lazily on subscription</dd>
+<dt>Returns:</dt>
+<dd>the wrapped publisher</dd>
 </dl>
 </div>
 </section>

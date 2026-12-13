@@ -78,6 +78,14 @@ using the Open Tracing API.</div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">A configuration for async Reporting on <code>Span</code> instances.</div>
 </div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Configuration for OpenTelemetry AWS SDK instrumentation.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryFactory</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Creates the OpenTelemetry AWS SDK instrumentation.</div>
+</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/idgenerator/xray/AwsXrayIdGeneratorFactory.html" title="class in io.micronaut.tracing.opentelemetry.idgenerator.xray">AwsXrayIdGeneratorFactory</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Registers an instance of <code>AwsXrayIdGenerator.getInstance()</code> as a Singleton of type <code>IdGenerator</code>.</div>
@@ -224,35 +232,70 @@ using the Open Telemetry API.</div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Kafka consumer tracing instrumentation using OpenTelemetry.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/util/MicronautCodeTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">MicronautCodeTelemetryFactory</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">MessagingTelemetryConfiguration</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Configuration for OpenTelemetry messaging instrumentation.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/util/MethodNameFormatter.html" title="class in io.micronaut.tracing.util">MethodNameFormatter</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Formats method names for tracing output.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/micrometer/brave/MicrometerBraveTracingFactory.html" title="class in io.micronaut.tracing.micrometer.brave">MicrometerBraveTracingFactory</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Creates Micrometer Tracing bridge beans backed by Brave.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/micrometer/opentelemetry/MicrometerOpenTelemetryTracingFactory.html" title="class in io.micronaut.tracing.micrometer.opentelemetry">MicrometerOpenTelemetryTracingFactory</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Creates Micrometer Tracing bridge beans backed by OpenTelemetry.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Configuration properties for Micrometer Tracing.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties.Baggage</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Baggage configuration.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/micrometer/MicrometerTracingEnabledCondition.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingEnabledCondition</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Activates Micrometer Tracing unless <code>tracing.micrometer.enabled</code> is false, with the boolean conversion
+of the property, so that <code>FALSE</code> disables it as <code>false</code> does.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/util/MicronautCodeTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">MicronautCodeTelemetryFactory</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An HTTP client instrumentation factory for Open Telemetry.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/MicronautHttpClientTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.client">MicronautHttpClientTelemetryFactory</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/MicronautHttpClientTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.client">MicronautHttpClientTelemetryFactory</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An HTTP client instrumentation builder for Open Telemetry.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/MicronautHttpClientTelemetryFactory.Client.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.http.client">MicronautHttpClientTelemetryFactory.Client</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab6">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/MicronautHttpClientTelemetryFactory.Client.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.http.client">MicronautHttpClientTelemetryFactory.Client</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab6">
 <div class="block">Client Qualifier represents AttributesExtractor that should be used in http client instrumenter.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/MicronautHttpServerTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">MicronautHttpServerTelemetryFactory</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/MicronautHttpServerTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">MicronautHttpServerTelemetryFactory</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An HTTP server instrumentation builder for Open Telemetry.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/MicronautHttpServerTelemetryFactory.Server.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.http.server">MicronautHttpServerTelemetryFactory.Server</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab6">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/MicronautHttpServerTelemetryFactory.Server.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.http.server">MicronautHttpServerTelemetryFactory.Server</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab6">
 <div class="block">Server Qualifier represents AttributesExtractor that should be used in http srver instrumenter.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingAnnotationModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingAnnotationModuleInfo</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingBraveHttpModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingBraveHttpModuleInfo</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingAnnotationModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingAnnotationModuleInfo</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingBraveModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingBraveModuleInfo</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingBraveHttpModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingBraveHttpModuleInfo</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingCoreModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingCoreModuleInfo</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingBraveModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingBraveModuleInfo</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingJaegerModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingJaegerModuleInfo</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingCoreModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingCoreModuleInfo</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingJaegerModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingJaegerModuleInfo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingMicrometerBraveModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerBraveModuleInfo</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingMicrometerModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerModuleInfo</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingMicrometerOpentelemetryModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerOpentelemetryModuleInfo</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryAnnotationModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryAnnotationModuleInfo</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
@@ -268,91 +311,113 @@ using the Open Telemetry API.</div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryR2dbcModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryR2dbcModuleInfo</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryUcpModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryUcpModuleInfo</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryRabbitmqModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryRabbitmqModuleInfo</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryZipkinExporterModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryZipkinExporterModuleInfo</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryUcpModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryUcpModuleInfo</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentracingModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentracingModuleInfo</a></div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryZipkinExporterModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryZipkinExporterModuleInfo</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingZipkinHttpClientModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingZipkinHttpClientModuleInfo</a></div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingOpentracingModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentracingModuleInfo</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/tracing/annotation/NewSpan.html" title="annotation interface in io.micronaut.tracing.annotation">NewSpan</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab6">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/info/MicronautTracingZipkinHttpClientModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingZipkinHttpClientModuleInfo</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/tracing/annotation/NewSpan.html" title="annotation interface in io.micronaut.tracing.annotation">NewSpan</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab6">
 <div class="block">Indicates that a new Open Tracing span should be started.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/interceptor/NewSpanOpenTelemetryTraceInterceptor.html" title="class in io.micronaut.tracing.opentelemetry.interceptor">NewSpanOpenTelemetryTraceInterceptor</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/interceptor/NewSpanOpenTelemetryTraceInterceptor.html" title="class in io.micronaut.tracing.opentelemetry.interceptor">NewSpanOpenTelemetryTraceInterceptor</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Implements tracing logic for <code>ContinueSpan</code> and <code>NewSpan</code>
 using the Open Telemetry API.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentracing/interceptor/NewSpanTraceInterceptor.html" title="class in io.micronaut.tracing.opentracing.interceptor">NewSpanTraceInterceptor</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentracing/interceptor/NewSpanTraceInterceptor.html" title="class in io.micronaut.tracing.opentracing.interceptor">NewSpanTraceInterceptor</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Implements tracing logic for <code>ContinueSpan</code> and <code>NewSpan</code>
 using the Open Tracing API.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/tracing/opentelemetry/OpenTelemetryBuilderCustomizer.html" title="interface in io.micronaut.tracing.opentelemetry">OpenTelemetryBuilderCustomizer</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/tracing/opentelemetry/OpenTelemetryBuilderCustomizer.html" title="interface in io.micronaut.tracing.opentelemetry">OpenTelemetryBuilderCustomizer</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Allows external configuration of the AutoConfiguredOpenTelemetrySdkBuilder
 created in DefaultOpenTelemetryFactory.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/OpenTelemetryClientFilter.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.client">OpenTelemetryClientFilter</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/OpenTelemetryClientFilter.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.client">OpenTelemetryClientFilter</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An HTTP client instrumentation filter that uses Open Telemetry.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfiguration.html" title="interface in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfiguration</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfiguration.html" title="interface in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfiguration</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab1">
 <div class="block">Configuration for OpenTelemetry.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html" title="class in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfigurationProperties</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html" title="class in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfigurationProperties</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block"><code>ConfigurationProperties</code> implementation of <a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfiguration.html" title="interface in io.micronaut.tracing.opentelemetry.conf"><code>OpenTelemetryConfiguration</code></a>.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/util/OpenTelemetryExclusionsConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">OpenTelemetryExclusionsConfiguration</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/OpenTelemetryHttpClientConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.client">OpenTelemetryHttpClientConfig</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/util/OpenTelemetryExclusionsConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">OpenTelemetryExclusionsConfiguration</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">&nbsp;</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/OpenTelemetryHttpClientConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.client">OpenTelemetryHttpClientConfig</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Stores http Open Telemetry Http client configuration.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryHttpServerConfig</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryHttpServerConfig</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Stores http Open Telemetry Http server configuration.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/log/OpenTelemetryLogbackAppenderInstaller.html" title="class in io.micronaut.tracing.opentelemetry.log">OpenTelemetryLogbackAppenderInstaller</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/log/OpenTelemetryLogbackAppenderInstaller.html" title="class in io.micronaut.tracing.opentelemetry.log">OpenTelemetryLogbackAppenderInstaller</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Installs the OpenTelemetry Logback appender when it is present on the classpath.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/tracing/opentelemetry/OpenTelemetryPropagationContext.html" title="class in io.micronaut.tracing.opentelemetry">OpenTelemetryPropagationContext</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/tracing/opentelemetry/OpenTelemetryPropagationContext.html" title="class in io.micronaut.tracing.opentelemetry">OpenTelemetryPropagationContext</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">The element of Micronaut's <code>PropagatedContext</code> that carries an OpenTelemetry
 <code>Context</code>.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/utils/OpenTelemetryReactorPropagation.html" title="class in io.micronaut.tracing.opentelemetry.utils">OpenTelemetryReactorPropagation</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/utils/OpenTelemetryReactorPropagation.html" title="class in io.micronaut.tracing.opentelemetry.utils">OpenTelemetryReactorPropagation</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Utils class to get the OpenTelemetry tracing context from the Reactor context.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryServerFilter.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryServerFilter</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryServerFilter.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryServerFilter</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An HTTP server instrumentation filter that uses Open Telemetry.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentracing/instrument/http/OpenTracingClientFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">OpenTracingClientFilter</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentracing/instrument/http/OpenTracingClientFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">OpenTracingClientFilter</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An HTTP client instrumentation filter that uses Open Tracing.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/tracing/opentracing/OpenTracingPropagationContext.html" title="class in io.micronaut.tracing.opentracing">OpenTracingPropagationContext</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab4">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab4"><a href="io/micronaut/tracing/opentracing/OpenTracingPropagationContext.html" title="class in io.micronaut.tracing.opentracing">OpenTracingPropagationContext</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab4">
 <div class="block">The open tracing propagated context.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentracing/instrument/http/OpenTracingServerFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">OpenTracingServerFilter</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentracing/instrument/http/OpenTracingServerFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">OpenTracingServerFilter</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">An HTTP server instrumentation filter that uses Open Tracing.</div>
 </div>
-<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.exporter.zipkin">OtelHttpClientSenderConfiguration</a></div>
-<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.exporter.zipkin">OtelHttpClientSenderConfiguration</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Configuration properties for Zipkin exporter.</div>
 </div>
-<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderFactory.html" title="class in io.micronaut.tracing.opentelemetry.exporter.zipkin">OtelHttpClientSenderFactory</a></div>
-<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderFactory.html" title="class in io.micronaut.tracing.opentelemetry.exporter.zipkin">OtelHttpClientSenderFactory</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
 <div class="block">Builds a <code>SpanProcessor</code> that exports traces to Zipkin.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQChannelPoolTracingInstrumentation</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Wraps RabbitMQ channel pools with tracing-aware channels.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQReactivePublisherTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQReactivePublisherTracingInstrumentation</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Wraps reactive RabbitMQ publishers with tracing.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetry.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetry</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">RabbitMQ telemetry support based on bean wrappers.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryConfiguration</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Configuration properties for RabbitMQ telemetry.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryFactory</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Factory for RabbitMQ telemetry support.</div>
 </div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab1"><a href="io/micronaut/tracing/opentelemetry/ResourceProvider.html" title="interface in io.micronaut.tracing.opentelemetry">ResourceProvider</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab1">
@@ -373,6 +438,14 @@ created in DefaultOpenTelemetryFactory.</div>
 <div class="col-first odd-row-color all-classes-table all-classes-table-tab6"><a href="io/micronaut/tracing/annotation/SpanTag.html" title="annotation interface in io.micronaut.tracing.annotation">SpanTag</a></div>
 <div class="col-last odd-row-color all-classes-table all-classes-table-tab6">
 <div class="block">Applied to parameters of a method to indicate which parameters should be included in span tags.</div>
+</div>
+<div class="col-first even-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/xray/SqsAsyncClientBeanCreatedEventListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SqsAsyncClientBeanCreatedEventListener</a></div>
+<div class="col-last even-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Wraps asynchronous SQS clients for OpenTelemetry message propagation.</div>
+</div>
+<div class="col-first odd-row-color all-classes-table all-classes-table-tab2"><a href="io/micronaut/tracing/opentelemetry/xray/SqsClientBeanCreatedEventListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SqsClientBeanCreatedEventListener</a></div>
+<div class="col-last odd-row-color all-classes-table all-classes-table-tab2">
+<div class="block">Wraps SQS clients for OpenTelemetry message propagation.</div>
 </div>
 <div class="col-first even-row-color all-classes-table all-classes-table-tab3"><a href="io/micronaut/tracing/opentracing/instrument/http/TraceRequestAttributes.html" title="enum class in io.micronaut.tracing.opentracing.instrument.http">TraceRequestAttributes</a></div>
 <div class="col-last even-row-color all-classes-table all-classes-table-tab3">

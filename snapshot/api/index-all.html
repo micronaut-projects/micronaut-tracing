@@ -109,6 +109,18 @@ using the Open Tracing API.</div>
 <dd>
 <div class="block">Create a configuration for async reporting on <code>zipkin2.Span</code> instances.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a> - Class in <a href="io/micronaut/tracing/opentelemetry/xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a></dt>
+<dd>
+<div class="block">Configuration for OpenTelemetry AWS SDK instrumentation.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html#%3Cinit%3E()" class="member-name-link">AwsSdkTelemetryConfiguration()</a> - Constructor for class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryFactory.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryFactory</a> - Class in <a href="io/micronaut/tracing/opentelemetry/xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a></dt>
+<dd>
+<div class="block">Creates the OpenTelemetry AWS SDK instrumentation.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryFactory.html#%3Cinit%3E()" class="member-name-link">AwsSdkTelemetryFactory()</a> - Constructor for class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryFactory</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/idgenerator/xray/AwsXrayIdGeneratorFactory.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.idgenerator.xray">AwsXrayIdGeneratorFactory</a> - Class in <a href="io/micronaut/tracing/opentelemetry/idgenerator/xray/package-summary.html">io.micronaut.tracing.opentelemetry.idgenerator.xray</a></dt>
 <dd>
 <div class="block">Registers an instance of <code>AwsXrayIdGenerator.getInstance()</code> as a Singleton of type <code>IdGenerator</code>.</div>
@@ -118,6 +130,8 @@ using the Open Tracing API.</div>
 </dl>
 <h2 class="title" id="I:B">B</h2>
 <dl class="index">
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html#%3Cinit%3E()" class="member-name-link">Baggage()</a> - Constructor for class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties.Baggage</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/brave/BraveTracerConfiguration.BraveHttpClientSenderConfiguration.html#%3Cinit%3E()" class="member-name-link">BraveHttpClientSenderConfiguration()</a> - Constructor for class io.micronaut.tracing.brave.<a href="io/micronaut/tracing/brave/BraveTracerConfiguration.BraveHttpClientSenderConfiguration.html" title="class in io.micronaut.tracing.brave">BraveTracerConfiguration.BraveHttpClientSenderConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/brave/BravePropagationContext.html" class="type-name-link" title="class in io.micronaut.tracing.brave">BravePropagationContext</a> - Record Class in <a href="io/micronaut/tracing/brave/package-summary.html">io.micronaut.tracing.brave</a></dt>
@@ -318,6 +332,10 @@ using the Open Telemetry API.</div>
 <dd>
 <div class="block">The default enable value.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html#DEFAULT_ENABLED" class="member-name-link">DEFAULT_ENABLED</a> - Static variable in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></dt>
+<dd>
+<div class="block">The default enabled value.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html#DEFAULT_ENABLED" class="member-name-link">DEFAULT_ENABLED</a> - Static variable in class io.micronaut.tracing.opentelemetry.conf.<a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html" title="class in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfigurationProperties</a></dt>
 <dd>
 <div class="block">The default enable value.</div>
@@ -419,12 +437,26 @@ using the Open Telemetry API.</div>
 <dd>
 <div class="block">Override this method if you need to set custom condition or logic to filter message to trace.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/util/MethodNameFormatter.html#format(java.lang.Class,java.lang.String)" class="member-name-link">format(Class, String)</a> - Static method in class io.micronaut.tracing.util.<a href="io/micronaut/tracing/util/MethodNameFormatter.html" title="class in io.micronaut.tracing.util">MethodNameFormatter</a></dt>
+<dd>
+<div class="block">Normalize Kotlin inline class mangled method names to the source method name, using the Kotlin metadata of the
+declaring type to tell a mangled name from a function declared with that literal name in backticks (for example
+<code>`refresh-billing`</code>).</div>
+</dd>
+<dt><a href="io/micronaut/tracing/util/MethodNameFormatter.html#format(java.lang.String)" class="member-name-link">format(String)</a> - Static method in class io.micronaut.tracing.util.<a href="io/micronaut/tracing/util/MethodNameFormatter.html" title="class in io.micronaut.tracing.util">MethodNameFormatter</a></dt>
+<dd>
+<div class="block">Normalize Kotlin inline class mangled method names to the source method name.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:G">G</h2>
 <dl class="index">
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html#getAttributePrefix()" class="member-name-link">getAttributePrefix()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">Getter for attributePrefix.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html#getBaggage()" class="member-name-link">getBaggage()</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></dt>
+<dd>
+<div class="block">Baggage configuration.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/brave/AsyncReporterConfiguration.html#getBuilder()" class="member-name-link">getBuilder()</a> - Method in class io.micronaut.tracing.brave.<a href="io/micronaut/tracing/brave/AsyncReporterConfiguration.html" title="class in io.micronaut.tracing.brave">AsyncReporterConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -440,6 +472,10 @@ using the Open Telemetry API.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/zipkin/http/client/HttpClientSenderConfiguration.html#getConnectionPoolConfiguration()" class="member-name-link">getConnectionPoolConfiguration()</a> - Method in class io.micronaut.tracing.zipkin.http.client.<a href="io/micronaut/tracing/zipkin/http/client/HttpClientSenderConfiguration.html" title="class in io.micronaut.tracing.zipkin.http.client">HttpClientSenderConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html#getCorrelationFields()" class="member-name-link">getCorrelationFields()</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties.Baggage</a></dt>
+<dd>
+<div class="block">Baggage field names added as tags to the span that is current when the baggage is set.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html#getExcludedTopics()" class="member-name-link">getExcludedTopics()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">Getter for excludedTopics.</div>
@@ -473,6 +509,10 @@ using the Open Telemetry API.</div>
 <dt><a href="io/micronaut/tracing/brave/BraveTracerConfiguration.SamplerConfiguration.html#getProbability()" class="member-name-link">getProbability()</a> - Method in class io.micronaut.tracing.brave.<a href="io/micronaut/tracing/brave/BraveTracerConfiguration.SamplerConfiguration.html" title="class in io.micronaut.tracing.brave">BraveTracerConfiguration.SamplerConfiguration</a></dt>
 <dd>
 <div class="block">Get sampler probability.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html#getRemoteFields()" class="member-name-link">getRemoteFields()</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties.Baggage</a></dt>
+<dd>
+<div class="block">Baggage field names propagated to remote services.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/jaeger/JaegerConfiguration.JaegerReporterConfiguration.html#getReporterConfiguration()" class="member-name-link">getReporterConfiguration()</a> - Method in class io.micronaut.tracing.jaeger.<a href="io/micronaut/tracing/jaeger/JaegerConfiguration.JaegerReporterConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerReporterConfiguration</a></dt>
 <dd>&nbsp;</dd>
@@ -591,6 +631,18 @@ using the Open Telemetry API.</div>
 <dd>
 <div class="block">Configuration for Jaeger-based tracing.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/micrometer/package-summary.html">io.micronaut.tracing.micrometer</a> - package io.micronaut.tracing.micrometer</dt>
+<dd>
+<div class="block">Common configuration for Micrometer Tracing integrations.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/brave/package-summary.html">io.micronaut.tracing.micrometer.brave</a> - package io.micronaut.tracing.micrometer.brave</dt>
+<dd>
+<div class="block">Micrometer Tracing integration backed by Brave.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/opentelemetry/package-summary.html">io.micronaut.tracing.micrometer.opentelemetry</a> - package io.micronaut.tracing.micrometer.opentelemetry</dt>
+<dd>
+<div class="block">Micrometer Tracing integration backed by OpenTelemetry.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/package-summary.html">io.micronaut.tracing.opentelemetry</a> - package io.micronaut.tracing.opentelemetry</dt>
 <dd>
 <div class="block">Classes related with OpenTelemetry integration.</div>
@@ -625,6 +677,10 @@ using the Open Telemetry API.</div>
 <dd>
 <div class="block">Contains configuration that provide integration with Kafka Opentelemetry.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.rabbitmq</a> - package io.micronaut.tracing.opentelemetry.instrument.rabbitmq</dt>
+<dd>
+<div class="block">Contains configuration that provides integration with RabbitMQ OpenTelemetry.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/util/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.util</a> - package io.micronaut.tracing.opentelemetry.instrument.util</dt>
 <dd>
 <div class="block">Utility classes for OpenTelemetry Instrumentation.</div>
@@ -651,6 +707,8 @@ using the Open Telemetry API.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentracing/interceptor/package-summary.html">io.micronaut.tracing.opentracing.interceptor</a> - package io.micronaut.tracing.opentracing.interceptor</dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/util/package-summary.html">io.micronaut.tracing.util</a> - package io.micronaut.tracing.util</dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/zipkin/http/client/package-summary.html">io.micronaut.tracing.zipkin.http.client</a> - package io.micronaut.tracing.zipkin.http.client</dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html#isAttributeWithPrefix()" class="member-name-link">isAttributeWithPrefix()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConfiguration</a></dt>
@@ -661,14 +719,24 @@ using the Open Telemetry API.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.jaeger.<a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.conf.<a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html" title="class in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfigurationProperties</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">MessagingTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html#isExpandExceptionLogs()" class="member-name-link">isExpandExceptionLogs()</a> - Method in class io.micronaut.tracing.jaeger.<a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html#isExperimentalSpanAttributes()" class="member-name-link">isExperimentalSpanAttributes()</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html#isExperimentalUsePropagatorForMessaging()" class="member-name-link">isExperimentalUsePropagatorForMessaging()</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html#isHeadersAsLists()" class="member-name-link">isHeadersAsLists()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">Getter for headersAsLists flag.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html#isWrapper()" class="member-name-link">isWrapper()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html#isZipkinSharedRpcSpan()" class="member-name-link">isZipkinSharedRpcSpan()</a> - Method in class io.micronaut.tracing.jaeger.<a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration</a></dt>
 <dd>&nbsp;</dd>
 </dl>
@@ -781,6 +849,8 @@ using the Open Telemetry API.</div>
 <dl class="index">
 <dt><a href="io/micronaut/tracing/opentelemetry/processing/SpanAttributeAnnotationMapper.html#map(io.micronaut.core.annotation.AnnotationValue,io.micronaut.inject.visitor.VisitorContext)" class="member-name-link">map(AnnotationValue, VisitorContext)</a> - Method in class io.micronaut.tracing.opentelemetry.processing.<a href="io/micronaut/tracing/opentelemetry/processing/SpanAttributeAnnotationMapper.html" title="class in io.micronaut.tracing.opentelemetry.processing">SpanAttributeAnnotationMapper</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingEnabledCondition.html#matches(io.micronaut.context.condition.ConditionContext)" class="member-name-link">matches(ConditionContext)</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingEnabledCondition.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingEnabledCondition</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/zipkin/http/client/HttpClientSender.html#messageMaxBytes()" class="member-name-link">messageMaxBytes()</a> - Method in class io.micronaut.tracing.zipkin.http.client.<a href="io/micronaut/tracing/zipkin/http/client/HttpClientSender.html" title="class in io.micronaut.tracing.zipkin.http.client">HttpClientSender</a></dt>
 <dd>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span></div>
@@ -794,12 +864,51 @@ using the Open Telemetry API.</div>
 <dd>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span></div>
 &nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.xray">MessagingTelemetryConfiguration</a> - Class in <a href="io/micronaut/tracing/opentelemetry/xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a></dt>
+<dd>
+<div class="block">Configuration for OpenTelemetry messaging instrumentation.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html#%3Cinit%3E()" class="member-name-link">MessagingTelemetryConfiguration()</a> - Constructor for class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">MessagingTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentracing/interceptor/AbstractTraceInterceptor.html#METHOD_TAG" class="member-name-link">METHOD_TAG</a> - Static variable in class io.micronaut.tracing.opentracing.interceptor.<a href="io/micronaut/tracing/opentracing/interceptor/AbstractTraceInterceptor.html" title="class in io.micronaut.tracing.opentracing.interceptor">AbstractTraceInterceptor</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/util/MethodNameFormatter.html" class="type-name-link" title="class in io.micronaut.tracing.util">MethodNameFormatter</a> - Class in <a href="io/micronaut/tracing/util/package-summary.html">io.micronaut.tracing.util</a></dt>
+<dd>
+<div class="block">Formats method names for tracing output.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetry.html#metricConfigProperties()" class="member-name-link">metricConfigProperties()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetry.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetry</a></dt>
 <dd>
 <div class="block">Produces a set of kafka client config properties (consumer or producer) to register a <code>MetricsReporter</code> that records metrics to an <code>openTelemetry</code> instance.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/micrometer/brave/MicrometerBraveTracingFactory.html" class="type-name-link" title="class in io.micronaut.tracing.micrometer.brave">MicrometerBraveTracingFactory</a> - Class in <a href="io/micronaut/tracing/micrometer/brave/package-summary.html">io.micronaut.tracing.micrometer.brave</a></dt>
+<dd>
+<div class="block">Creates Micrometer Tracing bridge beans backed by Brave.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/brave/MicrometerBraveTracingFactory.html#%3Cinit%3E()" class="member-name-link">MicrometerBraveTracingFactory()</a> - Constructor for class io.micronaut.tracing.micrometer.brave.<a href="io/micronaut/tracing/micrometer/brave/MicrometerBraveTracingFactory.html" title="class in io.micronaut.tracing.micrometer.brave">MicrometerBraveTracingFactory</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/micrometer/opentelemetry/MicrometerOpenTelemetryTracingFactory.html" class="type-name-link" title="class in io.micronaut.tracing.micrometer.opentelemetry">MicrometerOpenTelemetryTracingFactory</a> - Class in <a href="io/micronaut/tracing/micrometer/opentelemetry/package-summary.html">io.micronaut.tracing.micrometer.opentelemetry</a></dt>
+<dd>
+<div class="block">Creates Micrometer Tracing bridge beans backed by OpenTelemetry.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/opentelemetry/MicrometerOpenTelemetryTracingFactory.html#%3Cinit%3E()" class="member-name-link">MicrometerOpenTelemetryTracingFactory()</a> - Constructor for class io.micronaut.tracing.micrometer.opentelemetry.<a href="io/micronaut/tracing/micrometer/opentelemetry/MicrometerOpenTelemetryTracingFactory.html" title="class in io.micronaut.tracing.micrometer.opentelemetry">MicrometerOpenTelemetryTracingFactory</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" class="type-name-link" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a> - Class in <a href="io/micronaut/tracing/micrometer/package-summary.html">io.micronaut.tracing.micrometer</a></dt>
+<dd>
+<div class="block">Configuration properties for Micrometer Tracing.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html#%3Cinit%3E()" class="member-name-link">MicrometerTracingConfigurationProperties()</a> - Constructor for class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html" class="type-name-link" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties.Baggage</a> - Class in <a href="io/micronaut/tracing/micrometer/package-summary.html">io.micronaut.tracing.micrometer</a></dt>
+<dd>
+<div class="block">Baggage configuration.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingEnabledCondition.html" class="type-name-link" title="class in io.micronaut.tracing.micrometer">MicrometerTracingEnabledCondition</a> - Class in <a href="io/micronaut/tracing/micrometer/package-summary.html">io.micronaut.tracing.micrometer</a></dt>
+<dd>
+<div class="block">Activates Micrometer Tracing unless <code>tracing.micrometer.enabled</code> is false, with the boolean conversion
+of the property, so that <code>FALSE</code> disables it as <code>false</code> does.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingEnabledCondition.html#%3Cinit%3E()" class="member-name-link">MicrometerTracingEnabledCondition()</a> - Constructor for class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingEnabledCondition.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingEnabledCondition</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/util/MicronautCodeTelemetryFactory.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.instrument.util">MicronautCodeTelemetryFactory</a> - Class in <a href="io/micronaut/tracing/opentelemetry/instrument/util/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.util</a></dt>
 <dd>
 <div class="block">An HTTP client instrumentation factory for Open Telemetry.</div>
@@ -846,6 +955,18 @@ using the Open Telemetry API.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingJaegerModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingJaegerModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingJaegerModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingJaegerModuleInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingMicrometerBraveModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerBraveModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingMicrometerBraveModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingMicrometerBraveModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingMicrometerBraveModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerBraveModuleInfo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingMicrometerModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingMicrometerModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingMicrometerModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingMicrometerModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerModuleInfo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingMicrometerOpentelemetryModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerOpentelemetryModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingMicrometerOpentelemetryModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingMicrometerOpentelemetryModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingMicrometerOpentelemetryModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingMicrometerOpentelemetryModuleInfo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryAnnotationModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryAnnotationModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryAnnotationModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingOpentelemetryAnnotationModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryAnnotationModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryAnnotationModuleInfo</a></dt>
@@ -873,6 +994,10 @@ using the Open Telemetry API.</div>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryR2dbcModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryR2dbcModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryR2dbcModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingOpentelemetryR2dbcModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryR2dbcModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryR2dbcModuleInfo</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryRabbitmqModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryRabbitmqModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryRabbitmqModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingOpentelemetryRabbitmqModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryRabbitmqModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryRabbitmqModuleInfo</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryUcpModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryUcpModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
 <dd>&nbsp;</dd>
@@ -930,6 +1055,10 @@ using the Open Tracing API.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/TracingConsumerInterceptor.html#onConsume(org.apache.kafka.clients.consumer.ConsumerRecords)" class="member-name-link">onConsume(ConsumerRecords)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/TracingConsumerInterceptor.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">TracingConsumerInterceptor</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html#onCreated(io.micronaut.context.event.BeanCreatedEvent)" class="member-name-link">onCreated(BeanCreatedEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQChannelPoolTracingInstrumentation</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQReactivePublisherTracingInstrumentation.html#onCreated(io.micronaut.context.event.BeanCreatedEvent)" class="member-name-link">onCreated(BeanCreatedEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQReactivePublisherTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQReactivePublisherTracingInstrumentation</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConsumerTracingInstrumentation.html#onCreated(io.micronaut.context.event.BeanCreatedEvent)" class="member-name-link">onCreated(BeanCreatedEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConsumerTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConsumerTracingInstrumentation</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryProducerTracingInstrumentation.html#onCreated(io.micronaut.context.event.BeanCreatedEvent)" class="member-name-link">onCreated(BeanCreatedEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryProducerTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryProducerTracingInstrumentation</a></dt>
@@ -937,6 +1066,16 @@ using the Open Tracing API.</div>
 <dt><a href="io/micronaut/tracing/opentelemetry/xray/SdkClientBuilderListener.html#onCreated(io.micronaut.context.event.BeanCreatedEvent)" class="member-name-link">onCreated(BeanCreatedEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/SdkClientBuilderListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SdkClientBuilderListener</a></dt>
 <dd>
 <div class="block">Add an OpenTelemetry execution interceptor to <code>SdkClientBuilder</code>.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/SqsAsyncClientBeanCreatedEventListener.html#onCreated(io.micronaut.context.event.BeanCreatedEvent)" class="member-name-link">onCreated(BeanCreatedEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/SqsAsyncClientBeanCreatedEventListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SqsAsyncClientBeanCreatedEventListener</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/SqsClientBeanCreatedEventListener.html#onCreated(io.micronaut.context.event.BeanCreatedEvent)" class="member-name-link">onCreated(BeanCreatedEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/SqsClientBeanCreatedEventListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SqsClientBeanCreatedEventListener</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html#onPreDestroy(io.micronaut.context.event.BeanPreDestroyEvent)" class="member-name-link">onPreDestroy(BeanPreDestroyEvent)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQChannelPoolTracingInstrumentation</a></dt>
+<dd>
+<div class="block">Hands the wrapped pool back for disposal: the channel pool bean of Micronaut RabbitMQ is the concrete
+<code>DefaultChannelPool</code> type, and its <code>@PreDestroy</code> method is invoked on the disposed bean
+cast to that type, which the tracing wrapper is not.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/TracingProducerInterceptor.html#onSend(org.apache.kafka.clients.producer.ProducerRecord)" class="member-name-link">onSend(ProducerRecord)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/TracingProducerInterceptor.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">TracingProducerInterceptor</a></dt>
 <dd>&nbsp;</dd>
@@ -1058,6 +1197,10 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">The configuration prefix.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></dt>
+<dd>
+<div class="block">Configuration prefix for Micrometer Tracing.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.conf.<a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html" title="class in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfigurationProperties</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.exporter.zipkin.<a href="io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.exporter.zipkin">OtelHttpClientSenderConfiguration</a></dt>
@@ -1070,10 +1213,32 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">The default prefix used for Kafka Telemetry configuration.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryConfiguration</a></dt>
+<dd>
+<div class="block">The configuration prefix.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/util/OpenTelemetryExclusionsConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.instrument.util.<a href="io/micronaut/tracing/opentelemetry/instrument/util/OpenTelemetryExclusionsConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">OpenTelemetryExclusionsConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">MessagingTelemetryConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentracing/instrument/http/TracingExclusionsConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/TracingExclusionsConfiguration.html" title="class in io.micronaut.tracing.opentracing.instrument.http">TracingExclusionsConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#propagateOnSubscribe(io.micronaut.core.propagation.PropagatedContext,java.util.function.Supplier)" class="member-name-link">propagateOnSubscribe(PropagatedContext, Supplier)</a> - Static method in class io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">AbstractOpenTracingFilter</a></dt>
+<dd>
+<div class="block">Wraps the given source so that only the synchronous part of its subscription
+(invoking the filter chain and subscribing downstream) runs with the given
+context propagated on the subscribing thread.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#propagationContext(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Span)" class="member-name-link">propagationContext(PropagatedContext, Span)</a> - Method in class io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">AbstractOpenTracingFilter</a></dt>
+<dd>
+<div class="block">Creates the propagated context that makes the given span current, on top of the given context.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#propagationContext(io.opentracing.Span)" class="member-name-link">propagationContext(Span)</a> - Method in class io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">AbstractOpenTracingFilter</a></dt>
+<dd>
+<div class="block">Creates the propagated context for the current OpenTracing span.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaAttributesExtractorUtils.html#putAttributes(io.micronaut.tracing.opentelemetry.instrument.kafka.KafkaTelemetryConfiguration,io.opentelemetry.api.common.AttributesBuilder,org.apache.kafka.common.header.Headers)" class="member-name-link">putAttributes(KafkaTelemetryConfiguration, AttributesBuilder, Headers)</a> - Static method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaAttributesExtractorUtils.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaAttributesExtractorUtils</a></dt>
 <dd>
 <div class="block">Add message headers as span attributes.</div>
@@ -1081,6 +1246,34 @@ created in DefaultOpenTelemetryFactory.</div>
 </dl>
 <h2 class="title" id="I:R">R</h2>
 <dl class="index">
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQChannelPoolTracingInstrumentation</a> - Class in <a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.rabbitmq</a></dt>
+<dd>
+<div class="block">Wraps RabbitMQ channel pools with tracing-aware channels.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html#%3Cinit%3E(io.micronaut.tracing.opentelemetry.instrument.rabbitmq.RabbitMQTelemetry)" class="member-name-link">RabbitMQChannelPoolTracingInstrumentation(RabbitMQTelemetry)</a> - Constructor for class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQChannelPoolTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQChannelPoolTracingInstrumentation</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQReactivePublisherTracingInstrumentation.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQReactivePublisherTracingInstrumentation</a> - Class in <a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.rabbitmq</a></dt>
+<dd>
+<div class="block">Wraps reactive RabbitMQ publishers with tracing.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQReactivePublisherTracingInstrumentation.html#%3Cinit%3E(io.micronaut.tracing.opentelemetry.instrument.rabbitmq.RabbitMQTelemetry)" class="member-name-link">RabbitMQReactivePublisherTracingInstrumentation(RabbitMQTelemetry)</a> - Constructor for class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQReactivePublisherTracingInstrumentation.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQReactivePublisherTracingInstrumentation</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetry.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetry</a> - Class in <a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.rabbitmq</a></dt>
+<dd>
+<div class="block">RabbitMQ telemetry support based on bean wrappers.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryConfiguration</a> - Class in <a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.rabbitmq</a></dt>
+<dd>
+<div class="block">Configuration properties for RabbitMQ telemetry.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html#%3Cinit%3E()" class="member-name-link">RabbitMQTelemetryConfiguration()</a> - Constructor for class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryFactory.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryFactory</a> - Class in <a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.rabbitmq</a></dt>
+<dd>
+<div class="block">Factory for RabbitMQ telemetry support.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryFactory.html#%3Cinit%3E()" class="member-name-link">RabbitMQTelemetryFactory()</a> - Constructor for class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryFactory.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryFactory</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#resolveSpanName(io.micronaut.http.HttpRequest)" class="member-name-link">resolveSpanName(HttpRequest)</a> - Method in class io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">AbstractOpenTracingFilter</a></dt>
 <dd>
 <div class="block">Resolve the span name to use for the request.</div>
@@ -1106,7 +1299,7 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">Configures a Tracing Interceptor for all sdk client builders.</div>
 </dd>
-<dt><a href="io/micronaut/tracing/opentelemetry/xray/SdkClientBuilderListener.html#%3Cinit%3E(io.micronaut.context.BeanProvider)" class="member-name-link">SdkClientBuilderListener(BeanProvider)</a> - Constructor for class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/SdkClientBuilderListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SdkClientBuilderListener</a></dt>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/SdkClientBuilderListener.html#%3Cinit%3E(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider)" class="member-name-link">SdkClientBuilderListener(AwsSdkTelemetryProvider)</a> - Constructor for class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/SdkClientBuilderListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SdkClientBuilderListener</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/zipkin/http/client/HttpClientSender.html#sendSpans(java.util.List)" class="member-name-link">sendSpans(List)</a> - Method in class io.micronaut.tracing.zipkin.http.client.<a href="io/micronaut/tracing/zipkin/http/client/HttpClientSender.html" title="class in io.micronaut.tracing.zipkin.http.client">HttpClientSender</a></dt>
 <dd>
@@ -1133,6 +1326,10 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">Setter for attributeWithPrefix flag.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html#setBaggage(io.micronaut.tracing.micrometer.MicrometerTracingConfigurationProperties.Baggage)" class="member-name-link">setBaggage(MicrometerTracingConfigurationProperties.Baggage)</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></dt>
+<dd>
+<div class="block">Sets baggage configuration.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html#setCapturedHeaders(java.util.Set)" class="member-name-link">setCapturedHeaders(Set)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">Setter for captured headers set.</div>
@@ -1149,6 +1346,10 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">Set codecs from comma-delimited string.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html#setCorrelationFields(java.util.List)" class="member-name-link">setCorrelationFields(List)</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties.Baggage</a></dt>
+<dd>
+<div class="block">Sets baggage field names added as tags to the span that is current when the baggage is set.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/brave/BraveTracerConfiguration.html#setCurrentTraceContext(brave.propagation.CurrentTraceContext)" class="member-name-link">setCurrentTraceContext(CurrentTraceContext)</a> - Method in class io.micronaut.tracing.brave.<a href="io/micronaut/tracing/brave/BraveTracerConfiguration.html" title="class in io.micronaut.tracing.brave">BraveTracerConfiguration</a></dt>
 <dd>
 <div class="block">Sets the current trace context.</div>
@@ -1161,10 +1362,16 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">Enable/disable Jaeger.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties</a></dt>
+<dd>
+<div class="block">Enables Micrometer Tracing bridge beans.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.conf.<a href="io/micronaut/tracing/opentelemetry/conf/OpenTelemetryConfigurationProperties.html" title="class in io.micronaut.tracing.opentelemetry.conf">OpenTelemetryConfigurationProperties</a></dt>
 <dd>
 <div class="block">Sets whether the OpenTelemetry integration is enabled.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">MessagingTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#setErrorTags(io.opentracing.Span,java.lang.Throwable)" class="member-name-link">setErrorTags(Span, Throwable)</a> - Method in class io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html" title="class in io.micronaut.tracing.opentracing.instrument.http">AbstractOpenTracingFilter</a></dt>
 <dd>
 <div class="block">Sets the error tags to use on the span.</div>
@@ -1185,6 +1392,10 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">Whether to expand exception logs.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html#setExperimentalSpanAttributes(boolean)" class="member-name-link">setExperimentalSpanAttributes(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html#setExperimentalUsePropagatorForMessaging(boolean)" class="member-name-link">setExperimentalUsePropagatorForMessaging(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/AwsSdkTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">AwsSdkTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html#setHeadersAsLists(boolean)" class="member-name-link">setHeadersAsLists(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">Setter for headersAsLists flag.</div>
@@ -1205,6 +1416,10 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/brave/BraveTracerConfiguration.html#setPropagationFactory(brave.propagation.Propagation.Factory)" class="member-name-link">setPropagationFactory(Propagation.Factory)</a> - Method in class io.micronaut.tracing.brave.<a href="io/micronaut/tracing/brave/BraveTracerConfiguration.html" title="class in io.micronaut.tracing.brave">BraveTracerConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html#setRemoteFields(java.util.List)" class="member-name-link">setRemoteFields(List)</a> - Method in class io.micronaut.tracing.micrometer.<a href="io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html" title="class in io.micronaut.tracing.micrometer">MicrometerTracingConfigurationProperties.Baggage</a></dt>
+<dd>
+<div class="block">Sets baggage field names propagated to remote services.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/jaeger/JaegerTracerFactory.html#setReporter(io.jaegertracing.spi.Reporter)" class="member-name-link">setReporter(Reporter)</a> - Method in class io.micronaut.tracing.jaeger.<a href="io/micronaut/tracing/jaeger/JaegerTracerFactory.html" title="class in io.micronaut.tracing.jaeger">JaegerTracerFactory</a></dt>
 <dd>
 <div class="block">Sets a custom reporter.</div>
@@ -1259,6 +1474,8 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">Sets the sender configuration.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html#setWrapper(boolean)" class="member-name-link">setWrapper(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html#setZipkinSharedRpcSpan(boolean)" class="member-name-link">setZipkinSharedRpcSpan(boolean)</a> - Method in class io.micronaut.tracing.jaeger.<a href="io/micronaut/tracing/jaeger/JaegerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration</a></dt>
 <dd>
 <div class="block">Whether to use Zipkin shared RPC.</div>
@@ -1291,6 +1508,18 @@ created in DefaultOpenTelemetryFactory.</div>
 <dd>
 <div class="block">Applied to parameters of a method to indicate which parameters should be included in span tags.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/SqsAsyncClientBeanCreatedEventListener.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.xray">SqsAsyncClientBeanCreatedEventListener</a> - Class in <a href="io/micronaut/tracing/opentelemetry/xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a></dt>
+<dd>
+<div class="block">Wraps asynchronous SQS clients for OpenTelemetry message propagation.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/SqsAsyncClientBeanCreatedEventListener.html#%3Cinit%3E(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider,io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryConfiguration,io.micronaut.tracing.opentelemetry.xray.MessagingTelemetryConfiguration)" class="member-name-link">SqsAsyncClientBeanCreatedEventListener(AwsSdkTelemetryProvider, AwsSdkTelemetryConfiguration, MessagingTelemetryConfiguration)</a> - Constructor for class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/SqsAsyncClientBeanCreatedEventListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SqsAsyncClientBeanCreatedEventListener</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/SqsClientBeanCreatedEventListener.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.xray">SqsClientBeanCreatedEventListener</a> - Class in <a href="io/micronaut/tracing/opentelemetry/xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a></dt>
+<dd>
+<div class="block">Wraps SQS clients for OpenTelemetry message propagation.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/xray/SqsClientBeanCreatedEventListener.html#%3Cinit%3E(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider,io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryConfiguration,io.micronaut.tracing.opentelemetry.xray.MessagingTelemetryConfiguration)" class="member-name-link">SqsClientBeanCreatedEventListener(AwsSdkTelemetryProvider, AwsSdkTelemetryConfiguration, MessagingTelemetryConfiguration)</a> - Constructor for class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/SqsClientBeanCreatedEventListener.html" title="class in io.micronaut.tracing.opentelemetry.xray">SqsClientBeanCreatedEventListener</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentracing/instrument/http/TraceRequestAttributes.html#subSequence(int,int)" class="member-name-link">subSequence(int, int)</a> - Method in enum class io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/TraceRequestAttributes.html" title="enum class in io.micronaut.tracing.opentracing.instrument.http">TraceRequestAttributes</a></dt>
 <dd>&nbsp;</dd>
 </dl>
@@ -1401,6 +1630,10 @@ the order they are declared.</div>
 </dl>
 <h2 class="title" id="I:W">W</h2>
 <dl class="index">
+<dt><a href="io/micronaut/tracing/opentracing/OpenTracingPropagationContext.html#withSpan(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Tracer,io.opentracing.Span)" class="member-name-link">withSpan(PropagatedContext, Tracer, Span)</a> - Static method in record class io.micronaut.tracing.opentracing.<a href="io/micronaut/tracing/opentracing/OpenTracingPropagationContext.html" title="class in io.micronaut.tracing.opentracing">OpenTracingPropagationContext</a></dt>
+<dd>
+<div class="block">Creates a propagated context with the current OpenTracing span.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/processing/WithSpanAnnotationTransformer.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.processing">WithSpanAnnotationTransformer</a> - Class in <a href="io/micronaut/tracing/opentelemetry/processing/package-summary.html">io.micronaut.tracing.opentelemetry.processing</a></dt>
 <dd>
 <div class="block">Adds interceptor binding to <code>WithSpan</code> and adds <a href="io/micronaut/tracing/annotation/NewSpan.html" title="annotation interface in io.micronaut.tracing.annotation"><code>NewSpan</code></a> to it.</div>

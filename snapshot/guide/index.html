@@ -56,11 +56,13 @@
                                 
                                 <div class="toc-item" style="margin-left:0"><a href="#zipkin"><strong>5</strong><span>Tracing with Zipkin</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#opentelemetry"><strong>6</strong><span>Tracing with OpenTelemetry</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#micrometer"><strong>6</strong><span>Tracing with Micrometer Tracing</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#tracingGuides"><strong>7</strong><span>Micronaut Tracing Guides</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#opentelemetry"><strong>7</strong><span>Tracing with OpenTelemetry</span></a></div>
                                 
-                                <div class="toc-item" style="margin-left:0"><a href="#repository"><strong>8</strong><span>Repository</span></a></div>
+                                <div class="toc-item" style="margin-left:0"><a href="#tracingGuides"><strong>8</strong><span>Micronaut Tracing Guides</span></a></div>
+                                
+                                <div class="toc-item" style="margin-left:0"><a href="#repository"><strong>9</strong><span>Repository</span></a></div>
                                 
                             </div>
                         </div>
@@ -101,43 +103,51 @@
         
         <div class="toc-item" style="margin-left:0px" id="toc-item-zipkin"><a href="#zipkin"><strong>5</strong><span>Tracing with Zipkin</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-opentelemetry"><a href="#opentelemetry"><strong>6</strong><span>Tracing with OpenTelemetry</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-micrometer"><a href="#micrometer"><strong>6</strong><span>Tracing with Micrometer Tracing</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-annotations"><a href="#annotations"><strong>6.1</strong><span>OpenTelemetry Annotations</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-openTelemetryBridge"><a href="#openTelemetryBridge"><strong>6.1</strong><span>OpenTelemetry Bridge</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-exporters"><a href="#exporters"><strong>6.2</strong><span>OpenTelemetry Exporters</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-brave"><a href="#brave"><strong>6.2</strong><span>Brave Bridge</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-logback"><a href="#logback"><strong>6.3</strong><span>Logback</span></a></div>
+        <div class="toc-item" style="margin-left:0px" id="toc-item-opentelemetry"><a href="#opentelemetry"><strong>7</strong><span>Tracing with OpenTelemetry</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-customization"><a href="#customization"><strong>6.4</strong><span>OpenTelemetry SDK Customization</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-annotations"><a href="#annotations"><strong>7.1</strong><span>OpenTelemetry Annotations</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-propagators"><a href="#propagators"><strong>6.5</strong><span>OpenTelemetry Propagators</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-exporters"><a href="#exporters"><strong>7.2</strong><span>OpenTelemetry Exporters</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-idgenerator"><a href="#idgenerator"><strong>6.6</strong><span>ID Generator</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-logback"><a href="#logback"><strong>7.3</strong><span>Logback</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-http"><a href="#http"><strong>6.7</strong><span>HTTP Server and Client</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-customization"><a href="#customization"><strong>7.4</strong><span>OpenTelemetry SDK Customization</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-mdc"><a href="#mdc"><strong>6.8</strong><span>Logback MDC</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-propagators"><a href="#propagators"><strong>7.5</strong><span>OpenTelemetry Propagators</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-grpc"><a href="#grpc"><strong>6.9</strong><span>gRPC Server and Client</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-idgenerator"><a href="#idgenerator"><strong>7.6</strong><span>ID Generator</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-jdbc"><a href="#jdbc"><strong>6.10</strong><span>JDBC</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-http"><a href="#http"><strong>7.7</strong><span>HTTP Server and Client</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-r2dbc"><a href="#r2dbc"><strong>6.11</strong><span>R2DBC</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-mdc"><a href="#mdc"><strong>7.8</strong><span>Logback MDC</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-kafka"><a href="#kafka"><strong>6.12</strong><span>Kafka</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-grpc"><a href="#grpc"><strong>7.9</strong><span>gRPC Server and Client</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-ucp"><a href="#ucp"><strong>6.13</strong><span>Oracle UCP</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-jdbc"><a href="#jdbc"><strong>7.10</strong><span>JDBC</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-awsSdkInstrumentation"><a href="#awsSdkInstrumentation"><strong>6.14</strong><span>AWS SDK Instrumentation</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-r2dbc"><a href="#r2dbc"><strong>7.11</strong><span>R2DBC</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-awsResourceDetectors"><a href="#awsResourceDetectors"><strong>6.15</strong><span>AWS Resource Detectors</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-kafka"><a href="#kafka"><strong>7.12</strong><span>Kafka</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-opentelemetryGuides"><a href="#opentelemetryGuides"><strong>6.16</strong><span>OpenTelemetry Guides</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-rabbitmq"><a href="#rabbitmq"><strong>7.13</strong><span>RabbitMQ / AMQP</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-tracingGuides"><a href="#tracingGuides"><strong>7</strong><span>Micronaut Tracing Guides</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-ucp"><a href="#ucp"><strong>7.14</strong><span>Oracle UCP</span></a></div>
         
-        <div class="toc-item" style="margin-left:0px" id="toc-item-repository"><a href="#repository"><strong>8</strong><span>Repository</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-awsSdkInstrumentation"><a href="#awsSdkInstrumentation"><strong>7.15</strong><span>AWS SDK Instrumentation</span></a></div>
+        
+        <div class="toc-item" style="margin-left:10px" id="toc-item-awsResourceDetectors"><a href="#awsResourceDetectors"><strong>7.16</strong><span>AWS Resource Detectors</span></a></div>
+        
+        <div class="toc-item" style="margin-left:10px" id="toc-item-opentelemetryGuides"><a href="#opentelemetryGuides"><strong>7.17</strong><span>OpenTelemetry Guides</span></a></div>
+        
+        <div class="toc-item" style="margin-left:0px" id="toc-item-tracingGuides"><a href="#tracingGuides"><strong>8</strong><span>Micronaut Tracing Guides</span></a></div>
+        
+        <div class="toc-item" style="margin-left:0px" id="toc-item-repository"><a href="#repository"><strong>9</strong><span>Repository</span></a></div>
         
         </div>
     </div>
@@ -298,6 +308,52 @@ class HelloService {
 <td>Use the <a href="../api/io/micronaut/tracing/annotation/ContinueSpan.html">@ContinueSpan</a> annotation to continue an existing span and incorporate additional tags using <code>@SpanTag</code></td>
 </tr>
 </table>
+</div>
+<div class="sect3">
+<h4 id="_span_names_of_kotlin_functions">Span names of Kotlin functions</h4>
+<div class="paragraph">
+<p>The Kotlin compiler adds a suffix to the JVM name of a function that has an inline class, such as <code>kotlin.Result</code>, in its signature. The span names use the name of the function in the Kotlin source, without that suffix. Dashboards and saved queries that match the earlier names need updating. For example, for this function:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">@NewSpan
+suspend fun fetch(id: String): Result&lt;Book&gt;</code></pre>
+</div>
+</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 33.3333%;">
+<col style="width: 33.3333%;">
+<col style="width: 33.3334%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Span</th>
+<th class="tableblock halign-left valign-top">Earlier name</th>
+<th class="tableblock halign-left valign-top">Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenTelemetry span name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BookService.fetch-d1pmJ48</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BookService.fetch</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenTelemetry span name with <code>@NewSpan("lookup")</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BookService.fetch-d1pmJ48#lookup</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BookService.fetch#lookup</code></p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OpenTracing operation name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BookService.fetch-d1pmJ48</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>BookService.fetch</code></p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p>The suffix shown here is an example: the compiler derives it from the signature. A function declared with a backtick name that contains a hyphen, such as <code> <code>refresh-billing</code> </code>, keeps its name.</p>
+</div>
 </div>
 <div class="sect2">
 <h3 id="_tracing_instrumentation">Tracing Instrumentation</h3>
@@ -1290,7 +1346,419 @@ enabled = true</code></pre>
 </div>
 </div>
 
-<h1 id="opentelemetry"><a class="anchor" href="#opentelemetry"></a>6 Tracing with OpenTelemetry</h1>
+<h1 id="micrometer"><a class="anchor" href="#micrometer"></a>6 Tracing with Micrometer Tracing</h1>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/micrometer.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p><a href="https://micrometer.io/docs/tracing">Micrometer Tracing</a> provides a facade over tracer implementations.
+Micronaut Tracing can expose Micrometer Tracing beans backed by the existing OpenTelemetry or Brave integrations.</p>
+</div>
+<div class="paragraph">
+<p>When <code>micronaut-micrometer-observation</code> is on the classpath, its observation support automatically creates tracing observation handlers from the Micrometer <code>Tracer</code> and <code>Propagator</code> beans.</p>
+</div>
+<div class="sect1">
+<h2 id="_configuration">Configuration</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Micrometer Tracing bridge beans are enabled by default when a bridge module and its backing tracer are available.
+You can disable only the Micrometer bridge beans with:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">tracing.micrometer.enabled=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">tracing:
+  micrometer:
+    enabled: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[tracing.micrometer]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">tracing {
+  micrometer {
+    enabled = false
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  tracing {
+    micrometer {
+      enabled = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "tracing": {
+    "micrometer": {
+      "enabled": false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>You can also configure baggage fields shared by the Micrometer bridge implementations:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">tracing.micrometer.baggage.remote-fields[0]=x-request-id
+tracing.micrometer.baggage.remote-fields[1]=tenant
+tracing.micrometer.baggage.correlation-fields[0]=tenant</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">tracing:
+  micrometer:
+    baggage:
+      remote-fields:
+        - x-request-id
+        - tenant
+      correlation-fields:
+        - tenant</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[tracing.micrometer.baggage]
+remote-fields = ["x-request-id", "tenant"]
+correlation-fields = ["tenant"]</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">tracing {
+  micrometer {
+    baggage {
+      remoteFields = ["x-request-id", "tenant"]
+      correlationFields = ["tenant"]
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  tracing {
+    micrometer {
+      baggage {
+        remote-fields = ["x-request-id", "tenant"]
+        correlation-fields = ["tenant"]
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "tracing": {
+    "micrometer": {
+      "baggage": {
+        "remote-fields": ["x-request-id", "tenant"],
+        "correlation-fields": ["tenant"]
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>remote-fields</code> are baggage fields propagated to remote services together with the trace context.</p>
+</li>
+<li>
+<p><code>correlation-fields</code> are baggage fields added as tags to the span that is current when the baggage is set. They are not added to the logging MDC.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A field listed in both is propagated and tagged.</p>
+</div>
+<div class="paragraph">
+<p>With the Brave bridge, correlation fields that are not also remote fields are local baggage and are not propagated.
+With the OpenTelemetry bridge, the configured OpenTelemetry propagators decide which baggage is propagated: the default <code>baggage</code> propagator (see <a href="#propagators">propagators</a>) sends all baggage, including the correlation fields.</p>
+</div>
+<a id="io.micronaut.tracing.micrometer.MicrometerTracingConfigurationProperties" href="#io.micronaut.tracing.micrometer.MicrometerTracingConfigurationProperties">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Configuration Properties for <a href="../api/io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.html">MicrometerTracingConfigurationProperties</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tracing.micrometer.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enables Micrometer Tracing bridge beans.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<a id="io.micronaut.tracing.micrometer.MicrometerTracingConfigurationProperties$Baggage" href="#io.micronaut.tracing.micrometer.MicrometerTracingConfigurationProperties$Baggage">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 2. Configuration Properties for <a href="../api/io/micronaut/tracing/micrometer/MicrometerTracingConfigurationProperties.Baggage.html">MicrometerTracingConfigurationProperties$Baggage</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tracing.micrometer.baggage.correlation-fields</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.List</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sets baggage field names added as tags to the span that is current when the baggage is set.
+ Whether a correlation field is propagated depends on the backend: with Brave it is local
+ baggage unless it is also a remote field, in which case it is propagated; with
+ OpenTelemetry the configured propagators decide, and the default {@code baggage}
+ propagator sends all baggage, correlation fields included.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tracing.micrometer.baggage.remote-fields</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.List</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sets baggage field names propagated to remote services.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<h2 id="openTelemetryBridge"><a class="anchor" href="#openTelemetryBridge"></a>6.1 OpenTelemetry Bridge</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/micrometer/openTelemetryBridge.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p>To expose Micrometer Tracing beans backed by OpenTelemetry, add the following dependency:</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-micrometer-opentelemetry")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.tracing&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-tracing-micrometer-opentelemetry&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-micrometer-opentelemetry"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="paragraph">
+<p>This dependency also brings in the base OpenTelemetry integration (<code>micronaut-tracing-opentelemetry</code>), so you do not need to declare it separately.
+The bridge activates when the OpenTelemetry <code>OpenTelemetry</code> and <code>Tracer</code> beans are available.</p>
+</div>
+<div class="paragraph">
+<p>The bridge creates Micrometer <code>Tracer</code>, <code>CurrentTraceContext</code>, <code>BaggageManager</code>, and <code>Propagator</code> beans from the existing OpenTelemetry beans.</p>
+</div>
+<div class="paragraph">
+<p>The Micrometer <code>Tracer</code>, <code>BaggageManager</code> and <code>Propagator</code> beans work with OpenTelemetry trace contexts and require the OpenTelemetry <code>OtelCurrentTraceContext</code>. If you replace the <code>CurrentTraceContext</code> bean with a different implementation, the bridge does not create these beans.</p>
+</div>
+
+<h2 id="brave"><a class="anchor" href="#brave"></a>6.2 Brave Bridge</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/micrometer/brave.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p>To expose Micrometer Tracing beans backed by Brave, add the following dependency:</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-micrometer-brave")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.tracing&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-tracing-micrometer-brave&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-micrometer-brave"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="paragraph">
+<p>You also need Brave tracing enabled.
+For example, add the Brave HTTP integration and enable Zipkin tracing:</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-brave-http")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.tracing&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-tracing-brave-http&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-brave-http"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">tracing.zipkin.enabled=true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">tracing:
+  zipkin:
+    enabled: true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[tracing.zipkin]
+enabled = true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">tracing {
+  zipkin {
+    enabled = true
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  tracing {
+    zipkin {
+      enabled = true
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "tracing": {
+    "zipkin": {
+      "enabled": true
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>The bridge creates Micrometer <code>Tracer</code>, <code>CurrentTraceContext</code>, <code>BaggageManager</code>, and <code>Propagator</code> beans from the existing Brave <code>Tracing</code> bean.</p>
+</div>
+<div class="paragraph">
+<p>The Micrometer <code>Tracer</code>, <code>BaggageManager</code> and <code>Propagator</code> beans work with Brave trace contexts and require the Brave <code>BraveCurrentTraceContext</code>. If you replace the <code>CurrentTraceContext</code> bean with a different implementation, the bridge does not create these beans.</p>
+</div>
+<div class="paragraph">
+<p>When baggage fields are configured, the bridge also registers a Brave <code>Propagation.Factory</code> bean that adds them to B3 propagation: remote fields as remote baggage and correlation fields as local baggage.
+If you define your own <code>Propagation.Factory</code> bean, it replaces this one and you must register the baggage fields yourself (for example with <code>BaggagePropagation.newFactoryBuilder(&#8230;&#8203;)</code>).</p>
+</div>
+
+<h1 id="opentelemetry"><a class="anchor" href="#opentelemetry"></a>7 Tracing with OpenTelemetry</h1>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry.adoc"'>
@@ -1326,6 +1794,110 @@ This keeps OpenTelemetry instrumentation, semantic conventions, SDK, and exporte
 <div class="paragraph">
 <p>Standard OpenTelemetry resource configuration is also supported. For example, you can set <code>otel.resource.attributes=deployment.environment=prod,service.namespace=payments</code> or use the equivalent <code>OTEL_RESOURCE_ATTRIBUTES</code> environment variable.</p>
 </div>
+<div class="paragraph">
+<p>OpenTelemetry reads its <code>otel.*</code> properties from the Micronaut environment, so they can come from any Micronaut property source, environment variables and system properties included.
+A properties customizer added by an <code>OpenTelemetryBuilderCustomizer</code> sees these properties, and the values it returns take precedence over them.
+Unless the service name or a <code>service.name</code> resource attribute is configured, a properties customizer sees the application name as <code>otel.service.name</code>, which takes precedence over a <code>service.name</code> resource attribute it returns: to set another service name, it returns <code>otel.service.name</code>.
+Map properties, such as <code>otel.resource.attributes</code>, <code>otel.exporter.otlp.headers</code> or <code>otel.instrumentation.common.peer-service-mapping</code>, accept either the OpenTelemetry format (<code>key1=value1,key2=value2</code>) or nested configuration, and keep the case and dots of their keys.
+When both are set, the nested entries are added to, and override, the entries of the OpenTelemetry format, also when a system property or an environment variable sets that format. A properties customizer sees the resulting map of the resource attributes, the OTLP headers and the peer service mapping, unless a value contains a comma, which the OpenTelemetry format cannot express, and a map it returns replaces it.
+List properties, such as <code>otel.propagators</code>, accept either a comma-separated string or a list.
+For example:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">otel.resource.attributes.service.name=orders
+otel.resource.attributes.deployment.environment=prod
+otel.exporter.otlp.headers.Authorization=Bearer token</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">otel:
+  resource:
+    attributes:
+      service.name: orders
+      deployment.environment: prod
+  exporter:
+    otlp:
+      headers:
+        Authorization: "Bearer token"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[otel.resource.attributes]
+"service.name" = "orders"
+"deployment.environment" = "prod"
+
+[otel.exporter.otlp.headers]
+Authorization = "Bearer token"</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">otel {
+  resource {
+    attributes {
+      service.name = "orders"
+      deployment.environment = "prod"
+    }
+  }
+  exporter {
+    otlp {
+      headers {
+        Authorization = "Bearer token"
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  otel {
+    resource {
+      attributes {
+        "service.name" = "orders"
+        "deployment.environment" = "prod"
+      }
+    }
+    exporter {
+      otlp {
+        headers {
+          Authorization = "Bearer token"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "otel": {
+    "resource": {
+      "attributes": {
+        "service.name": "orders",
+        "deployment.environment": "prod"
+      }
+    },
+    "exporter": {
+      "otlp": {
+        "headers": {
+          "Authorization": "Bearer token"
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
 <div class="sect1">
 <h2 id="_opentelemetry_annotations">OpenTelemetry annotations</h2>
 <div class="sectionbody">
@@ -1335,7 +1907,7 @@ This keeps OpenTelemetry instrumentation, semantic conventions, SDK, and exporte
 </div>
 </div>
 
-<h2 id="annotations"><a class="anchor" href="#annotations"></a>6.1 OpenTelemetry Annotations</h2>
+<h2 id="annotations"><a class="anchor" href="#annotations"></a>7.1 OpenTelemetry Annotations</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/annotations.adoc"'>
@@ -1394,7 +1966,7 @@ build = [
 <p>The Open Tracing annotations that are defined inside the <a href="../api/io/micronaut/tracing/annotation/package-summary.html">io.micronaut.tracing.annotation</a> package are also available for usage inside Open Telemetry.</p>
 </div>
 
-<h2 id="exporters"><a class="anchor" href="#exporters"></a>6.2 OpenTelemetry Exporters</h2>
+<h2 id="exporters"><a class="anchor" href="#exporters"></a>7.2 OpenTelemetry Exporters</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/exporters.adoc"'>
@@ -1716,7 +2288,7 @@ Micronaut Zipkin exporter requires <code>otel.traces.exporter</code> property no
 </table>
 </div>
 
-<h2 id="logback"><a class="anchor" href="#logback"></a>6.3 Logback</h2>
+<h2 id="logback"><a class="anchor" href="#logback"></a>7.3 Logback</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/logback.adoc"'>
@@ -1853,7 +2425,7 @@ runtime = [
 </p>
 </div>
 
-<h2 id="customization"><a class="anchor" href="#customization"></a>6.4 OpenTelemetry SDK Customization</h2>
+<h2 id="customization"><a class="anchor" href="#customization"></a>7.4 OpenTelemetry SDK Customization</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/customization.adoc"'>
@@ -2007,7 +2579,7 @@ class OpenTelemetryBuilderCustomizerExample {
 <p>The customizer receives the same <code>AutoConfiguredOpenTelemetrySdkBuilder</code> that Micronaut uses internally, so it can also use the OpenTelemetry SDK autoconfigure extension points such as tracer provider customizers, meter provider customizers, log record processor customizers, and property suppliers.</p>
 </div>
 
-<h2 id="propagators"><a class="anchor" href="#propagators"></a>6.5 OpenTelemetry Propagators</h2>
+<h2 id="propagators"><a class="anchor" href="#propagators"></a>7.5 OpenTelemetry Propagators</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/propagators.adoc"'>
@@ -2113,7 +2685,7 @@ exporter = "otlp"</code></pre>
 </div>
 </div>
 
-<h2 id="idgenerator"><a class="anchor" href="#idgenerator"></a>6.6 ID Generator</h2>
+<h2 id="idgenerator"><a class="anchor" href="#idgenerator"></a>7.6 ID Generator</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/idgenerator.adoc"'>
@@ -2161,7 +2733,7 @@ runtime = [
 </div>
 </div>
 
-<h2 id="http"><a class="anchor" href="#http"></a>6.7 HTTP Server and Client</h2>
+<h2 id="http"><a class="anchor" href="#http"></a>7.7 HTTP Server and Client</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/http.adoc"'>
@@ -2196,6 +2768,149 @@ runtime = [
 </div>
 </div>
 </p>
+</div>
+<div class="sect1">
+<h2 id="_ordering_custom_server_filters">Ordering custom server filters</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>OpenTelemetry HTTP server tracing runs in the Micronaut <code>ServerFilterPhase.TRACING</code> phase.
+If a custom server filter reads from or writes to the current OpenTelemetry span, order the filter after the tracing phase so the server span is already current in request and response filters.</p>
+</div>
+<div class="paragraph">
+<p><code>@Order</code> values must be compile-time constants, so use <code>Ordered</code> when you want to refer to <code>ServerFilterPhase.TRACING.after()</code> directly:</p>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micronaut.core.order.Ordered;
+import io.micronaut.http.HttpRequest;
+import io.micronaut.http.MutableHttpResponse;
+import io.micronaut.http.annotation.RequestFilter;
+import io.micronaut.http.annotation.ResponseFilter;
+import io.micronaut.http.annotation.ServerFilter;
+import io.opentelemetry.api.trace.Span;
+
+import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
+
+@ServerFilter("/api/**")
+class OrderedTracingServerFilter implements Ordered {
+
+    @RequestFilter
+    void traceRequest(HttpRequest&lt;?&gt; request) {
+        Span.current().setAttribute("example.attribute", "value"); // <b class="conum">(1)</b>
+    }
+
+    @ResponseFilter
+    void traceResponse(HttpRequest&lt;?&gt; request, MutableHttpResponse&lt;?&gt; response) {
+        Span.current().setAttribute("example.response.attribute", "value"); // <b class="conum">(2)</b>
+    }
+
+    @Override
+    public int getOrder() {
+        return TRACING.after(); // <b class="conum">(3)</b>
+    }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-python hljs" data-lang="python">from io.opentelemetry.api.trace import Span
+from micronaut.core.order import Ordered
+from micronaut.http import HttpRequest, MutableHttpResponse
+from micronaut.http.annotation import RequestFilter, ResponseFilter, ServerFilter
+from micronaut.http.filter import ServerFilterPhase
+
+@ServerFilter("/api/**")
+class OrderedTracingServerFilter(Ordered):
+
+    @RequestFilter
+    def trace_request(self, request: HttpRequest) -&gt; None:
+        Span.current().setAttribute("example.attribute", "value")  # <b class="conum">(1)</b>
+
+    @ResponseFilter
+    def trace_response(self, request: HttpRequest, response: MutableHttpResponse) -&gt; None:
+        Span.current().setAttribute("example.response.attribute", "value")  # <b class="conum">(2)</b>
+
+    def getOrder(self) -&gt; int:
+        return ServerFilterPhase.TRACING.after()  # <b class="conum">(3)</b></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="kotlin">import io.micronaut.core.order.Ordered
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.MutableHttpResponse
+import io.micronaut.http.annotation.RequestFilter
+import io.micronaut.http.annotation.ResponseFilter
+import io.micronaut.http.annotation.ServerFilter
+import io.micronaut.http.filter.ServerFilterPhase.TRACING
+import io.opentelemetry.api.trace.Span
+
+@ServerFilter("/api/**")
+class OrderedTracingServerFilter : Ordered {
+
+    @RequestFilter
+    fun traceRequest(request: HttpRequest&lt;*&gt;) {
+        Span.current().setAttribute("example.attribute", "value") // <b class="conum">(1)</b>
+    }
+
+    @ResponseFilter
+    fun traceResponse(request: HttpRequest&lt;*&gt;, response: MutableHttpResponse&lt;*&gt;) {
+        Span.current().setAttribute("example.response.attribute", "value") // <b class="conum">(2)</b>
+    }
+
+    override fun getOrder(): Int = TRACING.after() // <b class="conum">(3)</b>
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micronaut.core.order.Ordered
+import io.micronaut.http.HttpRequest
+import io.micronaut.http.MutableHttpResponse
+import io.micronaut.http.annotation.RequestFilter
+import io.micronaut.http.annotation.ResponseFilter
+import io.micronaut.http.annotation.ServerFilter
+import io.opentelemetry.api.trace.Span
+
+import static io.micronaut.http.filter.ServerFilterPhase.TRACING
+
+@ServerFilter("/api/**")
+class OrderedTracingServerFilter implements Ordered {
+
+    @RequestFilter
+    void traceRequest(HttpRequest&lt;?&gt; request) {
+        Span.current().setAttribute("example.attribute", "value") // <b class="conum">(1)</b>
+    }
+
+    @ResponseFilter
+    void traceResponse(HttpRequest&lt;?&gt; request, MutableHttpResponse&lt;?&gt; response) {
+        Span.current().setAttribute("example.response.attribute", "value") // <b class="conum">(2)</b>
+    }
+
+    @Override
+    int getOrder() {
+        return TRACING.after() // <b class="conum">(3)</b>
+    }
+}</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The server span is already current in the request filter</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>The server span is still current in the response filter, it is finished after the response filters ran</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="3"></i><b>3</b></td>
+<td>Order the filter after the tracing phase</td>
+</tr>
+</table>
+</div>
+</div>
 </div>
 <div class="sect1">
 <h2 id="_filtering_http_spans">Filtering HTTP spans</h2>
@@ -2357,7 +3072,7 @@ response-headers = ["X-From-Server-Response"]</code></pre>
 </div>
 </div>
 
-<h2 id="mdc"><a class="anchor" href="#mdc"></a>6.8 Logback MDC</h2>
+<h2 id="mdc"><a class="anchor" href="#mdc"></a>7.8 Logback MDC</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/mdc.adoc"'>
@@ -2435,7 +3150,7 @@ These values are only added when a valid span is current, so logs written outsid
 </div>
 </div>
 
-<h2 id="grpc"><a class="anchor" href="#grpc"></a>6.9 gRPC Server and Client</h2>
+<h2 id="grpc"><a class="anchor" href="#grpc"></a>7.9 gRPC Server and Client</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/grpc.adoc"'>
@@ -2472,7 +3187,7 @@ runtime = [
 </p>
 </div>
 
-<h2 id="jdbc"><a class="anchor" href="#jdbc"></a>6.10 JDBC</h2>
+<h2 id="jdbc"><a class="anchor" href="#jdbc"></a>7.10 JDBC</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/jdbc.adoc"'>
@@ -2512,7 +3227,7 @@ runtime = [
 <p>The dependency instruments the <code>javax.sql.DataSource</code> beans for intercepting the queries to the database.</p>
 </div>
 
-<h2 id="r2dbc"><a class="anchor" href="#r2dbc"></a>6.11 R2DBC</h2>
+<h2 id="r2dbc"><a class="anchor" href="#r2dbc"></a>7.11 R2DBC</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/r2dbc.adoc"'>
@@ -2552,7 +3267,7 @@ runtime = [
 <p>The dependency instruments <code>io.r2dbc.spi.ConnectionFactory</code> beans to intercept database queries.</p>
 </div>
 
-<h2 id="kafka"><a class="anchor" href="#kafka"></a>6.12 Kafka</h2>
+<h2 id="kafka"><a class="anchor" href="#kafka"></a>7.12 Kafka</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/kafka.adoc"'>
@@ -2739,8 +3454,226 @@ You can&#8217;t use <code>included-topics</code> and <code>excluded-topics</code
 </div>
 </div>
 </div>
+<div class="sect1">
+<h2 id="_consumer_record_processing_context">Consumer Record Processing Context</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>When <code>wrapper</code> is enabled, a <code>process</code> span is started for each consumer record as it is iterated (or accessed by index) from the polled <code>ConsumerRecords</code>:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>A record iterated on any thread, or accessed by index on the thread that polled the consumer, has its span context made current as the OpenTelemetry <code>Context</code> on that thread while it is processed.</p>
+</li>
+<li>
+<p>A record accessed by index on another thread, such as a worker the records were handed to, gets a <code>process</code> span, but its context is not made current there: nothing tells the consumer when that thread is done with the record, so the context would leak into the next task of a pooled thread. This span ends at the next poll or when the consumer closes. Once the consumer is closed, no span is started for such a record.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>In thread-local propagation mode (<code>micronaut.propagation=thread-local</code>) the record&#8217;s context is also added to the Micronaut <code>PropagatedContext</code>, so <code>@Async</code> methods and Micronaut-instrumented executors invoked from a listener continue the record&#8217;s trace. In scoped-value mode (<code>micronaut.propagation=scoped-value</code>) only the OpenTelemetry <code>Context</code> is made current: code running on the listener&#8217;s thread continues the record&#8217;s trace, but work handed off through the Micronaut <code>PropagatedContext</code>, such as <code>@Async</code> methods, does not.</p>
+</div>
+<div class="paragraph">
+<p>The <code>process</code> span of a record made current ends when the same thread iterates or accesses by index the next record, reaches the end of the records it was iterating, or polls or closes the consumer. Other uses of the consumer from the listener (for example <code>commitSync</code>) also end it, unless the listener still has its own scope open on top of the record&#8217;s context, in which case the span ends at the next of those boundaries. For record-at-a-time listeners this means the listener method runs within the context of the record it receives.</p>
+</div>
+<div class="paragraph">
+<p>If you iterate the records on a worker thread rather than on the polling thread, make sure the worker iterates to the end of the records (until <code>hasNext()</code> returns <code>false</code>), also when it stops processing early, returns or throws, for example in a <code>finally</code> block. The polling thread cannot end a record context that is current on another thread: otherwise the context of the last record iterated stays current on that thread, and on a pooled thread it leaks into the next task. Moving on with <code>next()</code> is not enough, since it makes the context of the next record current. If the worker may return before it has processed every record, read the records by index throughout instead: their context is never made current on the worker, and a record read by index is traced from its own headers, not as part of the trace current on the worker.</p>
+</div>
+<div class="admonitionblock important">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-important" title="Important"></i>
+</td>
+<td class="content">
+For batch listeners (<code>@KafkaListener(batch = true)</code>) Micronaut Kafka iterates all the polled records before the listener method is invoked, which starts and ends a <code>process</code> span for each record. No record context is current while the batch method runs. If you need per-record trace context in a batch listener, extract it from each record&#8217;s headers yourself.
+</td>
+</tr>
+</table>
+</div>
+</div>
+</div>
 
-<h2 id="ucp"><a class="anchor" href="#ucp"></a>6.13 Oracle UCP</h2>
+<h2 id="rabbitmq"><a class="anchor" href="#rabbitmq"></a>7.13 RabbitMQ / AMQP</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/rabbitmq.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p>RabbitMQ / AMQP tracing is supported by the <code>micronaut-tracing-opentelemetry-rabbitmq</code> module.</p>
+</div>
+<div class="paragraph">
+<p>Add the dependency to enable OpenTelemetry tracing for Micronaut RabbitMQ publishers and listeners.</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-opentelemetry-rabbitmq")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.tracing&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-tracing-opentelemetry-rabbitmq&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-opentelemetry-rabbitmq"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="paragraph">
+<p>The module creates producer spans for <code>@RabbitClient</code> publications, injects the active trace context into AMQP headers, and creates consumer spans for <code>@RabbitListener</code> deliveries after extracting that propagated context.</p>
+</div>
+<div class="paragraph">
+<p>The consumer span covers the dispatch of a delivery by the RabbitMQ consumer. When a listener runs on the consumer thread (the default), the span therefore also covers the listener method.
+When a listener is configured with an executor (for example <code>@RabbitConnection(executor = "&#8230;&#8203;")</code>), the delivery is handed off to that executor and the consumer span ends once the work has been submitted. The span context is exposed through Micronaut&#8217;s <code>PropagatedContext</code> during dispatch, so an executor that propagates the Micronaut context (for example one that wraps submitted tasks with <code>PropagatedContext.wrapCurrent(..)</code>) runs the listener in the delivery&#8217;s trace context, and any spans created by the listener become children of the consumer span.</p>
+</div>
+<div class="paragraph">
+<p>RPC reply consumers that Micronaut RabbitMQ registers on the <code>amq.rabbitmq.reply-to</code> pseudo-queue are not traced separately; the reply is covered by the producer span of the request.</p>
+</div>
+<div class="paragraph">
+<p>Instrumentation is enabled by default and can be disabled with:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">otel.instrumentation.rabbitmq.enabled=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">otel:
+  instrumentation:
+    rabbitmq:
+      enabled: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[otel.instrumentation.rabbitmq]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">otel {
+  instrumentation {
+    rabbitmq {
+      enabled = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  otel {
+    instrumentation {
+      rabbitmq {
+        enabled = false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "otel": {
+    "instrumentation": {
+      "rabbitmq": {
+        "enabled": false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Wrapper-based instrumentation for Micronaut RabbitMQ publishers and channel pools is enabled by default.
+To keep the RabbitMQ telemetry bean available but disable wrapper registration, set:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">otel.instrumentation.rabbitmq.wrapper=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">otel:
+  instrumentation:
+    rabbitmq:
+      wrapper: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[otel.instrumentation.rabbitmq]
+wrapper = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">otel {
+  instrumentation {
+    rabbitmq {
+      wrapper = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  otel {
+    instrumentation {
+      rabbitmq {
+        wrapper = false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "otel": {
+    "instrumentation": {
+      "rabbitmq": {
+        "wrapper": false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+
+<h2 id="ucp"><a class="anchor" href="#ucp"></a>7.14 Oracle UCP</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/ucp.adoc"'>
@@ -2850,7 +3783,7 @@ enabled = false</code></pre>
 </div>
 </div>
 
-<h2 id="awsSdkInstrumentation"><a class="anchor" href="#awsSdkInstrumentation"></a>6.14 AWS SDK Instrumentation</h2>
+<h2 id="awsSdkInstrumentation"><a class="anchor" href="#awsSdkInstrumentation"></a>7.15 AWS SDK Instrumentation</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/awsSdkInstrumentation.adoc"'>
@@ -2921,8 +3854,162 @@ runtime = [
 <p><code>micronaut-aws-sdk-v2</code> dependency creates a bean of type <code>SdkClientBuilder</code>. To instrument the AWS SDK, Micronaut OpenTelemetry registers a tracing interceptor
 via a bean creation listener for the bean of type <code>SdkClientBuilder</code>.</p>
 </div>
+<div class="paragraph">
+<p>For SQS, Micronaut OpenTelemetry also wraps <code>SqsClient</code> and <code>SqsAsyncClient</code> beans when messaging propagation or receive telemetry is enabled. The wrapper implements only the client interface, so a bean declared as a subtype of <code>SqsClient</code> or <code>SqsAsyncClient</code> is not wrapped.</p>
+</div>
+<div class="paragraph">
+<p>To propagate the configured OpenTelemetry context through sent SQS messages, enable the AWS SDK messaging propagator:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">otel.propagators=tracecontext,baggage
+otel.instrumentation.aws-sdk.experimental-use-propagator-for-messaging=true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">otel:
+  propagators: tracecontext,baggage
+  instrumentation:
+    aws-sdk:
+      experimental-use-propagator-for-messaging: true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[otel]
+propagators = "tracecontext,baggage"
 
-<h2 id="awsResourceDetectors"><a class="anchor" href="#awsResourceDetectors"></a>6.15 AWS Resource Detectors</h2>
+[otel.instrumentation.aws-sdk]
+experimental-use-propagator-for-messaging = true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">otel {
+  propagators = "tracecontext,baggage"
+  instrumentation {
+    awsSdk {
+      experimentalUsePropagatorForMessaging = true
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  otel {
+    propagators = "tracecontext,baggage"
+    instrumentation {
+      aws-sdk {
+        experimental-use-propagator-for-messaging = true
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "otel": {
+    "propagators": "tracecontext,baggage",
+    "instrumentation": {
+      "aws-sdk": {
+        "experimental-use-propagator-for-messaging": true
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Enable messaging receive telemetry separately when you want consumer-side receive telemetry for SQS messages:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">otel.instrumentation.messaging.experimental.receive-telemetry.enabled=true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">otel:
+  instrumentation:
+    messaging:
+      experimental:
+        receive-telemetry:
+          enabled: true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[otel.instrumentation.messaging.experimental.receive-telemetry]
+enabled = true</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">otel {
+  instrumentation {
+    messaging {
+      experimental {
+        receiveTelemetry {
+          enabled = true
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  otel {
+    instrumentation {
+      messaging {
+        experimental {
+          receive-telemetry {
+            enabled = true
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "otel": {
+    "instrumentation": {
+      "messaging": {
+        "experimental": {
+          "receive-telemetry": {
+            "enabled": true
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>You can also enable <code>otel.instrumentation.aws-sdk.experimental-span-attributes</code> to capture experimental AWS SDK span attributes.</p>
+</div>
+
+<h2 id="awsResourceDetectors"><a class="anchor" href="#awsResourceDetectors"></a>7.16 AWS Resource Detectors</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/awsResourceDetectors.adoc"'>
@@ -3038,7 +4125,7 @@ class AwsResourceProvider implements ResourceProvider {
 </div>
 </div>
 
-<h2 id="opentelemetryGuides"><a class="anchor" href="#opentelemetryGuides"></a>6.16 OpenTelemetry Guides</h2>
+<h2 id="opentelemetryGuides"><a class="anchor" href="#opentelemetryGuides"></a>7.17 OpenTelemetry Guides</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/opentelemetryGuides.adoc"'>
@@ -3070,7 +4157,7 @@ class AwsResourceProvider implements ResourceProvider {
 </ul>
 </div>
 
-<h1 id="tracingGuides"><a class="anchor" href="#tracingGuides"></a>7 Micronaut Tracing Guides</h1>
+<h1 id="tracingGuides"><a class="anchor" href="#tracingGuides"></a>8 Micronaut Tracing Guides</h1>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/tracingGuides.adoc"'>
@@ -3086,7 +4173,7 @@ class AwsResourceProvider implements ResourceProvider {
 <p><a href="https://guides.micronaut.io/latest/tag-distributed_tracing.html" class="bare">https://guides.micronaut.io/latest/tag-distributed_tracing.html</a></p>
 </div>
 
-<h1 id="repository"><a class="anchor" href="#repository"></a>8 Repository</h1>
+<h1 id="repository"><a class="anchor" href="#repository"></a>9 Repository</h1>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/repository.adoc"'>

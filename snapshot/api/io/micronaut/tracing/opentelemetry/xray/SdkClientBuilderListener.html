@@ -58,7 +58,7 @@ loadScripts(document, 'script');</script>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
 <ol class="toc-list">
-<li><a href="#%3Cinit%3E(io.micronaut.context.BeanProvider)" tabindex="0">SdkClientBuilderListener(BeanProvider)</a></li>
+<li><a href="#%3Cinit%3E(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider)" tabindex="0">SdkClientBuilderListener(AwsSdkTelemetryProvider)</a></li>
 </ol>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
@@ -114,7 +114,7 @@ implements io.micronaut.context.event.BeanCreatedEventListener&lt;software.amazo
 <div class="summary-table two-column-summary">
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
-<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(io.micronaut.context.BeanProvider)" class="member-name-link">SdkClientBuilderListener</a><wbr>(io.micronaut.context.BeanProvider&lt;io.opentelemetry.api.OpenTelemetry&gt;&nbsp;openTelemetry)</code></div>
+<div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider)" class="member-name-link">SdkClientBuilderListener</a><wbr>(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider&nbsp;awsSdkTelemetryProvider)</code></div>
 <div class="col-last even-row-color">&nbsp;</div>
 </div>
 </section>
@@ -153,13 +153,13 @@ implements io.micronaut.context.event.BeanCreatedEventListener&lt;software.amazo
 <h2>Constructor Details</h2>
 <ul class="member-list">
 <li>
-<section class="detail" id="&lt;init&gt;(io.micronaut.context.BeanProvider)">
+<section class="detail" id="&lt;init&gt;(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider)">
 <h3>SdkClientBuilderListener</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">SdkClientBuilderListener</span><wbr><span class="parameters">(io.micronaut.context.BeanProvider&lt;io.opentelemetry.api.OpenTelemetry&gt;&nbsp;openTelemetry)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">SdkClientBuilderListener</span><wbr><span class="parameters">(io.micronaut.tracing.opentelemetry.xray.AwsSdkTelemetryProvider&nbsp;awsSdkTelemetryProvider)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
-<dd><code>openTelemetry</code> - OpenTelemetry</dd>
+<dd><code>awsSdkTelemetryProvider</code> - AWS SDK telemetry provider</dd>
 </dl>
 </div>
 </section>

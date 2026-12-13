@@ -63,6 +63,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#withSpan(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Tracer,io.opentracing.Span)" tabindex="0">withSpan(PropagatedContext, Tracer, Span)</a></li>
 <li><a href="#updateThreadContext()" tabindex="0">updateThreadContext()</a></li>
 <li><a href="#restoreThreadContext(io.opentracing.Scope)" tabindex="0">restoreThreadContext(Scope)</a></li>
 <li><a href="#toString()" tabindex="0">toString()</a></li>
@@ -130,7 +131,7 @@ implements io.micronaut.core.propagation.ThreadPropagatedContextElement&lt;io.op
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab1" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab1', 3)" class="table-tab">Static Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -167,6 +168,13 @@ implements io.micronaut.core.propagation.ThreadPropagatedContextElement&lt;io.op
 <div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>io.opentracing.Scope</code></div>
 <div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#updateThreadContext()" class="member-name-link">updateThreadContext</a>()</code></div>
 <div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code>static @NonNull io.micronaut.core.propagation.PropagatedContext</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4"><code><a href="#withSpan(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Tracer,io.opentracing.Span)" class="member-name-link">withSpan</a><wbr>(@NonNull io.micronaut.core.propagation.PropagatedContext&nbsp;context,
+ @NonNull io.opentracing.Tracer&nbsp;tracer,
+ @NonNull io.opentracing.Span&nbsp;span)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab1 method-summary-table-tab4">
+<div class="block">Creates a propagated context with the current OpenTracing span.</div>
+</div>
 </div>
 </div>
 </div>
@@ -207,6 +215,29 @@ implements io.micronaut.core.propagation.ThreadPropagatedContextElement&lt;io.op
 <section class="method-details" id="method-detail">
 <h2>Method Details</h2>
 <ul class="member-list">
+<li>
+<section class="detail" id="withSpan(io.micronaut.core.propagation.PropagatedContext,io.opentracing.Tracer,io.opentracing.Span)">
+<h3>withSpan</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@NonNull
+</span><span class="modifiers">public static</span>&nbsp;<span class="return-type">@NonNull io.micronaut.core.propagation.PropagatedContext</span>&nbsp;<span class="element-name">withSpan</span><wbr><span class="parameters">(@NonNull
+ @NonNull io.micronaut.core.propagation.PropagatedContext&nbsp;context,
+ @NonNull
+ @NonNull io.opentracing.Tracer&nbsp;tracer,
+ @NonNull
+ @NonNull io.opentracing.Span&nbsp;span)</span></div>
+<div class="block">Creates a propagated context with the current OpenTracing span.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>context</code> - The propagated context</dd>
+<dd><code>tracer</code> - The tracer</dd>
+<dd><code>span</code> - The span</dd>
+<dt>Returns:</dt>
+<dd>A propagated context with a single OpenTracing context element</dd>
+</dl>
+</div>
+</section>
+</li>
 <li>
 <section class="detail" id="updateThreadContext()">
 <h3>updateThreadContext</h3>

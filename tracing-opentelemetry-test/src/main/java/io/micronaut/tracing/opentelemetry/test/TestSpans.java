@@ -19,6 +19,7 @@ import io.opentelemetry.api.trace.SpanKind;
 import io.opentelemetry.sdk.testing.assertj.TracesAssert;
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter;
 import io.opentelemetry.sdk.trace.data.SpanData;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jspecify.annotations.NonNull;
 
@@ -30,6 +31,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.locks.LockSupport;
+import java.util.function.LongConsumer;
+import java.util.function.LongSupplier;
 
 /**
  * Access to the spans captured by the in-memory span exporter, for use from Spock or JUnit tests.
@@ -51,12 +54,37 @@ public final class TestSpans {
     private static final long POLL_NANOS = Duration.ofMillis(10).toNanos();
 
     private final InMemorySpanExporter exporter;
+    private final SpanArrivals arrivals;
+    private final LongSupplier nanoTime;
+    private final LongConsumer park;
 
     /**
      * @param exporter the in-memory span exporter
      */
     public TestSpans(InMemorySpanExporter exporter) {
+        this(exporter, new SpanArrivals());
+    }
+
+    /**
+     * @param exporter the in-memory span exporter
+     * @param arrivals the arrivals of the spans at the exporter
+     */
+    @Inject
+    TestSpans(InMemorySpanExporter exporter, SpanArrivals arrivals) {
+        this(exporter, arrivals, System::nanoTime, LockSupport::parkNanos);
+    }
+
+    /**
+     * @param exporter the in-memory span exporter
+     * @param arrivals the arrivals of the spans at the exporter
+     * @param nanoTime the clock of {@link #awaitSpans(int, Duration)}
+     * @param park     waits for at most the given nanoseconds
+     */
+    TestSpans(InMemorySpanExporter exporter, SpanArrivals arrivals, LongSupplier nanoTime, LongConsumer park) {
         this.exporter = exporter;
+        this.arrivals = arrivals;
+        this.nanoTime = nanoTime;
+        this.park = park;
     }
 
     /**
@@ -80,6 +108,7 @@ public final class TestSpans {
      */
     public void reset() {
         exporter.reset();
+        arrivals.reset();
     }
 
     /**
@@ -95,7 +124,9 @@ public final class TestSpans {
     }
 
     /**
-     * Waits until at least {@code count} spans have finished.
+     * Waits until at least {@code count} spans have finished. A span exported to the in-memory span exporter by
+     * the deadline counts even when the waiting thread resumes after the deadline, and a span exported after it
+     * does not.
      *
      * @param count   the minimum number of spans
      * @param timeout how long to wait
@@ -104,25 +135,26 @@ public final class TestSpans {
      */
     @NonNull
     public List<SpanData> awaitSpans(int count, @NonNull Duration timeout) {
-        long deadline = System.nanoTime() + timeout.toNanos();
-        List<SpanData> spans = finishedSpans();
-        while (spans.size() < count) {
-            long remaining = deadline - System.nanoTime();
-            if (remaining <= 0) {
-                throw timedOut(count, timeout, spans);
+        long deadline = nanoTime.getAsLong() + timeout.toNanos();
+        while (true) {
+            List<SpanData> spans = finishedSpans();
+            long remaining = deadline - nanoTime.getAsLong();
+            // past the deadline, only the spans exported by it count: the thread may have resumed after it
+            List<SpanData> counted = remaining >= 0
+                ? spans
+                : spans.stream().filter(span -> arrivals.arrivedBy(span, deadline)).toList();
+            if (counted.size() >= count) {
+                return spans;
             }
-            // never past the deadline, so that a span finished after it is not accepted
-            LockSupport.parkNanos(Math.min(POLL_NANOS, remaining));
+            if (remaining <= 0) {
+                throw timedOut(count, timeout, counted);
+            }
+            park.accept(Math.min(POLL_NANOS, remaining));
             if (Thread.interrupted()) {
                 Thread.currentThread().interrupt();
                 throw new AssertionError("Interrupted while waiting for " + count + " spans");
             }
-            if (System.nanoTime() - deadline > 0) {
-                throw timedOut(count, timeout, spans);
-            }
-            spans = finishedSpans();
         }
-        return spans;
     }
 
     private static AssertionError timedOut(int count, Duration timeout, List<SpanData> spans) {

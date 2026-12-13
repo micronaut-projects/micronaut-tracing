@@ -166,6 +166,28 @@ class TraceInspectorSpec extends Specification {
         inspector.trace(summary.traceId()).get().spans()*.name() == ["root", "child-0", "child-1", "child-2"]
     }
 
+    void "at capacity the earliest-starting local root is the summary source, whichever completes first"() {
+        given:
+        start('tracing.opentelemetry.inspector.max-spans-per-trace': 1)
+        SpanContext remote = SpanContext.createFromRemoteParent(
+            "0af7651916cd43dd8448eb211c80319c", "b7ad6b7169203331", TraceFlags.sampled, TraceState.default)
+        Context parent = Context.root().with(Span.wrap(remote))
+
+        when: 'the inner request finishes before the outer one that started earlier'
+        Span outer = tracer.spanBuilder("outer").setParent(parent).setAttribute("http.route", "/outer").startSpan()
+        Span inner = tracer.spanBuilder("inner").setParent(parent).setAttribute("http.route", "/inner").startSpan()
+        inner.end()
+        outer.end()
+        TraceSummary summary = inspector.traces()[0]
+
+        then:
+        summary.name() == "outer"
+        summary.httpRoute() == "/outer"
+        summary.spanCount() == 1
+        summary.droppedSpanCount() == 1
+        inspector.trace(summary.traceId()).get().spans()*.name() == ["outer"]
+    }
+
     void "a dropped error span marks the trace as failed"() {
         given:
         start('tracing.opentelemetry.inspector.max-spans-per-trace': 1)

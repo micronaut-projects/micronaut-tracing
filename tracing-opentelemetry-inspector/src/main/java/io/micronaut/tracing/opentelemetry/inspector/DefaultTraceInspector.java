@@ -417,15 +417,23 @@ public final class DefaultTraceInspector implements TraceInspector {
             boolean localRoot = span.isLocalRoot();
             // a dropped span still marks the trace as failed
             error |= span.isError();
-            // the first local root span is always kept so that the summary reflects the request
-            if (spans.size() >= maxSpans && !(localRoot && root == null)) {
-                droppedSpanCount++;
-                return;
+            // the earliest-starting local root span is always kept so that the summary reflects the request
+            boolean newRoot = localRoot && (root == null || span.startEpochNanos() < root.startEpochNanos());
+            if (spans.size() >= maxSpans) {
+                if (!newRoot) {
+                    droppedSpanCount++;
+                    return;
+                }
+                if (root != null) {
+                    // at capacity, an earlier local root that completes later takes the place of the previous one
+                    spans.remove(root);
+                    droppedSpanCount++;
+                }
             }
             spans.add(span);
             startEpochNanos = Math.min(startEpochNanos, span.startEpochNanos());
             endEpochNanos = Math.max(endEpochNanos, span.endEpochNanos());
-            if (localRoot && (root == null || span.startEpochNanos() < root.startEpochNanos())) {
+            if (newRoot) {
                 root = span;
                 rootServiceName = serviceName;
             }

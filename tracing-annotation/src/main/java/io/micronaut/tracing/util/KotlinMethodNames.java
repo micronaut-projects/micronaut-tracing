@@ -63,9 +63,9 @@ final class KotlinMethodNames {
      * Source names by JVM method name for each class; {@code null} when the class has no Kotlin class metadata
      * that could be read.
      */
-    private static final ClassValue<Map<String, String>> SOURCE_NAMES = new ClassValue<>() {
+    private static final ClassValue<@Nullable Map<String, String>> SOURCE_NAMES = new ClassValue<>() {
         @Override
-        protected Map<String, String> computeValue(Class<?> type) {
+        protected @Nullable Map<String, String> computeValue(Class<?> type) {
             return readSourceNames(type);
         }
     };

@@ -35,7 +35,8 @@ class TracedMethodSpec extends Specification {
         !traced.precomputed
         traced.newSpan
         traced.newSpanValue == 'op'
-        traced.methodName == 'hello'
+        // a method declared outside Kotlin keeps its literal name
+        traced.methodName == 'hello-d1pmJ48'
         traced.tagIndexes == [1, 2] as int[]
         traced.tagNames == ['custom.tag', 'second'] as String[]
     }

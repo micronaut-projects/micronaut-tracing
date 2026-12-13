@@ -60,7 +60,7 @@ final class SpanArrivals implements SpanProcessor {
 
     @Override
     public void onEnd(ReadableSpan span) {
-        arrivals.put(key(span.getSpanContext().getTraceId(), span.getSpanContext().getSpanId()), nanoTime.getAsLong());
+        record(key(span.getSpanContext().getTraceId(), span.getSpanContext().getSpanId()), nanoTime.getAsLong());
     }
 
     @Override
@@ -79,14 +79,14 @@ final class SpanArrivals implements SpanProcessor {
     }
 
     /**
-     * Records the spans that are not recorded yet as exported at the given time.
+     * Records the spans as exported no later than the given time.
      *
      * @param spans    exported spans
      * @param nanoTime the time, in {@link System#nanoTime()} units
      */
-    void recordIfAbsent(List<SpanData> spans, long nanoTime) {
+    void recordSeen(List<SpanData> spans, long nanoTime) {
         for (SpanData span : spans) {
-            arrivals.putIfAbsent(key(span.getTraceId(), span.getSpanId()), nanoTime);
+            record(key(span.getTraceId(), span.getSpanId()), nanoTime);
         }
     }
 
@@ -95,6 +95,14 @@ final class SpanArrivals implements SpanProcessor {
      */
     void reset() {
         arrivals.clear();
+    }
+
+    /**
+     * Keeps the earliest time a span was seen exported, whichever of the processor and a poll of the exporter
+     * saw it first.
+     */
+    private void record(String key, long nanoTime) {
+        arrivals.merge(key, nanoTime, (recorded, latest) -> latest - recorded < 0 ? latest : recorded);
     }
 
     private static String key(String traceId, String spanId) {

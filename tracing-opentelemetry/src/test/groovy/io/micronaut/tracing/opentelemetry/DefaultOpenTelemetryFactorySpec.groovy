@@ -301,8 +301,47 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('region')) == 'west'
     }
 
+    void "a map value at the key of a map property is read as a map"() {
+        when:
+        ConfigProperties config = configProperties([
+                'spec.customizer'         : 'resource-add',
+                'otel.resource.attributes': [region: 'west']
+        ])
+        Resource resource = ResourceConfiguration.createEnvironmentResource(config)
+
+        then: 'the customizer reads the entry, and the SDK resource keeps it with the one the customizer adds'
+        CUSTOMIZER_SAW.get() == 'west'
+        resource.getAttribute(AttributeKey.stringKey('region')) == 'west'
+        resource.getAttribute(AttributeKey.stringKey('zone')) == 'a'
+    }
+
+    void "properties customizers see the application name as the default service name"() {
+        when:
+        ConfigProperties config = configProperties([
+                'spec.customizer'          : 'service-name-capture',
+                'micronaut.application.name': 'default-app'
+        ])
+
+        then:
+        CUSTOMIZER_SAW.get() == 'default-app'
+        config.getString('otel.service.name') == 'default-app'
+    }
+
+    void "a service.name resource attribute a properties customizer adds replaces the application name"() {
+        when:
+        ConfigProperties config = configProperties([
+                'spec.customizer'          : 'service-name-attribute',
+                'micronaut.application.name': 'default-app'
+        ])
+
+        then:
+        config.getString('otel.service.name') == null
+        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('service.name')) == 'from-attribute'
+    }
+
     void "nested map entries are added to a map set by a system property"() {
         given:
+        String previous = System.getProperty('otel.resource.attributes')
         System.setProperty('otel.resource.attributes', 'region=west')
 
         when:
@@ -318,7 +357,11 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         resource.getAttribute(AttributeKey.stringKey('zone')) == 'a'
 
         cleanup:
-        System.clearProperty('otel.resource.attributes')
+        if (previous == null) {
+            System.clearProperty('otel.resource.attributes')
+        } else {
+            System.setProperty('otel.resource.attributes', previous)
+        }
     }
 
     void "a properties customizer can replace a map value that is not valid"() {
@@ -454,6 +497,29 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
             builder.addPropertiesCustomizer({ ConfigProperties config ->
                 CUSTOMIZER_SAW.set(config.getMap('otel.resource.attributes').collect { k, v -> "$k=$v" }.sort().join(','))
                 return [:]
+            } as Function)
+        }
+    }
+
+    @Requires(property = 'spec.customizer', value = 'service-name-capture')
+    @Singleton
+    static class ServiceNameCaptureCustomizer implements OpenTelemetryBuilderCustomizer {
+        @Override
+        void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
+            builder.addPropertiesCustomizer({ ConfigProperties config ->
+                CUSTOMIZER_SAW.set(config.getString('otel.service.name'))
+                return [:]
+            } as Function)
+        }
+    }
+
+    @Requires(property = 'spec.customizer', value = 'service-name-attribute')
+    @Singleton
+    static class ServiceNameAttributeCustomizer implements OpenTelemetryBuilderCustomizer {
+        @Override
+        void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
+            builder.addPropertiesCustomizer({ ConfigProperties config ->
+                ['otel.resource.attributes': 'service.name=from-attribute']
             } as Function)
         }
     }

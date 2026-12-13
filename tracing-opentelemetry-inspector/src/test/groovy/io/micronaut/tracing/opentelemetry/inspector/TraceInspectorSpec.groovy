@@ -209,6 +209,29 @@ class TraceInspectorSpec extends Specification {
         inspector.traces(TraceQuery.builder().minDuration(Duration.ofMillis(21)).build()).isEmpty()
     }
 
+    void "the duration of a trace covers a retained child that ends after the local root that replaces its own"() {
+        given:
+        start('tracing.opentelemetry.inspector.max-spans-per-trace': 2)
+        SpanContext remote = SpanContext.createFromRemoteParent(
+            "0af7651916cd43dd8448eb211c80319c", "b7ad6b7169203331", TraceFlags.sampled, TraceState.default)
+        Context parent = Context.root().with(Span.wrap(remote))
+        long base = TimeUnit.SECONDS.toNanos(1_000_000)
+
+        when: 'a root covering 20-50 ms and its child ending at 40 ms are recorded before an earlier root covering 10-30 ms'
+        Span later = tracer.spanBuilder("later").setParent(parent).setStartTimestamp(base + ms(20), TimeUnit.NANOSECONDS).startSpan()
+        tracer.spanBuilder("child").setParent(Context.root().with(later)).setStartTimestamp(base + ms(25), TimeUnit.NANOSECONDS).startSpan()
+            .end(base + ms(40), TimeUnit.NANOSECONDS)
+        later.end(base + ms(50), TimeUnit.NANOSECONDS)
+        tracer.spanBuilder("earlier").setParent(parent).setStartTimestamp(base + ms(10), TimeUnit.NANOSECONDS).startSpan()
+            .end(base + ms(30), TimeUnit.NANOSECONDS)
+        TraceSummary summary = inspector.traces()[0]
+
+        then: 'the trace runs from the start of the new root to the end of the retained child'
+        summary.name() == "earlier"
+        inspector.trace(summary.traceId()).get().spans()*.name() as Set == ["earlier", "child"] as Set
+        summary.durationNanos() == ms(30)
+    }
+
     private static long ms(long millis) {
         TimeUnit.MILLISECONDS.toNanos(millis)
     }

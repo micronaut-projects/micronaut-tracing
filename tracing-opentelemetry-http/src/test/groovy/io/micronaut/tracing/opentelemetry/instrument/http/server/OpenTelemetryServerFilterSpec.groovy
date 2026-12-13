@@ -51,7 +51,7 @@ class OpenTelemetryServerFilterSpec extends Specification {
         1 * instrumenter.end(spanContext, request, null, null)
 
         when: 'the response filters run anyway'
-        filter.endSpan(request, HttpResponse.ok())
+        filter.endSpan(request, HttpResponse.ok(), MutablePropagatedContext.of(PropagatedContext.empty()))
 
         then: 'the span is not ended twice'
         0 * instrumenter.end(_, _, _, _)
@@ -73,7 +73,7 @@ class OpenTelemetryServerFilterSpec extends Specification {
         0 * instrumenter.end(_, _, _, _)
 
         when:
-        filter.endSpan(request, response)
+        filter.endSpan(request, response, MutablePropagatedContext.of(PropagatedContext.empty()))
 
         then:
         1 * instrumenter.end(spanContext, request, response, null)
@@ -100,8 +100,8 @@ class OpenTelemetryServerFilterSpec extends Specification {
         propagatedContext.context.findOrNull(OpenTelemetryPropagationContext) == null
 
         when:
-        filter.endSpan(request, response)
-        filter.endSpan(request, response)
+        filter.endSpan(request, response, MutablePropagatedContext.of(PropagatedContext.empty()))
+        filter.endSpan(request, response, MutablePropagatedContext.of(PropagatedContext.empty()))
 
         then:
         1 * instrumenter.end(spanContext, request, response, null)
@@ -160,7 +160,7 @@ class OpenTelemetryServerFilterSpec extends Specification {
 
         when:
         filter.startSpan(request, emptyContext(), new TestContinuation(Mono.never()))
-        filter.endSpan(request, response)
+        filter.endSpan(request, response, MutablePropagatedContext.of(PropagatedContext.empty()))
 
         then:
         1 * instrumenter.shouldStart(_, request) >> true
@@ -187,7 +187,7 @@ class OpenTelemetryServerFilterSpec extends Specification {
 
         when: 'the filter runs again for the same request'
         Mono.from(filter.startSpan(request, emptyContext(), new TestContinuation(Mono.just(response)))).block()
-        filter.endSpan(request, response)
+        filter.endSpan(request, response, MutablePropagatedContext.of(PropagatedContext.empty()))
 
         then: 'a new span is started and ended'
         1 * instrumenter.shouldStart(_, request) >> true

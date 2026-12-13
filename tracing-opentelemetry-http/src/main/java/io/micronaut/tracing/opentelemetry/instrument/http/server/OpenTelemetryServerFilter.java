@@ -27,8 +27,6 @@ import io.micronaut.http.filter.HttpServerFilter;
 import io.micronaut.http.filter.ServerFilterChain;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
-import io.opentelemetry.api.trace.Span;
-import io.opentelemetry.api.trace.StatusCode;
 import io.opentelemetry.api.trace.Tracer;
 import io.opentelemetry.context.Context;
 import io.opentelemetry.context.ContextKey;
@@ -159,9 +157,8 @@ public final class OpenTelemetryServerFilter implements HttpServerFilter {
 
     private void onError(HttpRequest<?> request, ServerSpanState span, Throwable e) {
         if (span.tryEnd()) {
-            Span.fromContext(span.context())
-                .setStatus(StatusCode.ERROR)
-                .recordException(e);
+            // the instrumenter records the exception and the status, through the configured ErrorCauseExtractor and
+            // SpanStatusExtractor
             instrumenter.end(span.context(), request, null, e);
         }
         request.setAttribute(CONTINUE, true);

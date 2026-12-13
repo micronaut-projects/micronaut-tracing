@@ -1,4 +1,4 @@
-package io.micronaut.tracing.util;
+package io.micronaut.tracing.data;
 
 import io.micronaut.data.annotation.GeneratedValue;
 import io.micronaut.data.annotation.Id;

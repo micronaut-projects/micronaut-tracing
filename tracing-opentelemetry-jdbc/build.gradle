@@ -12,13 +12,8 @@ dependencies {
     api libs.opentelemetry.instrumentation.semconv
     api libs.opentelemetry.instrumentation.jdbc
     implementation mnSql.micronaut.jdbc
-    implementation mnData.micronaut.data.jdbc
-
-
-    testAnnotationProcessor mnData.micronaut.data.processor
 
     testImplementation mnSerde.micronaut.serde.jackson
-    testImplementation mnData.micronaut.data.jdbc
     testImplementation mnSql.micronaut.jdbc.hikari
 
     testImplementation libs.opentelemetry.sdk
@@ -30,4 +25,35 @@ micronautBuild {
     binaryCompatibility {
         enabledAfter '6.8.1' // adjust as needed
     }
+}
+
+// Micronaut Data runs only in dataTest, so that it cannot touch the data sources of the other tests
+sourceSets {
+    dataTest {
+        compileClasspath += sourceSets.main.output + sourceSets.test.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
+    }
+}
+
+configurations {
+    dataTestImplementation.extendsFrom(testImplementation)
+    dataTestRuntimeOnly.extendsFrom(testRuntimeOnly)
+    dataTestAnnotationProcessor.extendsFrom(testAnnotationProcessor)
+}
+
+dependencies {
+    dataTestAnnotationProcessor mnData.micronaut.data.processor
+    dataTestImplementation mnData.micronaut.data.jdbc
+}
+
+def dataTest = tasks.register('dataTest', Test) {
+    description = 'Runs the tests that use Micronaut Data.'
+    group = 'verification'
+    testClassesDirs = sourceSets.dataTest.output.classesDirs
+    classpath = sourceSets.dataTest.runtimeClasspath
+    useJUnitPlatform()
+}
+
+tasks.named('check') {
+    dependsOn(dataTest)
 }

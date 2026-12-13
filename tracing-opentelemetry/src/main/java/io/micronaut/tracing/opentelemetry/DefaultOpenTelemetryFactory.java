@@ -26,6 +26,8 @@ import io.opentelemetry.api.trace.TracerProvider;
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdk;
 import io.opentelemetry.sdk.autoconfigure.AutoConfiguredOpenTelemetrySdkBuilder;
 import io.opentelemetry.sdk.autoconfigure.internal.AutoConfigureUtil;
+import io.opentelemetry.sdk.autoconfigure.spi.ConfigurationException;
+import io.opentelemetry.sdk.autoconfigure.spi.internal.DefaultConfigProperties;
 import io.opentelemetry.sdk.trace.IdGenerator;
 import io.opentelemetry.sdk.trace.SpanProcessor;
 import io.opentelemetry.sdk.trace.samplers.Sampler;
@@ -35,6 +37,7 @@ import jakarta.inject.Singleton;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -54,6 +57,17 @@ public class DefaultOpenTelemetryFactory {
     private static final String DEFAULT_LOGS_EXPORTER = "otel.logs.exporter";
     private static final String REGISTER_GLOBAL = "otel.register.global";
     private static final String NONE = "none";
+    /**
+     * The map properties of the OpenTelemetry SDK whose nested configuration properties customizers see.
+     */
+    private static final List<String> MAP_PROPERTIES = List.of(
+        RESOURCE_ATTRIBUTES_KEY,
+        "otel.exporter.otlp.headers",
+        "otel.exporter.otlp.traces.headers",
+        "otel.exporter.otlp.metrics.headers",
+        "otel.exporter.otlp.logs.headers",
+        "otel.instrumentation.common.peer-service-mapping"
+    );
 
     /**
      * The OpenTelemetry bean with default values.
@@ -146,7 +160,33 @@ public class DefaultOpenTelemetryFactory {
         environment.getProperty(RESOURCE_ATTRIBUTES_KEY, String.class).ifPresent(attributes ->
             otel.putIfAbsent(RESOURCE_ATTRIBUTES_KEY, attributes)
         );
+        // the effective map, nested entries included, so that properties customizers see it, and a value they
+        // return replaces it
+        for (String name : MAP_PROPERTIES) {
+            Map<String, String> map = EnvironmentConfigProperties.environmentMap(environment, name);
+            String value = map == null ? null : otelMapValue(name, map);
+            if (value != null) {
+                otel.put(name, value);
+            }
+        }
         return otel;
+    }
+
+    /**
+     * @return The map in the OpenTelemetry format, or {@code null} if the format cannot express it, for example a
+     * value with a comma
+     */
+    @Nullable
+    private static String otelMapValue(String name, Map<String, String> map) {
+        String value = map.entrySet().stream()
+            .map(entry -> entry.getKey() + "=" + entry.getValue())
+            .collect(Collectors.joining(","));
+        try {
+            Map<String, String> parsed = DefaultConfigProperties.createFromMap(Collections.singletonMap(name, value)).getMap(name);
+            return parsed.equals(map) ? value : null;
+        } catch (ConfigurationException e) {
+            return null;
+        }
     }
 
     private static String normalizeOtelProperty(String property) {

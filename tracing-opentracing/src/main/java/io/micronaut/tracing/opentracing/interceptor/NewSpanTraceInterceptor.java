@@ -133,6 +133,9 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
                     // before the signal reaches the subscriber, which can subscribe again on completion
                     SpanEnd spanEnd = new SpanEnd(span);
                     if (method.single) {
+                        // the signals of the source itself: doOnSuccess would finish the span on the value of a
+                        // Mono that completes later, and fromDirect keeps the Mono type without cancelling the
+                        // source on its value as Mono.from does
                         return interceptedMethod.handleResult(Mono.fromDirect(
                             Flux.from(publisher)
                                 .doOnComplete(spanEnd::finish)

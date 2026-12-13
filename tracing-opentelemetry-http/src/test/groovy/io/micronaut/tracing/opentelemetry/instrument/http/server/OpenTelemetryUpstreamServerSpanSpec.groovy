@@ -44,21 +44,16 @@ class OpenTelemetryUpstreamServerSpanSpec extends Specification {
         Instrumenter<String, Void> upstream = Instrumenter.<String, Void> builder(context.getBean(OpenTelemetry), 'upstream', { it } as SpanNameExtractor<String>)
             .addAttributesExtractor(HttpServerAttributesExtractor.create(new UpstreamGetter()))
             .buildInstrumenter(SpanKindExtractor.alwaysServer())
-        ServerFilterChain chain = new ServerFilterChain() {
-            @Override
-            Publisher<MutableHttpResponse<?>> proceed(HttpRequest<?> request) {
-                Mono.just(HttpResponse.ok()).doOnNext { response ->
-                    // as the response filter of the tracing phase, which ends the server span
-                    context.getBean(OpenTelemetryServerResponseFilter).finishResponse(request, response, MutablePropagatedContext.of(PropagatedContext.getOrEmpty()))
-                }
-            }
-        }
+        HttpRequest<?> request = HttpRequest.GET('/upstream')
 
         when:
         Context upstreamContext = upstream.start(Context.root(), 'upstream server span')
         Scope scope = upstreamContext.makeCurrent()
         try {
-            Mono.from(filter.doFilter(HttpRequest.GET('/upstream'), chain)).block()
+            def response = Mono.from(filter.startSpan(request, MutablePropagatedContext.of(PropagatedContext.empty()),
+                new OpenTelemetryServerFilterSpec.TestContinuation(Mono.just(HttpResponse.ok())))).block()
+            // as the response filter phase, which ends the server span
+            filter.endSpan(request, response, MutablePropagatedContext.of(PropagatedContext.empty()))
         } finally {
             scope.close()
         }

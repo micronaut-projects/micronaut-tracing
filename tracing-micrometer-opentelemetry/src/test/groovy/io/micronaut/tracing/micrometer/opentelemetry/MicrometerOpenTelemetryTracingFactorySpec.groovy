@@ -120,11 +120,11 @@ class MicrometerOpenTelemetryTracingFactorySpec extends Specification {
         thrown(ClassCastException)
     }
 
-    void 'test micrometer tracing beans are not created when disabled'() {
+    void 'test micrometer tracing beans are not created when disabled with #value'() {
         given:
         ApplicationContext context = ApplicationContext.run(
                 'micronaut.application.name': 'micrometer-otel-test',
-                'tracing.micrometer.enabled': false
+                'tracing.micrometer.enabled': value
         )
 
         expect:
@@ -133,6 +133,9 @@ class MicrometerOpenTelemetryTracingFactorySpec extends Specification {
 
         cleanup:
         context.close()
+
+        where:
+        value << [false, 'FALSE']
     }
 
     void 'test no bridge beans are created when the opentelemetry backend is disabled'() {

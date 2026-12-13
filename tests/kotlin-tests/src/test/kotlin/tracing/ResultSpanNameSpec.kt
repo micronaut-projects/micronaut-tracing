@@ -55,6 +55,18 @@ class ResultSpanNameSpec {
     }
 
     @Test
+    fun `formatter reads the names of the functions a class inherits from a Kotlin interface`() {
+        val type = BillingApiService::class.java
+        val interfaceMethods = BillingApi::class.java.declaredMethods.map { it.name }.toSet()
+        val mangledRefresh = interfaceMethods.single { it.startsWith("refresh-") && it != "refresh-billing" }
+
+        Assertions.assertTrue(interfaceMethods.contains("refresh-billing"))
+        // the class has bridges to the interface methods, but its own metadata doesn't list them
+        Assertions.assertEquals("refresh", MethodNameFormatter.format(type, mangledRefresh))
+        Assertions.assertEquals("refresh-billing", MethodNameFormatter.format(type, "refresh-billing"))
+    }
+
+    @Test
     fun `formatter keeps backtick property getters that look mangled when the declaring type is known`() {
         val type = ResultSpanService::class.java
         val methodNames = type.declaredMethods.map { it.name }.toSet()
@@ -103,6 +115,15 @@ open class CustomResultSpanService {
 }
 
 open class ResultSpanSubService : ResultSpanService()
+
+interface BillingApi {
+
+    fun refresh(id: BillingId): String = id.value
+
+    fun `refresh-billing`(): String = "hello"
+}
+
+open class BillingApiService : BillingApi
 
 @JvmInline
 value class BillingId(val value: String)

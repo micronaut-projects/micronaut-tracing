@@ -58,6 +58,26 @@ class TokenBucketSpec extends Specification {
         bucket.tryAcquire()
     }
 
+    void "the refill interval is rounded up, so the bucket never admits more than the rate"() {
+        given: 'three tokens per second: a refill every 333,333,333.3 ns'
+        def bucket = new TokenBucket(3, 1, clock)
+
+        expect:
+        bucket.tryAcquire()
+
+        when:
+        clock.advance(333_333_333)
+
+        then:
+        !bucket.tryAcquire()
+
+        when:
+        clock.advance(1)
+
+        then: 'the first refill is available at 333,333,334 ns'
+        bucket.tryAcquire()
+    }
+
     void "a steady load is limited to the rate"() {
         given:
         def bucket = new TokenBucket(10, 10, clock)

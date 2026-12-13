@@ -149,8 +149,9 @@ public class TraceInspectorConfiguration {
     }
 
     /**
-     * The maximum number of spans retained per trace. Further spans are counted as dropped, except the first local
-     * root span, which is always retained. Default {@value #DEFAULT_MAX_SPANS_PER_TRACE}.
+     * The maximum number of spans retained per trace. Further spans are counted as dropped, except the
+     * earliest-starting local root span, which is always retained: one that starts earlier but ends later takes the
+     * place of the previous one. Default {@value #DEFAULT_MAX_SPANS_PER_TRACE}.
      *
      * @param maxSpansPerTrace the maximum number of spans per trace
      */

@@ -183,11 +183,11 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
     }
 
     void "any map property accepts nested configuration and the OpenTelemetry string format"() {
-        expect: 'a map property no Micronaut code knows about'
-        configProperties(['otel.instrumentation.common.peer-service-mapping.1.2.3.4': 'cats'])
-                .getMap('otel.instrumentation.common.peer-service-mapping') == ['1.2.3.4': 'cats']
-        configProperties(['otel.instrumentation.common.peer-service-mapping': '1.2.3.4=cats,dogs.example=dogs'])
-                .getMap('otel.instrumentation.common.peer-service-mapping') == ['1.2.3.4': 'cats', 'dogs.example': 'dogs']
+        expect: 'a map property no Micronaut code knows about, not among the map properties the factory lists'
+        configProperties(['otel.example.mapping.1.2.3.4': 'cats'])
+                .getMap('otel.example.mapping') == ['1.2.3.4': 'cats']
+        configProperties(['otel.example.mapping': '1.2.3.4=cats,dogs.example=dogs'])
+                .getMap('otel.example.mapping') == ['1.2.3.4': 'cats', 'dogs.example': 'dogs']
     }
 
     void "list properties accept a comma-separated string or a list"() {

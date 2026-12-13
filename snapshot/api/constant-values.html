@@ -166,6 +166,50 @@ loadScripts(document, 'script');</script>
 </ul>
 <ul class="block-list">
 <li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.inspector.<a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.inspector">TraceInspectorConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.TraceInspectorConfiguration.DEFAULT_MAX_ATTRIBUTE_ARRAY_LENGTH">public&nbsp;static&nbsp;final&nbsp;int</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html#DEFAULT_MAX_ATTRIBUTE_ARRAY_LENGTH">DEFAULT_MAX_ATTRIBUTE_ARRAY_LENGTH</a></code></div>
+<div class="col-last even-row-color"><code>128</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.TraceInspectorConfiguration.DEFAULT_MAX_ATTRIBUTE_LENGTH">public&nbsp;static&nbsp;final&nbsp;int</code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html#DEFAULT_MAX_ATTRIBUTE_LENGTH">DEFAULT_MAX_ATTRIBUTE_LENGTH</a></code></div>
+<div class="col-last odd-row-color"><code>1024</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.TraceInspectorConfiguration.DEFAULT_MAX_PENDING_TRACES">public&nbsp;static&nbsp;final&nbsp;int</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html#DEFAULT_MAX_PENDING_TRACES">DEFAULT_MAX_PENDING_TRACES</a></code></div>
+<div class="col-last even-row-color"><code>100</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.TraceInspectorConfiguration.DEFAULT_MAX_SPANS_PER_TRACE">public&nbsp;static&nbsp;final&nbsp;int</code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html#DEFAULT_MAX_SPANS_PER_TRACE">DEFAULT_MAX_SPANS_PER_TRACE</a></code></div>
+<div class="col-last odd-row-color"><code>2000</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.TraceInspectorConfiguration.DEFAULT_MAX_TRACES">public&nbsp;static&nbsp;final&nbsp;int</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html#DEFAULT_MAX_TRACES">DEFAULT_MAX_TRACES</a></code></div>
+<div class="col-last even-row-color"><code>200</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.TraceInspectorConfiguration.ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html#ENABLED">ENABLED</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.inspector.enabled"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.TraceInspectorConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspectorConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.inspector"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.inspector.endpoint.<a href="io/micronaut/tracing/opentelemetry/inspector/endpoint/TracesEndpoint.html" title="class in io.micronaut.tracing.opentelemetry.inspector.endpoint">TracesEndpoint</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.inspector.endpoint.TracesEndpoint.ID">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/inspector/endpoint/TracesEndpoint.html#ID">ID</a></code></div>
+<div class="col-last even-row-color"><code>"traces"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
 <div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.http.<a href="io/micronaut/tracing/opentelemetry/instrument/http/AbstractOpenTelemetryFilter.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http">AbstractOpenTelemetryFilter</a></span></div>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -195,8 +239,39 @@ loadScripts(document, 'script');</script>
 <div class="col-last even-row-color"><code>"otel.http.client"</code></div>
 </div>
 </li>
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.http.client.<a href="io/micronaut/tracing/opentelemetry/instrument/http/client/OpenTelemetryHttpClientMetricsConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.client">OpenTelemetryHttpClientMetricsConfig</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.client.OpenTelemetryHttpClientMetricsConfig.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/client/OpenTelemetryHttpClientMetricsConfig.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.http.client.metrics"</code></div>
+</div>
+</li>
 </ul>
 <ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.http.server.<a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerCodeAttributesConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryHttpServerCodeAttributesConfig</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerCodeAttributesConfig.DEFAULT_ENABLED">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerCodeAttributesConfig.html#DEFAULT_ENABLED">DEFAULT_ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>true</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerCodeAttributesConfig.DEFAULT_LEGACY_ATTRIBUTES">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerCodeAttributesConfig.html#DEFAULT_LEGACY_ATTRIBUTES">DEFAULT_LEGACY_ATTRIBUTES</a></code></div>
+<div class="col-last odd-row-color"><code>false</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerCodeAttributesConfig.ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerCodeAttributesConfig.html#ENABLED">ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.http.server.code-attributes.enabled"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerCodeAttributesConfig.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerCodeAttributesConfig.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.http.server.code-attributes"</code></div>
+</div>
+</li>
 <li>
 <div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.http.server.<a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryHttpServerConfig</a></span></div>
 <div class="summary-table three-column-summary">
@@ -206,6 +281,47 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerConfig.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerConfig.html#PREFIX">PREFIX</a></code></div>
 <div class="col-last even-row-color"><code>"otel.http.server"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.http.server.<a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerMetricsConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryHttpServerMetricsConfig</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerMetricsConfig.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerMetricsConfig.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.http.server.metrics"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.http.server.<a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerTracingConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">OpenTelemetryHttpServerTracingConfig</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerTracingConfig.DEFAULT_EXCLUDE_MANAGEMENT_ENDPOINTS">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerTracingConfig.html#DEFAULT_EXCLUDE_MANAGEMENT_ENDPOINTS">DEFAULT_EXCLUDE_MANAGEMENT_ENDPOINTS</a></code></div>
+<div class="col-last even-row-color"><code>true</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryHttpServerTracingConfig.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerTracingConfig.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.http.server"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.jms.<a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.jms">JmsTelemetryConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.jms.JmsTelemetryConfiguration.DEFAULT_ENABLED">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html#DEFAULT_ENABLED">DEFAULT_ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>true</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.jms.JmsTelemetryConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last odd-row-color"><code>"otel.instrumentation.jms"</code></div>
 </div>
 </li>
 </ul>
@@ -240,6 +356,41 @@ loadScripts(document, 'script');</script>
 </ul>
 <ul class="block-list">
 <li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.redis.<a href="io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.redis">LettuceTelemetryConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.redis.LettuceTelemetryConfiguration.DEFAULT_ENABLED">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html#DEFAULT_ENABLED">DEFAULT_ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>true</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.redis.LettuceTelemetryConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last odd-row-color"><code>"otel.instrumentation.lettuce"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.scheduling.<a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/OpenTelemetryScheduledConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.scheduling">OpenTelemetryScheduledConfig</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.scheduling.OpenTelemetryScheduledConfig.DEFAULT_ENABLED">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/OpenTelemetryScheduledConfig.html#DEFAULT_ENABLED">DEFAULT_ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>true</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.scheduling.OpenTelemetryScheduledConfig.ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/OpenTelemetryScheduledConfig.html#ENABLED">ENABLED</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.scheduled.enabled"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.scheduling.OpenTelemetryScheduledConfig.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/OpenTelemetryScheduledConfig.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.scheduled"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
 <div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.util.<a href="io/micronaut/tracing/opentelemetry/instrument/util/OpenTelemetryExclusionsConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">OpenTelemetryExclusionsConfiguration</a></span></div>
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
@@ -248,6 +399,118 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/util/OpenTelemetryExclusionsConfiguration.html#PREFIX">PREFIX</a></code></div>
 <div class="col-last even-row-color"><code>"otel"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.instrument.websocket.<a href="io/micronaut/tracing/opentelemetry/instrument/websocket/OpenTelemetryWebSocketConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.websocket">OpenTelemetryWebSocketConfig</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.websocket.OpenTelemetryWebSocketConfig.DEFAULT_ENABLED">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/websocket/OpenTelemetryWebSocketConfig.html#DEFAULT_ENABLED">DEFAULT_ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>true</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.websocket.OpenTelemetryWebSocketConfig.ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/websocket/OpenTelemetryWebSocketConfig.html#ENABLED">ENABLED</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.websocket.enabled"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.instrument.websocket.OpenTelemetryWebSocketConfig.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/instrument/websocket/OpenTelemetryWebSocketConfig.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.websocket"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.log.<a href="io/micronaut/tracing/opentelemetry/log/OpenTelemetryMdcConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.log">OpenTelemetryMdcConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.log.OpenTelemetryMdcConfiguration.DEFAULT_SPAN_ID_KEY">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/log/OpenTelemetryMdcConfiguration.html#DEFAULT_SPAN_ID_KEY">DEFAULT_SPAN_ID_KEY</a></code></div>
+<div class="col-last even-row-color"><code>"span_id"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.log.OpenTelemetryMdcConfiguration.DEFAULT_TRACE_FLAGS_KEY">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/log/OpenTelemetryMdcConfiguration.html#DEFAULT_TRACE_FLAGS_KEY">DEFAULT_TRACE_FLAGS_KEY</a></code></div>
+<div class="col-last odd-row-color"><code>"trace_flags"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.log.OpenTelemetryMdcConfiguration.DEFAULT_TRACE_ID_KEY">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/log/OpenTelemetryMdcConfiguration.html#DEFAULT_TRACE_ID_KEY">DEFAULT_TRACE_ID_KEY</a></code></div>
+<div class="col-last even-row-color"><code>"trace_id"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.log.OpenTelemetryMdcConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/log/OpenTelemetryMdcConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.logging.mdc"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.sampler.<a href="io/micronaut/tracing/opentelemetry/sampler/SamplerConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.sampler">SamplerConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.sampler.SamplerConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/sampler/SamplerConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.sampler"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.sampler.<a href="io/micronaut/tracing/opentelemetry/sampler/SamplerConfiguration.RateLimitConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.sampler">SamplerConfiguration.RateLimitConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.sampler.SamplerConfiguration.RateLimitConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/sampler/SamplerConfiguration.RateLimitConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"rate-limit"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.sampler.<a href="io/micronaut/tracing/opentelemetry/sampler/SamplingRuleConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.sampler">SamplingRuleConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.sampler.SamplingRuleConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/sampler/SamplingRuleConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.sampler.rules"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.test.<a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.test">OpenTelemetryTestConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration.DEFAULT_ENABLED">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.html#DEFAULT_ENABLED">DEFAULT_ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>true</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration.DEFAULT_RESET_BEFORE_EACH">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.html#DEFAULT_RESET_BEFORE_EACH">DEFAULT_RESET_BEFORE_EACH</a></code></div>
+<div class="col-last odd-row-color"><code>true</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentelemetry.test.<a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestFactory.html" title="class in io.micronaut.tracing.opentelemetry.test">OpenTelemetryTestFactory</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestFactory.ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestFactory.html#ENABLED">ENABLED</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.test.enabled"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestFactory.METRICS_ENABLED">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestFactory.html#METRICS_ENABLED">METRICS_ENABLED</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.test.metrics.enabled"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestFactory.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestFactory.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last even-row-color"><code>"tracing.opentelemetry.test"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestFactory.RESET_BEFORE_EACH">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestFactory.html#RESET_BEFORE_EACH">RESET_BEFORE_EACH</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentelemetry.test.reset-before-each"</code></div>
 </div>
 </li>
 </ul>
@@ -285,27 +548,44 @@ loadScripts(document, 'script');</script>
 <div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.CLIENT_PATH">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#CLIENT_PATH">CLIENT_PATH</a></code></div>
 <div class="col-last even-row-color"><code>"${tracing.http.client.path:/**}"</code></div>
-<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.SERVER_PATH">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#SERVER_PATH">SERVER_PATH</a></code></div>
-<div class="col-last odd-row-color"><code>"${tracing.http.server.path:/**}"</code></div>
-<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_ERROR">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_ERROR">TAG_ERROR</a></code></div>
-<div class="col-last even-row-color"><code>"error"</code></div>
-<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_HTTP_CLIENT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_HTTP_CLIENT">TAG_HTTP_CLIENT</a></code></div>
-<div class="col-last odd-row-color"><code>"http.client"</code></div>
-<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_HTTP_SERVER">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_HTTP_SERVER">TAG_HTTP_SERVER</a></code></div>
-<div class="col-last even-row-color"><code>"http.server"</code></div>
-<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_HTTP_STATUS_CODE">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_HTTP_STATUS_CODE">TAG_HTTP_STATUS_CODE</a></code></div>
-<div class="col-last odd-row-color"><code>"http.status_code"</code></div>
-<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_METHOD">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_METHOD">TAG_METHOD</a></code></div>
-<div class="col-last even-row-color"><code>"http.method"</code></div>
-<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_PATH">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
-<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_PATH">TAG_PATH</a></code></div>
-<div class="col-last odd-row-color"><code>"http.path"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.PROPERTY_BOOLEAN_ERROR_TAG">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#PROPERTY_BOOLEAN_ERROR_TAG">PROPERTY_BOOLEAN_ERROR_TAG</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentracing.boolean-error-tag"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.SERVER_PATH">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#SERVER_PATH">SERVER_PATH</a></code></div>
+<div class="col-last even-row-color"><code>"${tracing.http.server.path:/**}"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_ERROR">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_ERROR">TAG_ERROR</a></code></div>
+<div class="col-last odd-row-color"><code>"error"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_HTTP_CLIENT">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_HTTP_CLIENT">TAG_HTTP_CLIENT</a></code></div>
+<div class="col-last even-row-color"><code>"http.client"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_HTTP_SERVER">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_HTTP_SERVER">TAG_HTTP_SERVER</a></code></div>
+<div class="col-last odd-row-color"><code>"http.server"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_HTTP_STATUS_CODE">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_HTTP_STATUS_CODE">TAG_HTTP_STATUS_CODE</a></code></div>
+<div class="col-last even-row-color"><code>"http.status_code"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_METHOD">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_METHOD">TAG_METHOD</a></code></div>
+<div class="col-last odd-row-color"><code>"http.method"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.TAG_PATH">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/AbstractOpenTracingFilter.html#TAG_PATH">TAG_PATH</a></code></div>
+<div class="col-last even-row-color"><code>"http.path"</code></div>
+</div>
+</li>
+<li>
+<div class="caption"><span>io.micronaut.tracing.opentracing.instrument.http.<a href="io/micronaut/tracing/opentracing/instrument/http/OpenTracingHttpConfiguration.html" title="class in io.micronaut.tracing.opentracing.instrument.http">OpenTracingHttpConfiguration</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.OpenTracingHttpConfiguration.DEFAULT_BOOLEAN_ERROR_TAG">public&nbsp;static&nbsp;final&nbsp;boolean</code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/OpenTracingHttpConfiguration.html#DEFAULT_BOOLEAN_ERROR_TAG">DEFAULT_BOOLEAN_ERROR_TAG</a></code></div>
+<div class="col-last even-row-color"><code>false</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.instrument.http.OpenTracingHttpConfiguration.PREFIX">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/instrument/http/OpenTracingHttpConfiguration.html#PREFIX">PREFIX</a></code></div>
+<div class="col-last odd-row-color"><code>"tracing.opentracing"</code></div>
 </div>
 </li>
 <li>
@@ -333,6 +613,25 @@ loadScripts(document, 'script');</script>
 <div class="col-first odd-row-color"><code id="io.micronaut.tracing.opentracing.interceptor.AbstractTraceInterceptor.METHOD_TAG">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/opentracing/interceptor/AbstractTraceInterceptor.html#METHOD_TAG">METHOD_TAG</a></code></div>
 <div class="col-last odd-row-color"><code>"method"</code></div>
+</div>
+</li>
+</ul>
+<ul class="block-list">
+<li>
+<div class="caption"><span>io.micronaut.tracing.util.<a href="io/micronaut/tracing/util/SpanMetadata.html" title="annotation interface in io.micronaut.tracing.util">SpanMetadata</a></span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Constant Field</div>
+<div class="table-header col-last">Value</div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.util.SpanMetadata.MEMBER_METHOD">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/util/SpanMetadata.html#MEMBER_METHOD">MEMBER_METHOD</a></code></div>
+<div class="col-last even-row-color"><code>"method"</code></div>
+<div class="col-first odd-row-color"><code id="io.micronaut.tracing.util.SpanMetadata.MEMBER_TAG_INDEXES">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second odd-row-color"><code><a href="io/micronaut/tracing/util/SpanMetadata.html#MEMBER_TAG_INDEXES">MEMBER_TAG_INDEXES</a></code></div>
+<div class="col-last odd-row-color"><code>"tagIndexes"</code></div>
+<div class="col-first even-row-color"><code id="io.micronaut.tracing.util.SpanMetadata.MEMBER_TAG_NAMES">public&nbsp;static&nbsp;final&nbsp;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
+<div class="col-second even-row-color"><code><a href="io/micronaut/tracing/util/SpanMetadata.html#MEMBER_TAG_NAMES">MEMBER_TAG_NAMES</a></code></div>
+<div class="col-last even-row-color"><code>"tagNames"</code></div>
 </div>
 </li>
 </ul>

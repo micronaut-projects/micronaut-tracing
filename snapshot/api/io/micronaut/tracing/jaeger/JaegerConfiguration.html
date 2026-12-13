@@ -104,10 +104,16 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="annotations">@ConfigurationProperties("tracing.jaeger")
+<div class="type-signature"><span class="annotations"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html" title="class or interface in java.lang" class="external-link">@Deprecated</a>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#since()" title="class or interface in java.lang" class="external-link">since</a>="8.4.0",
+            <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html#forRemoval()" title="class or interface in java.lang" class="external-link">forRemoval</a>=true)
+@ConfigurationProperties("tracing.jaeger")
 </span><span class="modifiers">public class </span><span class="element-name type-name-label">JaegerConfiguration</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>
 implements io.micronaut.core.util.Toggleable</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span>
+<div class="deprecation-comment">The Jaeger client is archived. Use Micronaut Tracing OpenTelemetry with the OTLP exporter
+(Jaeger accepts OTLP natively) instead. See the "Migrating from OpenTracing" section of the user guide.</div>
+</div>
 <div class="block">Configuration for Jaeger tracing.</div>
 <dl class="notes">
 <dt>Since:</dt>
@@ -131,16 +137,19 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="col-first even-row-color"><code>static class&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="JaegerConfiguration.JaegerReporterConfiguration.html" class="type-name-link" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerReporterConfiguration</a></code></div>
 <div class="col-last even-row-color">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">The reporter configuration bean.</div>
 </div>
 <div class="col-first odd-row-color"><code>static class&nbsp;</code></div>
 <div class="col-second odd-row-color"><code><a href="JaegerConfiguration.JaegerSamplerConfiguration.html" class="type-name-link" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerSamplerConfiguration</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">The sampler configuration bean.</div>
 </div>
 <div class="col-first even-row-color"><code>static class&nbsp;</code></div>
 <div class="col-second even-row-color"><code><a href="JaegerConfiguration.JaegerSenderConfiguration.html" class="type-name-link" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerSenderConfiguration</a></code></div>
 <div class="col-last even-row-color">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">The sender configuration bean.</div>
 </div>
 </div>
@@ -157,15 +166,19 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="table-header col-last">Description</div>
 <div class="col-first even-row-color"><code>protected final io.jaegertracing.Configuration</code></div>
 <div class="col-second even-row-color"><code><a href="#configuration" class="member-name-link">configuration</a></code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
+&nbsp;</div>
 <div class="col-first odd-row-color"><code>static final boolean</code></div>
 <div class="col-second odd-row-color"><code><a href="#DEFAULT_ENABLED" class="member-name-link">DEFAULT_ENABLED</a></code></div>
 <div class="col-last odd-row-color">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">The default enable value.</div>
 </div>
 <div class="col-first even-row-color"><code>static final <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></code></div>
 <div class="col-second even-row-color"><code><a href="#PREFIX" class="member-name-link">PREFIX</a></code></div>
 <div class="col-last even-row-color">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">The configuration prefix.</div>
 </div>
 </div>
@@ -180,7 +193,9 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="table-header col-first">Constructor</div>
 <div class="table-header col-last">Description</div>
 <div class="col-constructor-name even-row-color"><code><a href="#%3Cinit%3E(io.micronaut.runtime.ApplicationConfiguration)" class="member-name-link">JaegerConfiguration</a><wbr>(io.micronaut.runtime.ApplicationConfiguration&nbsp;applicationConfiguration)</code></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
+&nbsp;</div>
 </div>
 </section>
 </li>
@@ -189,67 +204,84 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button><button id="method-summary-table-tab6" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab6', 3)" class="table-tab">Deprecated Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>io.jaegertracing.Configuration</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#getConfiguration()" class="member-name-link">getConfiguration</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isEnabled()" class="member-name-link">isEnabled</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isExpandExceptionLogs()" class="member-name-link">isExpandExceptionLogs</a>()</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>boolean</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#isZipkinSharedRpcSpan()" class="member-name-link">isZipkinSharedRpcSpan</a>()</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">&nbsp;</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setCodecConfiguration(io.jaegertracing.Configuration.CodecConfiguration)" class="member-name-link">setCodecConfiguration</a><wbr>(@Nullable io.jaegertracing.Configuration.CodecConfiguration&nbsp;codecConfiguration)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>io.jaegertracing.Configuration</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#getConfiguration()" class="member-name-link">getConfiguration</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
+&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#isEnabled()" class="member-name-link">isEnabled</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
+&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>boolean</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#isExpandExceptionLogs()" class="member-name-link">isExpandExceptionLogs</a>()</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
+&nbsp;</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>boolean</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#isZipkinSharedRpcSpan()" class="member-name-link">isZipkinSharedRpcSpan</a>()</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
+&nbsp;</div>
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCodecConfiguration(io.jaegertracing.Configuration.CodecConfiguration)" class="member-name-link">setCodecConfiguration</a><wbr>(@Nullable io.jaegertracing.Configuration.CodecConfiguration&nbsp;codecConfiguration)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the codec configuration.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setCodecs(java.lang.String)" class="member-name-link">setCodecs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codecs)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCodecs(java.lang.String)" class="member-name-link">setCodecs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codecs)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Set codecs from comma-delimited string.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setEnabled(boolean)" class="member-name-link">setEnabled</a><wbr>(boolean&nbsp;enabled)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setEnabled(boolean)" class="member-name-link">setEnabled</a><wbr>(boolean&nbsp;enabled)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Enable/disable Jaeger.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setExpandExceptionLogs(boolean)" class="member-name-link">setExpandExceptionLogs</a><wbr>(boolean&nbsp;expandExceptionLogs)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setExpandExceptionLogs(boolean)" class="member-name-link">setExpandExceptionLogs</a><wbr>(boolean&nbsp;expandExceptionLogs)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Whether to expand exception logs.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setReporterConfiguration(io.jaegertracing.Configuration.ReporterConfiguration)" class="member-name-link">setReporterConfiguration</a><wbr>(@Nullable io.jaegertracing.Configuration.ReporterConfiguration&nbsp;reporterConfiguration)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setReporterConfiguration(io.jaegertracing.Configuration.ReporterConfiguration)" class="member-name-link">setReporterConfiguration</a><wbr>(@Nullable io.jaegertracing.Configuration.ReporterConfiguration&nbsp;reporterConfiguration)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the reporter configuration.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setReporterConfiguration(io.micronaut.tracing.jaeger.JaegerConfiguration.JaegerReporterConfiguration)" class="member-name-link">setReporterConfiguration</a><wbr>(@Nullable <a href="JaegerConfiguration.JaegerReporterConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerReporterConfiguration</a>&nbsp;reporterConfiguration)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setReporterConfiguration(io.micronaut.tracing.jaeger.JaegerConfiguration.JaegerReporterConfiguration)" class="member-name-link">setReporterConfiguration</a><wbr>(@Nullable <a href="JaegerConfiguration.JaegerReporterConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerReporterConfiguration</a>&nbsp;reporterConfiguration)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the reporter configuration.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setSamplerConfiguration(io.jaegertracing.Configuration.SamplerConfiguration)" class="member-name-link">setSamplerConfiguration</a><wbr>(@Nullable io.jaegertracing.Configuration.SamplerConfiguration&nbsp;samplerConfiguration)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setSamplerConfiguration(io.jaegertracing.Configuration.SamplerConfiguration)" class="member-name-link">setSamplerConfiguration</a><wbr>(@Nullable io.jaegertracing.Configuration.SamplerConfiguration&nbsp;samplerConfiguration)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the sampler configuration.</div>
 </div>
-<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setSamplerConfiguration(io.micronaut.tracing.jaeger.JaegerConfiguration.JaegerSamplerConfiguration)" class="member-name-link">setSamplerConfiguration</a><wbr>(@Nullable <a href="JaegerConfiguration.JaegerSamplerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerSamplerConfiguration</a>&nbsp;samplerConfiguration)</code></div>
-<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setSamplerConfiguration(io.micronaut.tracing.jaeger.JaegerConfiguration.JaegerSamplerConfiguration)" class="member-name-link">setSamplerConfiguration</a><wbr>(@Nullable <a href="JaegerConfiguration.JaegerSamplerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerSamplerConfiguration</a>&nbsp;samplerConfiguration)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the sampler configuration.</div>
 </div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>void</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#setZipkinSharedRpcSpan(boolean)" class="member-name-link">setZipkinSharedRpcSpan</a><wbr>(boolean&nbsp;zipkinSharedRpcSpan)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setZipkinSharedRpcSpan(boolean)" class="member-name-link">setZipkinSharedRpcSpan</a><wbr>(boolean&nbsp;zipkinSharedRpcSpan)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Whether to use Zipkin shared RPC.</div>
 </div>
 </div>
@@ -274,6 +306,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>PREFIX</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a></span>&nbsp;<span class="element-name">PREFIX</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">The configuration prefix.</div>
 <dl class="notes">
 <dt>See Also:</dt>
@@ -291,6 +324,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>DEFAULT_ENABLED</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public static final</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">DEFAULT_ENABLED</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">The default enable value.</div>
 <dl class="notes">
 <dt>See Also:</dt>
@@ -310,6 +344,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="member-signature"><span class="annotations">@ConfigurationBuilder(prefixes="with",
                       includes="tracerTags")
 </span><span class="modifiers">protected final</span>&nbsp;<span class="return-type">io.jaegertracing.Configuration</span>&nbsp;<span class="element-name">configuration</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 </div>
 </section>
 </li>
@@ -326,6 +361,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>JaegerConfiguration</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">JaegerConfiguration</span><wbr><span class="parameters">(io.micronaut.runtime.ApplicationConfiguration&nbsp;applicationConfiguration)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>applicationConfiguration</code> - the common configurations</dd>
@@ -346,6 +382,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>isExpandExceptionLogs</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isExpandExceptionLogs</span>()</div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>whether to expand exception logs</dd>
@@ -358,6 +395,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setExpandExceptionLogs</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setExpandExceptionLogs</span><wbr><span class="parameters">(boolean&nbsp;expandExceptionLogs)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Whether to expand exception logs.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -371,6 +409,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>isZipkinSharedRpcSpan</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isZipkinSharedRpcSpan</span>()</div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>whether to use Zipkin shared RPC</dd>
@@ -383,6 +422,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setZipkinSharedRpcSpan</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setZipkinSharedRpcSpan</span><wbr><span class="parameters">(boolean&nbsp;zipkinSharedRpcSpan)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Whether to use Zipkin shared RPC.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -396,6 +436,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>isEnabled</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isEnabled</span>()</div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <dl class="notes">
 <dt>Specified by:</dt>
 <dd><code>isEnabled</code>&nbsp;in interface&nbsp;<code>io.micronaut.core.util.Toggleable</code></dd>
@@ -408,6 +449,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setEnabled</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setEnabled</span><wbr><span class="parameters">(boolean&nbsp;enabled)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Enable/disable Jaeger. Default value (<a href="#DEFAULT_ENABLED">false</a>).</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -421,6 +463,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>getConfiguration</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">io.jaegertracing.Configuration</span>&nbsp;<span class="element-name">getConfiguration</span>()</div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the Jaeger <code>Configuration</code></dd>
@@ -435,6 +478,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="member-signature"><span class="annotations">@Inject
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setSamplerConfiguration</span><wbr><span class="parameters">(@Nullable
  @Nullable io.jaegertracing.Configuration.SamplerConfiguration&nbsp;samplerConfiguration)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the sampler configuration.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -450,6 +494,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="member-signature"><span class="annotations">@Inject
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setReporterConfiguration</span><wbr><span class="parameters">(@Nullable
  @Nullable io.jaegertracing.Configuration.ReporterConfiguration&nbsp;reporterConfiguration)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the reporter configuration.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -465,6 +510,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="member-signature"><span class="annotations">@Inject
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setSamplerConfiguration</span><wbr><span class="parameters">(@Nullable
  @Nullable <a href="JaegerConfiguration.JaegerSamplerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerSamplerConfiguration</a>&nbsp;samplerConfiguration)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the sampler configuration.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -480,6 +526,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="member-signature"><span class="annotations">@Inject
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setReporterConfiguration</span><wbr><span class="parameters">(@Nullable
  @Nullable <a href="JaegerConfiguration.JaegerReporterConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerReporterConfiguration</a>&nbsp;reporterConfiguration)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the reporter configuration.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -495,6 +542,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="member-signature"><span class="annotations">@Inject
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setCodecConfiguration</span><wbr><span class="parameters">(@Nullable
  @Nullable io.jaegertracing.Configuration.CodecConfiguration&nbsp;codecConfiguration)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the codec configuration.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -508,6 +556,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setCodecs</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setCodecs</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codecs)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Set codecs from comma-delimited string.</div>
 <dl class="notes">
 <dt>Parameters:</dt>

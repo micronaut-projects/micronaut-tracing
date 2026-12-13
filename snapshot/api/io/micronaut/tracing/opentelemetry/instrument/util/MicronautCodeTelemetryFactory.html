@@ -54,6 +54,7 @@ loadScripts(document, 'script');</script>
 <div class="toc-header">Contents&nbsp;<input type="text" class="filter-input" disabled placeholder="Filter contents (type .)" aria-label="Filter table of contents" autocomplete="off" spellcheck="false"><input type="reset" class="reset-filter" disabled tabindex="-1" value="Reset"></div>
 <ol class="toc-list" tabindex="-1">
 <li><a href="#" tabindex="0">Description</a></li>
+<li><a href="#nested-class-summary" tabindex="0">Nested Class Summary</a></li>
 <li><a href="#constructor-summary" tabindex="0">Constructor Summary</a></li>
 <li><a href="#method-summary" tabindex="0">Method Summary</a></li>
 <li><a href="#constructor-detail" tabindex="0">Constructor Details</a>
@@ -63,6 +64,7 @@ loadScripts(document, 'script');</script>
 </li>
 <li><a href="#method-detail" tabindex="0">Method Details</a>
 <ol class="toc-list">
+<li><a href="#instrumenter(io.opentelemetry.api.OpenTelemetry,io.opentelemetry.instrumentation.api.instrumenter.SpanNameExtractor,io.opentelemetry.instrumentation.api.instrumenter.SpanStatusExtractor,io.opentelemetry.instrumentation.api.instrumenter.ErrorCauseExtractor,java.util.List,java.util.List,java.util.List,java.util.List,java.util.List)" tabindex="0">instrumenter(OpenTelemetry, SpanNameExtractor, SpanStatusExtractor, ErrorCauseExtractor, List, List, List, List, List)</a></li>
 <li><a href="#instrumenter(io.opentelemetry.api.OpenTelemetry)" tabindex="0">instrumenter(OpenTelemetry)</a></li>
 </ol>
 </li>
@@ -82,7 +84,8 @@ loadScripts(document, 'script');</script>
 <div class="type-signature"><span class="annotations">@Factory
 </span><span class="modifiers">public final class </span><span class="element-name type-name-label">MicronautCodeTelemetryFactory</span>
 <span class="extends-implements">extends <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a></span></div>
-<div class="block">An HTTP client instrumentation factory for Open Telemetry.</div>
+<div class="block">The code (<code>@NewSpan</code> / <code>@ContinueSpan</code>) instrumentation factory for Open Telemetry.
+<p>No metrics are registered by default: add <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util"><code>MicronautCodeTelemetryFactory.Internal</code></a> qualified <code>OperationMetrics</code> beans to record some.</p></div>
 <dl class="notes">
 <dt>Since:</dt>
 <dd>4.2.0</dd>
@@ -93,6 +96,23 @@ loadScripts(document, 'script');</script>
 </section>
 <section class="summary">
 <ul class="summary-list">
+<!-- ======== NESTED CLASS SUMMARY ======== -->
+<li>
+<section class="nested-class-summary" id="nested-class-summary">
+<h2>Nested Class Summary</h2>
+<div class="caption"><span>Nested Classes</span></div>
+<div class="summary-table three-column-summary">
+<div class="table-header col-first">Modifier and Type</div>
+<div class="table-header col-second">Class</div>
+<div class="table-header col-last">Description</div>
+<div class="col-first even-row-color"><code>static @interface&nbsp;</code></div>
+<div class="col-second even-row-color"><code><a href="MicronautCodeTelemetryFactory.Internal.html" class="type-name-link" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">MicronautCodeTelemetryFactory.Internal</a></code></div>
+<div class="col-last even-row-color">
+<div class="block">Internal Qualifier represents AttributesExtractor that should be used in code instrumenter.</div>
+</div>
+</div>
+</section>
+</li>
 <!-- ======== CONSTRUCTOR SUMMARY ======== -->
 <li>
 <section class="constructor-summary" id="constructor-summary">
@@ -111,15 +131,30 @@ loadScripts(document, 'script');</script>
 <section class="method-summary" id="method-summary">
 <h2>Method Summary</h2>
 <div id="method-summary-table">
-<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button></div>
+<div class="table-tabs" role="tablist" aria-orientation="horizontal"><button id="method-summary-table-tab0" role="tab" aria-selected="true" aria-controls="method-summary-table.tabpanel" tabindex="0" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table', 3)" class="active-table-tab">All Methods</button><button id="method-summary-table-tab2" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab2', 3)" class="table-tab">Instance Methods</button><button id="method-summary-table-tab4" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab4', 3)" class="table-tab">Concrete Methods</button><button id="method-summary-table-tab6" role="tab" aria-selected="false" aria-controls="method-summary-table.tabpanel" tabindex="-1" onkeydown="switchTab(event)" onclick="show('method-summary-table', 'method-summary-table-tab6', 3)" class="table-tab">Deprecated Methods</button></div>
 <div id="method-summary-table.tabpanel" role="tabpanel" aria-labelledby="method-summary-table-tab0">
 <div class="summary-table three-column-summary">
 <div class="table-header col-first">Modifier and Type</div>
 <div class="table-header col-second">Method</div>
 <div class="table-header col-last">Description</div>
-<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>io.opentelemetry.instrumentation.api.instrumenter.Instrumenter<wbr>&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
-<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#instrumenter(io.opentelemetry.api.OpenTelemetry)" class="member-name-link">instrumenter</a><wbr>(io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry)</code></div>
-<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
+<div class="col-first even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>io.opentelemetry.instrumentation.api.instrumenter.Instrumenter<wbr>&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#instrumenter(io.opentelemetry.api.OpenTelemetry)" class="member-name-link">instrumenter</a><wbr>(io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry)</code></div>
+<div class="col-last even-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
+<div class="block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Use the bean factory method that accepts all builder collaborators.</div>
+</div>
+</div>
+<div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code>io.opentelemetry.instrumentation.api.instrumenter.Instrumenter<wbr>&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4"><code><a href="#instrumenter(io.opentelemetry.api.OpenTelemetry,io.opentelemetry.instrumentation.api.instrumenter.SpanNameExtractor,io.opentelemetry.instrumentation.api.instrumenter.SpanStatusExtractor,io.opentelemetry.instrumentation.api.instrumenter.ErrorCauseExtractor,java.util.List,java.util.List,java.util.List,java.util.List,java.util.List)" class="member-name-link">instrumenter</a><wbr>(io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
+ io.opentelemetry.instrumentation.api.instrumenter.SpanNameExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod&gt;&nbsp;spanNameExtractor,
+ @Nullable io.opentelemetry.instrumentation.api.instrumenter.SpanStatusExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;spanStatusExtractor,
+ @Nullable io.opentelemetry.instrumentation.api.instrumenter.ErrorCauseExtractor&nbsp;errorCauseExtractor,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.AttributesExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&gt;&nbsp;attributesExtractors,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.ContextCustomizer&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod&gt;&gt;&nbsp;contextCustomizers,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&gt;&nbsp;operationMetrics,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.OperationListener&gt;&nbsp;operationListeners,
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.SpanLinksExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod&gt;&gt;&nbsp;spanLinksExtractors)</code></div>
+<div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4">
 <div class="block">Builds the code Open Telemetry instrumenter.</div>
 </div>
 </div>
@@ -156,13 +191,56 @@ loadScripts(document, 'script');</script>
 <h2>Method Details</h2>
 <ul class="member-list">
 <li>
+<section class="detail" id="instrumenter(io.opentelemetry.api.OpenTelemetry,io.opentelemetry.instrumentation.api.instrumenter.SpanNameExtractor,io.opentelemetry.instrumentation.api.instrumenter.SpanStatusExtractor,io.opentelemetry.instrumentation.api.instrumenter.ErrorCauseExtractor,java.util.List,java.util.List,java.util.List,java.util.List,java.util.List)">
+<h3>instrumenter</h3>
+<div class="horizontal-scroll">
+<div class="member-signature"><span class="annotations">@Singleton
+@Requires(beans=io.opentelemetry.api.OpenTelemetry.class)
+@Named("micronautCodeTelemetryInstrumenter")
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">io.opentelemetry.instrumentation.api.instrumenter.Instrumenter&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">instrumenter</span><wbr><span class="parameters">(io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a>
+ io.opentelemetry.instrumentation.api.instrumenter.SpanNameExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod&gt;&nbsp;spanNameExtractor,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a> @Nullable
+ @Nullable io.opentelemetry.instrumentation.api.instrumenter.SpanStatusExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&nbsp;spanStatusExtractor,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a> @Nullable
+ @Nullable io.opentelemetry.instrumentation.api.instrumenter.ErrorCauseExtractor&nbsp;errorCauseExtractor,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.AttributesExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;&gt;&nbsp;attributesExtractors,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.ContextCustomizer&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod&gt;&gt;&nbsp;contextCustomizers,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&gt;&nbsp;operationMetrics,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.OperationListener&gt;&nbsp;operationListeners,
+ <a href="MicronautCodeTelemetryFactory.Internal.html" title="annotation interface in io.micronaut.tracing.opentelemetry.instrument.util">@Internal</a>
+ <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.SpanLinksExtractor&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod&gt;&gt;&nbsp;spanLinksExtractors)</span></div>
+<div class="block">Builds the code Open Telemetry instrumenter.</div>
+<dl class="notes">
+<dt>Parameters:</dt>
+<dd><code>openTelemetry</code> - the <code>OpenTelemetry</code></dd>
+<dd><code>spanNameExtractor</code> - the <code>SpanNameExtractor</code></dd>
+<dd><code>spanStatusExtractor</code> - the <code>SpanStatusExtractor</code>, can be <code>null</code></dd>
+<dd><code>errorCauseExtractor</code> - the <code>ErrorCauseExtractor</code>, can be <code>null</code></dd>
+<dd><code>attributesExtractors</code> - the list of <code>AttributesExtractor</code></dd>
+<dd><code>contextCustomizers</code> - the list of <code>ContextCustomizer</code></dd>
+<dd><code>operationMetrics</code> - the list of <code>OperationMetrics</code></dd>
+<dd><code>operationListeners</code> - the list of <code>OperationListener</code></dd>
+<dd><code>spanLinksExtractors</code> - the list of <code>SpanLinksExtractor</code></dd>
+<dt>Returns:</dt>
+<dd>the OpenTelemetry bean with default values</dd>
+</dl>
+</div>
+</section>
+</li>
+<li>
 <section class="detail" id="instrumenter(io.opentelemetry.api.OpenTelemetry)">
 <h3>instrumenter</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Prototype
-@Requires(beans=io.opentelemetry.api.OpenTelemetry.class)
-@Named("micronautCodeTelemetryInstrumenter")
+<div class="member-signature"><span class="annotations"><a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Deprecated.html" title="class or interface in java.lang" class="external-link">@Deprecated</a>
 </span><span class="modifiers">public</span>&nbsp;<span class="return-type">io.opentelemetry.instrumentation.api.instrumenter.Instrumenter&lt;io.opentelemetry.instrumentation.api.incubator.semconv.util.ClassAndMethod, <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span>&nbsp;<span class="element-name">instrumenter</span><wbr><span class="parameters">(io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry)</span></div>
+<div class="deprecation-block"><span class="deprecated-label">Deprecated.</span>
+<div class="deprecation-comment">Use the bean factory method that accepts all builder collaborators.</div>
+</div>
 <div class="block">Builds the code Open Telemetry instrumenter.</div>
 <dl class="notes">
 <dt>Parameters:</dt>

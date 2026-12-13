@@ -199,6 +199,31 @@ class NewSpanPublisherSpec extends Specification {
         0 * instrumenter.end(*_)
     }
 
+    void 'a @SingleResult subscription that completes empty ends the span without the item of another subscription'() {
+        given:
+        def subscriptions = new AtomicInteger()
+        def source = Flux.defer {
+            subscriptions.getAndIncrement() == 0 ? Flux.just('first').concatWith(Flux.never()) : Flux.empty()
+        }
+        List<Object> first = []
+
+        when: 'the first subscription emits its item and stays open, then a second one completes empty'
+        def result = Flux.from(interceptor.intercept(singleResultContext(source)) as Publisher)
+        def open = result.subscribe { first << it }
+        def second = result.collectList().block()
+
+        then:
+        first == ['first']
+        second == []
+        1 * instrumenter.shouldStart(_, _) >> true
+        1 * instrumenter.start(_, _) >> { Context parent, ClassAndMethod method -> parent }
+        1 * instrumenter.end(_, _, null, null)
+        0 * instrumenter.end(*_)
+
+        cleanup:
+        open?.dispose()
+    }
+
     private MethodInvocationContext singleResultContext(Publisher<?> result) {
         Stub(MethodInvocationContext) {
             getAnnotation(NewSpan) >> AnnotationValue.builder(NewSpan).build()

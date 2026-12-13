@@ -35,7 +35,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @since 5.0.0
  */
-public class TracingProducerInterceptor<K, V> implements ProducerInterceptor<K, V> {
+public class TracingProducerInterceptor<K extends @Nullable Object, V extends @Nullable Object> implements ProducerInterceptor<K, V> {
 
     @Nullable
     private String clientId;

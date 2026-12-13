@@ -132,7 +132,7 @@ public class DefaultOpenTelemetryFactory {
                 Map<String, String> overrides = nestedMapProperties(environment, config);
                 merged.putAll(overrides);
                 if (applicationName != null && isBlank(config.getString(SERVICE_NAME_KEY))
-                    && !hasServiceNameAttribute(config, overrides)) {
+                    && !hasServiceNameAttribute(config, overrides) && !hasServiceNameAttribute(environment)) {
                     // the default service name, set for the properties customizers of the application as if it was
                     // configured: as otel.service.name, it takes precedence over a service.name resource attribute,
                     // so a customizer that sets another service name returns otel.service.name
@@ -233,6 +233,19 @@ public class DefaultOpenTelemetryFactory {
             return parsed.equals(map) ? value : null;
         } catch (ConfigurationException e) {
             return null;
+        }
+    }
+
+    /**
+     * @return whether the resource attributes of the Micronaut environment have a service name, also when they
+     * cannot be supplied to OpenTelemetry in its format, for example with a value that has a comma
+     */
+    private static boolean hasServiceNameAttribute(Environment environment) {
+        try {
+            Map<String, String> attributes = EnvironmentConfigProperties.environmentMap(environment, RESOURCE_ATTRIBUTES_KEY);
+            return attributes != null && !isBlank(attributes.get(SERVICE_NAME_ATTRIBUTE));
+        } catch (ConfigurationException e) {
+            return false;
         }
     }
 

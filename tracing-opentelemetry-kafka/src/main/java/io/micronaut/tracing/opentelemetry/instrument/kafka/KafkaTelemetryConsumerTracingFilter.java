@@ -15,6 +15,7 @@
  */
 package io.micronaut.tracing.opentelemetry.instrument.kafka;
 
+import org.jspecify.annotations.Nullable;
 
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -28,7 +29,7 @@ import org.jspecify.annotations.NonNull;
  *
  * @since 5.0.0
  */
-public interface KafkaTelemetryConsumerTracingFilter<K, V> {
+public interface KafkaTelemetryConsumerTracingFilter<K extends @Nullable Object, V extends @Nullable Object> {
 
     /**
      * Filter method for consumer records, which should be traced.

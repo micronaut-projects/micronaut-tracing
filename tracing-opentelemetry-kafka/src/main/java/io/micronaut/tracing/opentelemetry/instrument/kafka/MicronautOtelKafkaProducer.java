@@ -43,7 +43,7 @@ import java.util.concurrent.Future;
  * @param <V> value class
  */
 @Internal
-final class MicronautOtelKafkaProducer<K, V>  implements Producer<K, V> {
+final class MicronautOtelKafkaProducer<K extends @Nullable Object, V extends @Nullable Object>  implements Producer<K, V> {
     private final Producer<K, V> producer;
     private final KafkaTelemetry kafkaTelemetry;
 

@@ -40,9 +40,11 @@ import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.CLIENT_PATH;
@@ -138,7 +140,8 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
      * @param uri        The URI
      * @param methodName The method name
      * @param headers    The headers, except the cookies
-     * @param cookies    The cookies, as name and value pairs of the {@code Cookie} header
+     * @param cookies    The values of the {@code Cookie} header
+     * @param cookiesByName Whether every cookie has a distinct name, so that the cookies can be added by name
      * @param attributes The attributes
      * @param body       The body
      */
@@ -147,6 +150,7 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
                                    String methodName,
                                    List<Map.Entry<String, String>> headers,
                                    List<String> cookies,
+                                   boolean cookiesByName,
                                    Map<String, Object> attributes,
                                    @Nullable Object body) {
 
@@ -155,11 +159,7 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
             List<String> cookies = new ArrayList<>();
             request.getHeaders().forEach((name, values) -> values.forEach(value -> {
                 if (HttpHeaders.COOKIE.equalsIgnoreCase(name)) {
-                    for (String cookie : value.split(";")) {
-                        if (!cookie.isBlank()) {
-                            cookies.add(cookie.trim());
-                        }
-                    }
+                    cookies.add(value);
                 } else {
                     headers.add(Map.entry(name, value));
                 }
@@ -167,21 +167,49 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
             Map<String, Object> attributes = new LinkedHashMap<>();
             request.getAttributes().forEach(attributes::put);
             return new RequestTemplate(request.getMethod(), request.getUri().toString(), request.getMethodName(),
-                headers, cookies, attributes, request.getBody().orElse(null));
+                headers, cookies, cookiesByName(cookies), attributes, request.getBody().orElse(null));
+        }
+
+        /**
+         * Whether the cookies can be added one by one by name: every cookie has a name and no two share one. The
+         * request keeps one cookie per name, so cookies that share a name are only preserved as the header values.
+         *
+         * @param cookieHeaders The values of the {@code Cookie} header
+         * @return Whether the cookies can be added by name
+         */
+        private static boolean cookiesByName(List<String> cookieHeaders) {
+            Set<String> names = new HashSet<>();
+            for (String header : cookieHeaders) {
+                for (String cookie : header.split(";")) {
+                    if (cookie.isBlank()) {
+                        continue;
+                    }
+                    int separator = cookie.indexOf('=');
+                    if (separator <= 0 || !names.add(cookie.substring(0, separator).trim())) {
+                        return false;
+                    }
+                }
+            }
+            return true;
         }
 
         MutableHttpRequest<?> copy() {
             MutableHttpRequest<Object> copy = HttpRequest.create(method, uri, methodName);
             MutableHttpHeaders copyHeaders = copy.getHeaders();
             headers.forEach(header -> copyHeaders.add(header.getKey(), header.getValue()));
-            // added as cookies rather than as a header, so that a cookie added by a filter keeps them
-            for (String cookie : cookies) {
-                int separator = cookie.indexOf('=');
-                if (separator > 0) {
-                    copy.cookie(Cookie.of(cookie.substring(0, separator), cookie.substring(separator + 1)));
-                } else {
-                    copyHeaders.add(HttpHeaders.COOKIE, cookie);
+            if (cookiesByName) {
+                // added as cookies rather than as a header, so that a cookie added by a filter keeps them
+                for (String header : cookies) {
+                    for (String cookie : header.split(";")) {
+                        if (!cookie.isBlank()) {
+                            int separator = cookie.indexOf('=');
+                            copy.cookie(Cookie.of(cookie.substring(0, separator).trim(), cookie.substring(separator + 1).trim()));
+                        }
+                    }
                 }
+            } else {
+                // the values as received, since adding the cookies by name would keep only one per name
+                cookies.forEach(header -> copyHeaders.add(HttpHeaders.COOKIE, header));
             }
             attributes.forEach(copy::setAttribute);
             if (body != null) {

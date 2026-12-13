@@ -60,6 +60,7 @@ class TracedMethodSpec extends Specification {
 
         expect:
         TracedMethod.methodName(precomputed) == 'lookup'
-        TracedMethod.methodName(runtime) == 'hello'
+        // a method declared outside Kotlin keeps its literal name
+        TracedMethod.methodName(runtime) == 'hello-d1pmJ48'
     }
 }

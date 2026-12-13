@@ -20,8 +20,13 @@ import org.jspecify.annotations.Nullable;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
+import java.util.ArrayDeque;
+import java.util.Arrays;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Reads the source names of the functions of a Kotlin class from its {@code kotlin.Metadata} annotation, so that a
@@ -89,19 +94,58 @@ final class KotlinMethodNames {
     }
 
     /**
+     * Whether the declaration that owns a method is a Kotlin class or interface: the first superclass of the type, or
+     * else the first of their interfaces, that declares a method with the name. When none does, whether the type or
+     * one of its superclasses is a Kotlin class.
+     *
      * @param type The type
-     * @return whether the type, one of its superclasses or one of their interfaces is a Kotlin class
+     * @param jvmName The JVM method name
+     * @return whether the method is declared by Kotlin
      */
-    static boolean isKotlin(Class<?> type) {
+    static boolean isKotlin(Class<?> type, String jvmName) {
+        Class<?> owner = owner(type, jvmName);
+        if (owner != null) {
+            return metadata(owner) != null;
+        }
         for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
             if (metadata(current) != null) {
                 return true;
             }
-            for (Class<?> anInterface : current.getInterfaces()) {
-                if (metadata(anInterface) != null) {
+        }
+        return false;
+    }
+
+    @Nullable
+    private static Class<?> owner(Class<?> type, String jvmName) {
+        Deque<Class<?>> interfaces = new ArrayDeque<>();
+        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
+            if (declares(current, jvmName)) {
+                return current;
+            }
+            interfaces.addAll(Arrays.asList(current.getInterfaces()));
+        }
+        Set<Class<?>> visited = new HashSet<>();
+        while (!interfaces.isEmpty()) {
+            Class<?> anInterface = interfaces.removeFirst();
+            if (visited.add(anInterface)) {
+                if (declares(anInterface, jvmName)) {
+                    return anInterface;
+                }
+                interfaces.addAll(Arrays.asList(anInterface.getInterfaces()));
+            }
+        }
+        return null;
+    }
+
+    private static boolean declares(Class<?> type, String jvmName) {
+        try {
+            for (Method method : type.getDeclaredMethods()) {
+                if (method.getName().equals(jvmName)) {
                     return true;
                 }
             }
+        } catch (LinkageError | SecurityException e) {
+            // the methods cannot be listed, so the type is not taken as the owner
         }
         return false;
     }

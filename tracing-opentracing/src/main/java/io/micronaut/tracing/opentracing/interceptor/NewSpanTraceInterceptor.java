@@ -128,19 +128,22 @@ public final class NewSpanTraceInterceptor extends AbstractTraceInterceptor {
                     Publisher<?> publisher = PropagatedContextPublisher.of(interceptedMethod.interceptResultAsPublisher(),
                         PropagatedContext.getOrEmpty(), this::withActiveSpan);
                     // finish the span exactly once, on the first terminal signal (completion, error or cancellation)
-                    // of the first subscription: the result can be subscribed to more than once
+                    // of the first subscription: the result can be subscribed to more than once. The span is claimed
+                    // before the signal reaches the subscriber, which can subscribe again on completion
                     SpanEnd spanEnd = new SpanEnd(span);
                     if (method.single) {
-                        return interceptedMethod.handleResult(
-                            Mono.fromDirect(publisher)
+                        return interceptedMethod.handleResult(Mono.fromDirect(
+                            Flux.from(publisher)
+                                .doOnComplete(spanEnd::finish)
                                 .doOnError(spanEnd::error)
-                                .doFinally(signal -> spanEnd.finish())
-                        );
+                                .doOnCancel(spanEnd::finish)
+                        ));
                     }
                     return interceptedMethod.handleResult(
                         Flux.from(publisher)
+                            .doOnComplete(spanEnd::finish)
                             .doOnError(spanEnd::error)
-                            .doFinally(signal -> spanEnd.finish())
+                            .doOnCancel(spanEnd::finish)
                     );
                 }
                 case COMPLETION_STAGE -> {

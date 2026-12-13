@@ -14,7 +14,7 @@ Standard OpenTelemetry resource configuration is also supported. For example, yo
 OpenTelemetry reads its `otel.*` properties from the Micronaut environment, so they can come from any Micronaut property source, environment variables and system properties included.
 A properties customizer added by an `OpenTelemetryBuilderCustomizer` sees these properties, and the values it returns take precedence over them.
 Map properties, such as `otel.resource.attributes`, `otel.exporter.otlp.headers` or `otel.instrumentation.common.peer-service-mapping`, accept either the OpenTelemetry format (`key1=value1,key2=value2`) or nested configuration, and keep the case and dots of their keys.
-When both are set, the nested entries are added to, and override, the entries of the OpenTelemetry format. A properties customizer sees the resulting map of the resource attributes, the OTLP headers and the peer service mapping, unless a value contains a comma, which the OpenTelemetry format cannot express.
+When both are set, the nested entries are added to, and override, the entries of the OpenTelemetry format, also when a system property or an environment variable sets that format. A properties customizer sees the resulting map of the resource attributes, the OTLP headers and the peer service mapping, unless a value contains a comma, which the OpenTelemetry format cannot express, and a map it returns replaces it.
 List properties, such as `otel.propagators`, accept either a comma-separated string or a list.
 For example:
 

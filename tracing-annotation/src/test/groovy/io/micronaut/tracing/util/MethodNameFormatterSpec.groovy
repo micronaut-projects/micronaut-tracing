@@ -30,10 +30,26 @@ class MethodNameFormatterSpec extends Specification {
         'plainMethod'                      | 'plainMethod'
     }
 
-    void 'formats names that no Kotlin metadata declares as without the declaring type'() {
+    void 'keeps the literal names of methods declared outside Kotlin'() {
         expect:
-        MethodNameFormatter.format(Object, 'defaultSpan-d1pmJ48') == 'defaultSpan'
-        MethodNameFormatter.format(MethodNameFormatterSpec, 'refresh-billing') == 'refresh'
+        MethodNameFormatter.format(Object, 'defaultSpan-d1pmJ48') == 'defaultSpan-d1pmJ48'
+        MethodNameFormatter.format(MethodNameFormatterSpec, 'refresh-billing') == 'refresh-billing'
         MethodNameFormatter.format(MethodNameFormatterSpec, 'plainMethod') == 'plainMethod'
+    }
+
+    void 'a Groovy method named like a mangled one keeps its own span name'() {
+        given:
+        Class<?> type = GroovyBillingService
+        List<String> names = type.declaredMethods*.name.findAll { it.startsWith('refresh') }.sort()
+
+        expect:
+        names == ['refresh', 'refresh-billing']
+        names.collect { MethodNameFormatter.format(type, it) } == ['refresh', 'refresh-billing']
+    }
+
+    static class GroovyBillingService {
+        String refresh() { 'refresh' }
+
+        String "refresh-billing"() { 'refresh-billing' }
     }
 }

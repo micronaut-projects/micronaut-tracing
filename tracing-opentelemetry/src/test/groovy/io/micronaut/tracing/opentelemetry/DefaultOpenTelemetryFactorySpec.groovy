@@ -364,6 +364,20 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('note')) == 'a,b=c'
     }
 
+    void "a service.name resource attribute in a map the OpenTelemetry format cannot express keeps precedence over the application name"() {
+        when:
+        ConfigProperties config = configProperties([
+                'micronaut.application.name'           : 'orders',
+                'otel.resource.attributes.service.name': 'backend',
+                'otel.resource.attributes.note'        : 'a,b'
+        ])
+        Resource resource = ResourceConfiguration.createEnvironmentResource(config)
+
+        then:
+        resource.getAttribute(AttributeKey.stringKey('service.name')) == 'backend'
+        resource.getAttribute(AttributeKey.stringKey('note')) == 'a,b'
+    }
+
     void "nested map entries are added to a map set by a system property"() {
         given:
         String previous = System.getProperty('otel.resource.attributes')

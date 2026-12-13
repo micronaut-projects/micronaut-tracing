@@ -17,7 +17,6 @@ package io.micronaut.tracing.micrometer;
 
 import io.micronaut.context.annotation.ConfigurationProperties;
 import io.micronaut.context.annotation.Requires;
-import io.micronaut.core.util.StringUtils;
 import io.micronaut.core.util.Toggleable;
 
 import java.util.Collections;
@@ -29,7 +28,7 @@ import java.util.List;
  * @author Nemanja Mikic
  * @since 8.4.0
  */
-@Requires(property = MicrometerTracingConfigurationProperties.PREFIX + ".enabled", notEquals = StringUtils.FALSE)
+@Requires(condition = MicrometerTracingEnabledCondition.class)
 @ConfigurationProperties(MicrometerTracingConfigurationProperties.PREFIX)
 public class MicrometerTracingConfigurationProperties implements Toggleable {
 

@@ -868,6 +868,63 @@ class MicronautOtelKafkaConsumerSpec extends Specification {
         1 * consumer.close()
     }
 
+    void "a worker that switches from iterating to indexed access no longer sees the iterated record's context"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def recordA = new ConsumerRecord<String, String>("topic", 0, 0, "a", "value")
+        def recordB = new ConsumerRecord<String, String>("topic", 0, 1, "b", "value")
+        def records = new ConsumerRecords<String, String>([(partition): [recordA, recordB]], [:])
+        ContextKey<String> contextKey = ContextKey.named("test-kafka-switch-context")
+        def ended = new AtomicInteger()
+        def worker = Executors.newSingleThreadExecutor()
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+        processInstrumenter.start(_, _) >> { Context parent, request -> Context.root().with(contextKey, request.record.key()) }
+        processInstrumenter.end(_, _, null, null) >> { ended.incrementAndGet() }
+
+        when:
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        def seen = worker.submit({
+            def iterated = tracedRecords.iterator().next()
+            def whileIterating = Context.current().get(contextKey)
+            def indexed = tracedRecords.records(partition).get(1)
+            [iterated.is(recordA), whileIterating, indexed.is(recordB), Context.current().get(contextKey), ended.get()]
+        } as Callable).get(10, TimeUnit.SECONDS)
+
+        then: 'record A ended at the switch, and record B is not current on the worker'
+        seen == [true, "a", true, null, 1]
+
+        cleanup:
+        worker?.shutdownNow()
+    }
+
+    void "a record read by index on a worker after the consumer closed starts no process span"() {
+        given:
+        def processInstrumenter = Mock(Instrumenter)
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry(processInstrumenter))
+        def partition = new TopicPartition("topic", 0)
+        def records = new ConsumerRecords<String, String>([(partition): [new ConsumerRecord<String, String>("topic", 0, 0, "key", "value")]], [:])
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+        processInstrumenter.shouldStart(_, _) >> true
+
+        when: 'the worker reads the record after the final drain'
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        micronautConsumer.close()
+        Thread.start { tracedRecords.records(partition).get(0) }.join()
+
+        then:
+        0 * processInstrumenter.start(_, _)
+        0 * processInstrumenter.end(*_)
+    }
+
     void "commit inside a nested Micronaut scope that only adds a non-tracing element leaves the record context open"() {
         given:
         def processInstrumenter = Mock(Instrumenter)

@@ -65,6 +65,28 @@ class NewSpanPublisherSpec extends Specification {
         1 * span.finish()
     }
 
+    void 'a Mono that completes after its value keeps the span open until it completes'() {
+        given:
+        Sinks.Empty<Void> gate = Sinks.empty()
+        def source = Mono.fromDirect(Flux.just('hello').concatWith(gate.asMono()))
+        def values = []
+
+        when:
+        def result = interceptor.intercept(context(Mono, source))
+        (result as Mono).subscribe { values << it }
+
+        then: 'the value was emitted, and the span stays open while the gate is open'
+        result instanceof Mono
+        values == ['hello']
+        0 * span.finish()
+
+        when:
+        gate.tryEmitEmpty()
+
+        then:
+        1 * span.finish()
+    }
+
     void 'a cancelled Mono finishes the span once'() {
         given:
         Sinks.Empty<String> sink = Sinks.empty()

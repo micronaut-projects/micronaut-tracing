@@ -4,4 +4,6 @@ plugins {
 
 dependencies {
     api mn.micronaut.core.processor
+
+    testImplementation mn.kotlin.stdlib
 }

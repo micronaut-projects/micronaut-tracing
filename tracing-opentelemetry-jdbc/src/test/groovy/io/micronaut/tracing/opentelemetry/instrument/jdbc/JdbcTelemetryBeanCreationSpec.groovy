@@ -6,6 +6,7 @@ import io.micronaut.context.event.StartupEvent
 import io.micronaut.core.type.Argument
 import io.micronaut.tracing.util.LazyDataSourceFactory
 import io.micronaut.tracing.util.OpenTelemetryCreations
+import io.micronaut.tracing.util.StartupEventDependentOpenTelemetryFactory
 import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
 import spock.lang.Specification
 
@@ -36,13 +37,17 @@ class JdbcTelemetryBeanCreationSpec extends Specification {
                 'micronaut.application.name': 'otel-test',
                 'datasources.default.url': 'jdbc:h2:mem:devDb;LOCK_TIMEOUT=10000;DB_CLOSE_ON_EXIT=FALSE',
                 'datasources.default.username': 'sa',
-                'datasources.default.driver-class-name': 'org.h2.Driver'
+                'datasources.default.driver-class-name': 'org.h2.Driver',
+                // the OpenTelemetry bean depends on the startup event publisher, see StartupEventDependentOpenTelemetryFactory
+                'test.open-telemetry.requires-startup-event-publisher': 'true'
         ], "k8s", "cloud")
 
         expect:
         ctx.getBean(DataSourceBeanCreatedEventListener)
         ctx.getBean(JdbcTelemetryConfiguration)
         ctx.getBean(Argument.of(ApplicationEventPublisher, StartupEvent))
+        ctx.getBean(DataSource).class.simpleName == 'OpenTelemetryDataSource'
+        ctx.containsBean(StartupEventDependentOpenTelemetryFactory)
 
         cleanup:
         ctx.close()

@@ -5,6 +5,13 @@ import io.micronaut.core.propagation.PropagatedContextConfiguration
 import io.micronaut.core.propagation.PropagatedContextElement
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
 import io.opentelemetry.api.OpenTelemetry
+import io.opentelemetry.api.trace.SpanKind
+import io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator
+import io.opentelemetry.context.propagation.ContextPropagators
+import io.opentelemetry.sdk.OpenTelemetrySdk
+import io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter
+import io.opentelemetry.sdk.trace.SdkTracerProvider
+import io.opentelemetry.sdk.trace.export.SimpleSpanProcessor
 import io.opentelemetry.context.Context
 import io.opentelemetry.context.ContextKey
 import io.opentelemetry.instrumentation.api.instrumenter.Instrumenter
@@ -995,6 +1002,60 @@ class MicronautOtelKafkaConsumerSpec extends Specification {
 
         then:
         ended.get() == 2
+
+        cleanup:
+        worker?.shutdownNow()
+    }
+
+    void "a record read by index inside the child scope of another record is traced from its own headers"() {
+        given:
+        def exporter = InMemorySpanExporter.create()
+        def openTelemetry = OpenTelemetrySdk.builder()
+                .setTracerProvider(SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(exporter)).build())
+                .setPropagators(ContextPropagators.create(W3CTraceContextPropagator.getInstance()))
+                .build()
+        def configuration = Mock(KafkaTelemetryConfiguration)
+        configuration.getIncludedTopics() >> Collections.emptyList()
+        configuration.getExcludedTopics() >> Collections.emptyList()
+        configuration.getCapturedHeaders() >> Collections.emptySet()
+        def telemetry = new KafkaTelemetryBuilder(openTelemetry, configuration, [], []).build()
+        def micronautConsumer = new MicronautOtelKafkaConsumer(consumer, telemetry)
+        def first = new TopicPartition("topic", 0)
+        def second = new TopicPartition("topic", 1)
+        String traceA = "0af7651916cd43dd8448eb211c80319c"
+        String traceB = "4bf92f3577b34da6a3ce929d0e0e4736"
+        def recordA = new ConsumerRecord<String, String>("topic", 0, 0, "a", "value")
+        recordA.headers().add("traceparent", "00-${traceA}-b7ad6b7169203331-01".toString().bytes)
+        def recordB = new ConsumerRecord<String, String>("topic", 1, 0, "b", "value")
+        recordB.headers().add("traceparent", "00-${traceB}-00f067aa0ba902b7-01".toString().bytes)
+        def records = new ConsumerRecords<String, String>([(first): [recordA], (second): [recordB]], [:])
+        def worker = Executors.newSingleThreadExecutor()
+
+        consumer.poll(Duration.ZERO) >> records
+        consumer.groupMetadata() >> new ConsumerGroupMetadata("group")
+        consumer.metrics() >> Collections.emptyMap()
+
+        when: 'a worker processing A reads B by index inside a child span of A'
+        def tracedRecords = micronautConsumer.poll(Duration.ZERO)
+        worker.submit({
+            def iterator = tracedRecords.records(first).iterator()
+            iterator.next()
+            def child = openTelemetry.getTracer("test").spanBuilder("child").startSpan()
+            def childScope = child.makeCurrent()
+            try {
+                tracedRecords.records(second).get(0)
+            } finally {
+                childScope.close()
+                child.end()
+            }
+            iterator.hasNext()
+        } as Callable).get(10, TimeUnit.SECONDS)
+        micronautConsumer.poll(Duration.ZERO)
+
+        then: 'B has its own process span, in the trace of its headers'
+        def process = exporter.finishedSpanItems.findAll { it.kind == SpanKind.CONSUMER }
+        process*.traceId.toSet() == [traceA, traceB] as Set
+        process.find { it.traceId == traceB }.parentSpanContext.spanId == "00f067aa0ba902b7"
 
         cleanup:
         worker?.shutdownNow()

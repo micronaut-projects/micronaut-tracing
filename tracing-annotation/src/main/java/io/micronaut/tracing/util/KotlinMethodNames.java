@@ -89,6 +89,24 @@ final class KotlinMethodNames {
         return null;
     }
 
+    /**
+     * @param type The type
+     * @return whether the type, one of its superclasses or one of their interfaces is a Kotlin class
+     */
+    static boolean isKotlin(Class<?> type) {
+        for (Class<?> current = type; current != null && current != Object.class; current = current.getSuperclass()) {
+            if (metadata(current) != null) {
+                return true;
+            }
+            for (Class<?> anInterface : current.getInterfaces()) {
+                if (metadata(anInterface) != null) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     @Nullable
     private static Map<String, String> readSourceNames(Class<?> type) {
         try {

@@ -20,12 +20,15 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.convert.ConversionService;
 import io.micronaut.core.propagation.PropagatedContext;
+import io.micronaut.http.HttpHeaders;
+import io.micronaut.http.HttpMethod;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.MutableHttpHeaders;
 import io.micronaut.http.MutableHttpRequest;
 import io.micronaut.http.annotation.Filter;
 import io.micronaut.http.client.exceptions.HttpClientResponseException;
+import io.micronaut.http.cookie.Cookie;
 import io.micronaut.http.filter.ClientFilterChain;
 import io.micronaut.http.filter.HttpClientFilter;
 import io.opentracing.Span;
@@ -36,6 +39,10 @@ import io.opentracing.noop.NoopTracer;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static io.micronaut.tracing.opentracing.instrument.http.AbstractOpenTracingFilter.CLIENT_PATH;
@@ -84,10 +91,12 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
         Span currentSpan = tracer.activeSpan();
         PropagatedContext callerContext = PropagatedContext.getOrEmpty();
         AtomicInteger attemptsInFlight = new AtomicInteger();
+        // taken before the request is handed to the chain, which can change it while an attempt is in flight
+        RequestTemplate template = RequestTemplate.of(request);
         return Mono.defer(() -> {
             // an attempt that overlaps one still in flight gets its own copy of the request, so that it does not
             // replace the trace headers and span attributes of the earlier attempt while that one is being sent
-            MutableHttpRequest<?> attemptRequest = attemptsInFlight.getAndIncrement() == 0 ? request : copy(request);
+            MutableHttpRequest<?> attemptRequest = attemptsInFlight.getAndIncrement() == 0 ? request : template.copy();
             SpanContext activeContext = currentSpan == null ? null : currentSpan.context();
             SpanBuilder spanBuilder = newSpan(attemptRequest, activeContext);
             if (currentSpan != null) {
@@ -119,17 +128,63 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
     }
 
     /**
-     * Copies the method, URI, headers, attributes and body of the request, for an attempt that overlaps another.
+     * The method, URI, headers, attributes and body of a request as the filter received it, copied for an attempt
+     * that overlaps another.
      *
-     * @param request The request
-     * @return The copy
+     * @param method     The method
+     * @param uri        The URI
+     * @param methodName The method name
+     * @param headers    The headers, except the cookies
+     * @param cookies    The cookies, as name and value pairs of the {@code Cookie} header
+     * @param attributes The attributes
+     * @param body       The body
      */
-    private static MutableHttpRequest<?> copy(MutableHttpRequest<?> request) {
-        MutableHttpRequest<Object> copy = HttpRequest.create(request.getMethod(), request.getUri().toString(), request.getMethodName());
-        MutableHttpHeaders headers = copy.getHeaders();
-        request.getHeaders().forEach((name, values) -> values.forEach(value -> headers.add(name, value)));
-        request.getAttributes().forEach(copy::setAttribute);
-        request.getBody().ifPresent(copy::body);
-        return copy;
+    private record RequestTemplate(HttpMethod method,
+                                   String uri,
+                                   String methodName,
+                                   List<Map.Entry<String, String>> headers,
+                                   List<String> cookies,
+                                   Map<String, Object> attributes,
+                                   @Nullable Object body) {
+
+        static RequestTemplate of(MutableHttpRequest<?> request) {
+            List<Map.Entry<String, String>> headers = new ArrayList<>();
+            List<String> cookies = new ArrayList<>();
+            request.getHeaders().forEach((name, values) -> values.forEach(value -> {
+                if (HttpHeaders.COOKIE.equalsIgnoreCase(name)) {
+                    for (String cookie : value.split(";")) {
+                        if (!cookie.isBlank()) {
+                            cookies.add(cookie.trim());
+                        }
+                    }
+                } else {
+                    headers.add(Map.entry(name, value));
+                }
+            }));
+            Map<String, Object> attributes = new LinkedHashMap<>();
+            request.getAttributes().forEach(attributes::put);
+            return new RequestTemplate(request.getMethod(), request.getUri().toString(), request.getMethodName(),
+                headers, cookies, attributes, request.getBody().orElse(null));
+        }
+
+        MutableHttpRequest<?> copy() {
+            MutableHttpRequest<Object> copy = HttpRequest.create(method, uri, methodName);
+            MutableHttpHeaders copyHeaders = copy.getHeaders();
+            headers.forEach(header -> copyHeaders.add(header.getKey(), header.getValue()));
+            // added as cookies rather than as a header, so that a cookie added by a filter keeps them
+            for (String cookie : cookies) {
+                int separator = cookie.indexOf('=');
+                if (separator > 0) {
+                    copy.cookie(Cookie.of(cookie.substring(0, separator), cookie.substring(separator + 1)));
+                } else {
+                    copyHeaders.add(HttpHeaders.COOKIE, cookie);
+                }
+            }
+            attributes.forEach(copy::setAttribute);
+            if (body != null) {
+                copy.body(body);
+            }
+            return copy;
+        }
     }
 }

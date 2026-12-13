@@ -39,14 +39,17 @@ class MicrometerTracingConfigurationPropertiesSpec extends Specification {
         context.close()
     }
 
-    void 'test micrometer tracing can be disabled'() {
+    void 'test micrometer tracing can be disabled with #value'() {
         given:
-        ApplicationContext context = ApplicationContext.run('tracing.micrometer.enabled': false)
+        ApplicationContext context = ApplicationContext.run('tracing.micrometer.enabled': value)
 
         expect:
         !context.containsBean(MicrometerTracingConfigurationProperties)
 
         cleanup:
         context.close()
+
+        where:
+        value << [false, 'false', 'FALSE', 'False']
     }
 }

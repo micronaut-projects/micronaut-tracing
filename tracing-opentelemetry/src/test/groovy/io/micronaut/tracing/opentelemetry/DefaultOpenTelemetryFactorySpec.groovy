@@ -327,16 +327,16 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         config.getString('otel.service.name') == 'default-app'
     }
 
-    void "a service.name resource attribute a properties customizer adds replaces the application name"() {
+    void "the application name a properties customizer sees as the service name keeps its precedence over a service.name attribute it adds"() {
         when:
         ConfigProperties config = configProperties([
                 'spec.customizer'          : 'service-name-attribute',
                 'micronaut.application.name': 'default-app'
         ])
 
-        then:
-        config.getString('otel.service.name') == null
-        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('service.name')) == 'from-attribute'
+        then: 'otel.service.name takes precedence over the service.name resource attribute, as in OpenTelemetry'
+        config.getString('otel.service.name') == 'default-app'
+        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('service.name')) == 'default-app'
     }
 
     void "a service name a properties customizer returns keeps its precedence over a service.name attribute"() {
@@ -544,7 +544,8 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         @Override
         void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
             builder.addPropertiesCustomizer({ ConfigProperties config ->
-                ['otel.service.name': 'orders', 'otel.resource.attributes': 'service.name=backend']
+                // the service name it read: the application name
+                ['otel.service.name': config.getString('otel.service.name'), 'otel.resource.attributes': 'service.name=backend']
             } as Function)
         }
     }

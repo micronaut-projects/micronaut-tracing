@@ -1,5 +1,9 @@
 package io.micronaut.tracing.jaeger
 
+import ch.qos.logback.classic.Level
+import ch.qos.logback.classic.LoggerContext
+import ch.qos.logback.classic.spi.ILoggingEvent
+import ch.qos.logback.core.AppenderBase
 import io.jaegertracing.internal.JaegerSpan
 import io.jaegertracing.internal.JaegerTracer
 import io.jaegertracing.internal.metrics.InMemoryMetricsFactory
@@ -21,6 +25,7 @@ import io.micronaut.scheduling.annotation.ExecuteOn
 import io.micronaut.tracing.annotation.ContinueSpan
 import io.opentracing.Tracer
 import jakarta.inject.Inject
+import org.slf4j.LoggerFactory
 import org.reactivestreams.Publisher
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Mono
@@ -31,6 +36,7 @@ import spock.lang.Specification
 import spock.util.concurrent.PollingConditions
 
 import java.time.Duration
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
 import static io.micronaut.http.HttpStatus.TOO_MANY_REQUESTS
@@ -721,6 +727,45 @@ class HttpTracingSpec extends Specification {
         response.body.get() == "1"
     }
 
+    @Issue('https://github.com/micronaut-projects/micronaut-tracing/issues/279')
+    void 'test netty client request and response logs use current reactive request trace id'() {
+        given: 'a client that only this feature uses, so that its first request opens a new connection'
+        TracedController.reactiveClientTraceIds.clear()
+        ClientLogAppender.events.clear()
+        def logger = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger('io.micronaut.http.client.netty.DefaultHttpClient')
+        def previousLevel = logger.level
+        def appender = new ClientLogAppender()
+        appender.context = (LoggerContext) LoggerFactory.getILoggerFactory()
+        appender.start()
+        logger.addAppender(appender)
+        logger.level = Level.TRACE
+
+        when: 'the first request opens a connection and the next ones reuse it'
+        new URL(embeddedServer.URL, '/traced/freshReactiveClient/Fresh').text
+        new URL(embeddedServer.URL, '/traced/freshReactiveClient/John').text
+        new URL(embeddedServer.URL, '/traced/freshReactiveClient/Jane').text
+
+        then:
+        new PollingConditions(timeout: 5).eventually {
+            TracedController.reactiveClientTraceIds.size() == 3
+            !TracedController.reactiveClientTraceIds.contains(null)
+            TracedController.reactiveClientTraceIds.toSet().size() == 3
+            clientRequestTraceId('/traced/hello/Fresh') == TracedController.reactiveClientTraceIds[0]
+            clientResponseTraceId('/traced/hello/Fresh') == TracedController.reactiveClientTraceIds[0]
+            clientRequestTraceId('/traced/hello/John') == TracedController.reactiveClientTraceIds[1]
+            clientResponseTraceId('/traced/hello/John') == TracedController.reactiveClientTraceIds[1]
+            clientRequestTraceId('/traced/hello/Jane') == TracedController.reactiveClientTraceIds[2]
+            clientResponseTraceId('/traced/hello/Jane') == TracedController.reactiveClientTraceIds[2]
+        }
+
+        cleanup:
+        logger?.level = previousLevel
+        if (logger && appender) {
+            logger.detachAppender(appender)
+            appender.stop()
+        }
+    }
+
     private long getJaegerMetric(String name, Map tags = [:]) {
         context.getBean(InMemoryMetricsFactory).getCounter('jaeger_tracer_' + name, tags)
     }
@@ -741,6 +786,11 @@ class HttpTracingSpec extends Specification {
 
         @Inject
         TracedClient tracedClient
+
+        @Inject
+        FreshTracedClient freshTracedClient
+
+        static final List<String> reactiveClientTraceIds = new CopyOnWriteArrayList<>()
 
         boolean failed
 
@@ -867,6 +917,20 @@ class HttpTracingSpec extends Specification {
             Mono.just(10)
         }
 
+        @Get('/reactiveClient/{name}')
+        @SingleResult
+        Publisher<String> reactiveClient(String name) {
+            reactiveClientTraceIds.add(spanCustomizer.activeSpan()?.context()?.toTraceId())
+            tracedClient.continuedRx(name)
+        }
+
+        @Get('/freshReactiveClient/{name}')
+        @SingleResult
+        Publisher<String> freshReactiveClient(String name) {
+            reactiveClientTraceIds.add(spanCustomizer.activeSpan()?.context()?.toTraceId())
+            freshTracedClient.hello(name)
+        }
+
         @Get('/quota-error')
         @SingleResult
         Publisher<String> quotaError() {
@@ -901,6 +965,18 @@ class HttpTracingSpec extends Specification {
         }
     }
 
+    /**
+     * A client with its own connection pool (its path differs from that of {@link TracedClient}), used by one
+     * feature only.
+     */
+    @Client('/')
+    static interface FreshTracedClient {
+
+        @Get('/traced/hello/{name}')
+        @SingleResult
+        Publisher<String> hello(String name)
+    }
+
     @Client('/traced')
     static interface TracedClient {
 
@@ -929,5 +1005,37 @@ class HttpTracingSpec extends Specification {
         @Get('/nestedReactive2/{name}')
         @SingleResult
         Publisher<String> nestedReactive2(String name)
+    }
+
+    private List<ILoggingEvent> getClientRequestEvents() {
+        ClientLogAppender.events.findAll {
+            it.formattedMessage.contains('Sending HTTP GET') && it.formattedMessage.contains('/traced/hello/')
+        }
+    }
+
+    private String clientRequestTraceId(String path) {
+        clientRequestEvents.find { it.formattedMessage.contains(path) }?.mdcPropertyMap?.get('traceId')
+    }
+
+    private List<ILoggingEvent> getClientResponseEvents() {
+        ClientLogAppender.events.findAll {
+            it.formattedMessage.contains('HTTP Client Response Received') && it.formattedMessage.contains('/traced/hello/')
+        }
+    }
+
+    private String clientResponseTraceId(String path) {
+        clientResponseEvents.find { it.formattedMessage.contains(path) }?.mdcPropertyMap?.get('traceId')
+    }
+
+    static class ClientLogAppender extends AppenderBase<ILoggingEvent> {
+
+        static final List<ILoggingEvent> events = new CopyOnWriteArrayList<>()
+
+        @Override
+        protected void append(ILoggingEvent eventObject) {
+            // capture the MDC on the logging thread, rather than whenever another appender happens to read it
+            eventObject.prepareForDeferredProcessing()
+            events.add(eventObject)
+        }
     }
 }

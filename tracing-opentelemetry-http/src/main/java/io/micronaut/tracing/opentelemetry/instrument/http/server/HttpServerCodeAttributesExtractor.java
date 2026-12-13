@@ -17,7 +17,6 @@ package io.micronaut.tracing.opentelemetry.instrument.http.server;
 
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Nullable;
-import io.micronaut.core.util.StringUtils;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.inject.ExecutableMethod;
@@ -53,7 +52,7 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 @Singleton
 @MicronautHttpServerTelemetryFactory.Server
-@Requires(property = OpenTelemetryHttpServerCodeAttributesConfig.ENABLED, notEquals = StringUtils.FALSE)
+@Requires(condition = CodeAttributesEnabledCondition.class)
 public final class HttpServerCodeAttributesExtractor implements AttributesExtractor<HttpRequest<Object>, HttpResponse<Object>> {
 
     /**

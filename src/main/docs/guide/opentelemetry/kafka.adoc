@@ -35,3 +35,18 @@ otel:
 - `excluded-topics` - list of topics to exclude from tracing
 
 NOTE: You can't use `included-topics` and `excluded-topics` properties together as they are mutually exclusive - choose one or the other.
+
+== Consumer Record Processing Context
+
+When `wrapper` is enabled, a `process` span is started for each consumer record as it is iterated (or accessed by index) from the polled `ConsumerRecords`:
+
+- A record iterated on any thread, or accessed by index on the thread that polled the consumer, has its span context made current as the OpenTelemetry `Context` on that thread while it is processed.
+- A record accessed by index on another thread, such as a worker the records were handed to, gets a `process` span, but its context is not made current there: nothing tells the consumer when that thread is done with the record, so the context would leak into the next task of a pooled thread. This span ends at the next poll or when the consumer closes. Once the consumer is closed, no span is started for such a record.
+
+In thread-local propagation mode (`micronaut.propagation=thread-local`) the record's context is also added to the Micronaut `PropagatedContext`, so `@Async` methods and Micronaut-instrumented executors invoked from a listener continue the record's trace. In scoped-value mode (`micronaut.propagation=scoped-value`) only the OpenTelemetry `Context` is made current: code running on the listener's thread continues the record's trace, but work handed off through the Micronaut `PropagatedContext`, such as `@Async` methods, does not.
+
+The `process` span of a record made current ends when the same thread iterates or accesses by index the next record, reaches the end of the records it was iterating, or polls or closes the consumer. Other uses of the consumer from the listener (for example `commitSync`) also end it, unless the listener still has its own scope open on top of the record's context, in which case the span ends at the next of those boundaries. For record-at-a-time listeners this means the listener method runs within the context of the record it receives.
+
+If you iterate the records on a worker thread rather than on the polling thread, make sure the worker iterates to the end of the records (until `hasNext()` returns `false`), also when it stops processing early, returns or throws, for example in a `finally` block. The polling thread cannot end a record context that is current on another thread: otherwise the context of the last record iterated stays current on that thread, and on a pooled thread it leaks into the next task. Moving on with `next()` is not enough, since it makes the context of the next record current. If the worker may return before it has processed every record, read the records by index throughout instead: their context is never made current on the worker, and a record read by index is traced from its own headers, not as part of the trace current on the worker.
+
+IMPORTANT: For batch listeners (`@KafkaListener(batch = true)`) Micronaut Kafka iterates all the polled records before the listener method is invoked, which starts and ends a `process` span for each record. No record context is current while the batch method runs. If you need per-record trace context in a batch listener, extract it from each record's headers yourself.

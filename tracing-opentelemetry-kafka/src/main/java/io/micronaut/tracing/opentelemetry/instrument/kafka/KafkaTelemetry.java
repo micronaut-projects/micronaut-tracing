@@ -1,5 +1,5 @@
 /*
- * Copyright 2017-2023 original authors
+ * Copyright 2017-2026 original authors
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -232,10 +232,6 @@ public final class KafkaTelemetry {
         return sendFn.apply(record, callback);
     }
 
-    private <K, V> void buildAndFinishSpan(ConsumerRecords<K, V> records, Consumer<K, V> consumer) {
-        buildAndFinishSpan(records, KafkaUtil.getConsumerGroup(consumer), KafkaUtil.getClientId(consumer));
-    }
-
     public <K, V> void buildAndFinishSpan(ConsumerRecords<K, V> records, String consumerGroup, String clientId) {
         Context currentContext = Context.current();
         for (ConsumerRecord<K, V> record : records) {
@@ -252,6 +248,32 @@ public final class KafkaTelemetry {
         for (ConsumerRecord<K, V> record : records) {
             processConsumerRecord(currentContext, record, consumerGroup, clientId);
         }
+    }
+
+    /**
+     * Starts the process span of a record. The consumer group and client id are passed in rather than read from
+     * the consumer because records can be processed on a worker thread while the consumer, which is not thread
+     * safe, is polled again.
+     */
+    <K, V> ConsumerRecordContext startConsumerRecordSpan(ConsumerRecord<K, V> consumerRecord, String consumerGroup, String clientId) {
+        return startConsumerRecordSpan(Context.current(), consumerRecord, consumerGroup, clientId);
+    }
+
+    /**
+     * Starts the process span of a record with the given parent context, to which the trace context of the
+     * record headers applies.
+     */
+    <K, V> ConsumerRecordContext startConsumerRecordSpan(Context parentContext, ConsumerRecord<K, V> consumerRecord,
+                                                         String consumerGroup, String clientId) {
+        KafkaProcessRequest request = KafkaProcessRequest.create(consumerRecord, consumerGroup, clientId);
+        if (!consumerProcessInstrumenter.shouldStart(parentContext, request)) {
+            return null;
+        }
+        return new ConsumerRecordContext(request, consumerProcessInstrumenter.start(parentContext, request));
+    }
+
+    void endConsumerRecordSpan(ConsumerRecordContext consumerRecordContext) {
+        consumerProcessInstrumenter.end(consumerRecordContext.context(), consumerRecordContext.request(), null, null);
     }
 
     private <K, V> void processConsumerRecord(Context parentContext, ConsumerRecord<K, V> record, String consumerGroup, String clientId) {
@@ -345,6 +367,9 @@ public final class KafkaTelemetry {
 
     public KafkaTelemetryConfiguration getKafkaTelemetryProperties() {
         return kafkaTelemetryConfiguration;
+    }
+
+    record ConsumerRecordContext(KafkaProcessRequest request, Context context) {
     }
 
     private final class ProducerCallback implements Callback {

@@ -107,18 +107,27 @@ public final class TestSpans {
         long deadline = System.nanoTime() + timeout.toNanos();
         List<SpanData> spans = finishedSpans();
         while (spans.size() < count) {
-            if (System.nanoTime() - deadline >= 0) {
-                throw new AssertionError("Expected at least " + count + " finished spans within " + timeout
-                    + " but got " + spans.size() + ": " + names(spans));
+            long remaining = deadline - System.nanoTime();
+            if (remaining <= 0) {
+                throw timedOut(count, timeout, spans);
             }
-            LockSupport.parkNanos(POLL_NANOS);
+            // never past the deadline, so that a span finished after it is not accepted
+            LockSupport.parkNanos(Math.min(POLL_NANOS, remaining));
             if (Thread.interrupted()) {
                 Thread.currentThread().interrupt();
                 throw new AssertionError("Interrupted while waiting for " + count + " spans");
             }
+            if (System.nanoTime() - deadline > 0) {
+                throw timedOut(count, timeout, spans);
+            }
             spans = finishedSpans();
         }
         return spans;
+    }
+
+    private static AssertionError timedOut(int count, Duration timeout, List<SpanData> spans) {
+        return new AssertionError("Expected at least " + count + " finished spans within " + timeout
+            + " but got " + spans.size() + ": " + names(spans));
     }
 
     /**

@@ -40,6 +40,7 @@ import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 /**
@@ -105,13 +106,17 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
                     // @SingleResult Publisher still sees an error that follows the item; the span ends with the
                     // item on completion. Mono.fromDirect passes every signal through, so a Mono is not cancelled
                     // after its value either
-                    Flux<?> flux = Flux.from(publisher);
-                    if (method.single) {
-                        flux = flux.doOnNext(spanEnd::item);
-                    }
-                    flux = flux.doOnComplete(spanEnd)
-                        .doOnError(spanEnd)
-                        .doOnCancel(spanEnd);
+                    Flux<?> flux = method.single
+                        ? Flux.defer(() -> {
+                            // the item of this subscription: only the guard that ends the span is shared
+                            AtomicReference<Object> item = new AtomicReference<>();
+                            return Flux.from(publisher)
+                                .doOnNext(value -> item.compareAndSet(null, value))
+                                .doOnComplete(() -> spanEnd.success(item.get()))
+                                .doOnCancel(() -> spanEnd.success(item.get()));
+                        })
+                        : Flux.from(publisher).doOnComplete(spanEnd).doOnCancel(spanEnd);
+                    flux = flux.doOnError(spanEnd);
                     return interceptedMethod.handleResult(method.single ? Mono.fromDirect(flux) : flux);
                 }
                 case COMPLETION_STAGE -> {
@@ -219,8 +224,6 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         private final transient Instrumenter<ClassAndMethod, Object> instrumenter;
         private final transient Context context;
         private final transient ClassAndMethod classAndMethod;
-        @Nullable
-        private transient volatile Object item;
 
         SpanEnd(Instrumenter<ClassAndMethod, Object> instrumenter, Context context, ClassAndMethod classAndMethod) {
             this.instrumenter = instrumenter;
@@ -239,22 +242,11 @@ public final class NewSpanOpenTelemetryTraceInterceptor extends AbstractOpenTele
         }
 
         /**
-         * Records the item of a single result, the response the span ends with.
-         *
-         * @param value the item
-         */
-        void item(Object value) {
-            if (item == null) {
-                item = value;
-            }
-        }
-
-        /**
-         * Completion or cancellation, with the item of a single result if there was one.
+         * Completion or cancellation.
          */
         @Override
         public void run() {
-            end(item, null);
+            end(null, null);
         }
 
         @Override

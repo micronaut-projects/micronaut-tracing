@@ -20,14 +20,12 @@ import io.micronaut.core.annotation.Internal;
 import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.async.propagation.ReactorPropagation;
 import io.micronaut.core.propagation.PropagatedContext;
-import io.micronaut.http.HttpAttributes;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.MutableHttpResponse;
 import io.micronaut.http.annotation.Filter;
 import io.micronaut.http.filter.HttpServerFilter;
 import io.micronaut.http.filter.ServerFilterChain;
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext;
-import io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter;
 import io.micronaut.tracing.opentelemetry.instrument.util.OpenTelemetryExclusionsConfiguration;
 import io.opentelemetry.api.trace.Span;
 import io.opentelemetry.api.trace.StatusCode;
@@ -39,8 +37,11 @@ import jakarta.inject.Named;
 import org.reactivestreams.Publisher;
 import reactor.core.publisher.Mono;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
+
 import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
-import static io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTelemetryServerFilter.SERVER_PATH;
+import static io.micronaut.tracing.opentelemetry.instrument.http.AbstractOpenTelemetryFilter.SERVER_PATH;
 
 /**
  * An HTTP server instrumentation filter that uses Open Telemetry.
@@ -51,15 +52,18 @@ import static io.micronaut.tracing.opentelemetry.instrument.http.server.OpenTele
 @Internal
 @Filter(SERVER_PATH)
 @Requires(beans = Tracer.class)
-public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter implements HttpServerFilter {
+public final class OpenTelemetryServerFilter implements HttpServerFilter {
+
+    static final String CONTINUE = OpenTelemetryServerFilter.class.getName() + "-continue";
 
     private static final String APPLIED = OpenTelemetryServerFilter.class.getName() + "-applied";
-    private static final String CONTINUE = OpenTelemetryServerFilter.class.getName() + "-continue";
     /**
      * Marks the contexts derived from a server span started by this filter.
      */
     private static final ContextKey<Boolean> MICRONAUT_SERVER_CONTEXT = ContextKey.named(OpenTelemetryServerFilter.class.getName() + "-server-context");
 
+    @Nullable
+    private final Predicate<String> pathExclusionTest;
     private final Instrumenter<HttpRequest<?>, Object> instrumenter;
 
     /**
@@ -68,8 +72,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
      */
     public OpenTelemetryServerFilter(@Nullable OpenTelemetryExclusionsConfiguration exclusionsConfig,
                                      @Named("micronautHttpServerTelemetryInstrumenter") Instrumenter<HttpRequest<?>, Object> instrumenter) {
-        super(exclusionsConfig == null ? null : exclusionsConfig.exclusionTest());
-
+        this.pathExclusionTest = exclusionsConfig == null ? null : exclusionsConfig.exclusionTest();
         this.instrumenter = instrumenter;
     }
 
@@ -95,23 +98,41 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         }
 
         Context context = instrumenter.start(parentContext, request).with(MICRONAUT_SERVER_CONTEXT, Boolean.TRUE);
+        // replaces the span of a previous pass of the filter chain (e.g. the filter re-runs after an error)
+        ServerSpanState span = new ServerSpanState(context);
+        request.setAttribute(ServerSpanState.ATTRIBUTE, span);
         PropagatedContext propagatedContext = PropagatedContext.getOrEmpty()
-            .plus(new OpenTelemetryPropagationContext(context));
+            .plus(new OpenTelemetryPropagationContext(context))
+            .plus(span);
         return propagatedContext.propagate(() -> {
             PropagatedContext currentContext = PropagatedContext.get();
+            AtomicBoolean signalled = new AtomicBoolean();
             return Mono.from(chain.proceed(request))
-                .doOnNext(mutableHttpResponse -> mutableHttpResponse.getAttribute(HttpAttributes.EXCEPTION, Exception.class)
-                    .ifPresentOrElse(
-                        e -> onError(request, context, mutableHttpResponse, e), () -> {
-                            if (mutableHttpResponse.code() >= 400) {
-                                onError(request, context, mutableHttpResponse, null);
-                            } else {
-                                instrumenter.end(context, request, mutableHttpResponse, null);
-                            }
-                        }))
-                .doOnError(throwable -> onError(request, context, null, throwable))
+                .doOnNext(response -> signalled.set(true))
+                .doOnError(throwable -> {
+                    signalled.set(true);
+                    onError(request, span, throwable);
+                })
+                .doOnCancel(() -> {
+                    if (!signalled.get()) {
+                        onCancel(request, span);
+                    }
+                })
                 .contextWrite(ctx -> ReactorPropagation.addPropagatedContext(ctx, currentContext));
         });
+    }
+
+    /**
+     * Ends the span when the request is cancelled (e.g. the client disconnected) before a response was
+     * produced, because the response filters that normally finish the span will not run. As for the
+     * HTTP client filter, the span is ended without a response and the status is left unset: the server
+     * did not fail and OpenTelemetry semantic conventions only mark server spans as errors for 5xx
+     * responses or errors.
+     */
+    private void onCancel(HttpRequest<?> request, ServerSpanState span) {
+        if (span.tryEnd()) {
+            instrumenter.end(span.context(), request, null, null);
+        }
     }
 
     /**
@@ -136,14 +157,17 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
             });
     }
 
-    private void onError(HttpRequest<?> request, Context context,
-                         @Nullable MutableHttpResponse<?> mutableHttpResponse, @Nullable Throwable e) {
-        var span = Span.fromContext(context)
-            .setStatus(StatusCode.ERROR);
-        if (e != null) {
-            span.recordException(e);
+    private void onError(HttpRequest<?> request, ServerSpanState span, Throwable e) {
+        if (span.tryEnd()) {
+            Span.fromContext(span.context())
+                .setStatus(StatusCode.ERROR)
+                .recordException(e);
+            instrumenter.end(span.context(), request, null, e);
         }
-        instrumenter.end(context, request, mutableHttpResponse, e);
         request.setAttribute(CONTINUE, true);
+    }
+
+    private boolean shouldExclude(@Nullable String path) {
+        return pathExclusionTest != null && path != null && pathExclusionTest.test(path);
     }
 }

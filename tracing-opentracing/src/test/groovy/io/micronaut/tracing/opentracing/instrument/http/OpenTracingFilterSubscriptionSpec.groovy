@@ -4,6 +4,8 @@ import io.jaegertracing.internal.JaegerSpan
 import io.jaegertracing.internal.reporters.InMemoryReporter
 import io.micronaut.context.ApplicationContext
 import io.micronaut.core.convert.ConversionService
+import io.micronaut.core.propagation.PropagatedContext
+import io.micronaut.core.propagation.PropagatedContextElement
 import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.filter.ClientFilterChain
@@ -12,8 +14,14 @@ import io.opentracing.Scope
 import io.opentracing.Span
 import io.opentracing.Tracer
 import reactor.core.publisher.Mono
+import reactor.core.scheduler.Schedulers
 import spock.lang.AutoCleanup
 import spock.lang.Specification
+
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 
 class OpenTracingFilterSubscriptionSpec extends Specification {
 
@@ -103,5 +111,68 @@ class OpenTracingFilterSubscriptionSpec extends Specification {
         sentTraceHeaders.size() == 2
         Long.parseUnsignedLong(sentTraceHeaders[0].split(":")[1], 16) == clientSpans[0].context().spanId
         Long.parseUnsignedLong(sentTraceHeaders[1].split(":")[1], 16) == clientSpans[1].context().spanId
+    }
+
+    void 'the client filter keeps the caller context when subscribed on another thread after the caller scope closed'() {
+        given:
+        def filter = new OpenTracingClientFilter(tracer, ConversionService.SHARED, null)
+        PropagatedContext seen = null
+        def chain = { req ->
+            seen = PropagatedContext.getOrEmpty()
+            Mono.just(HttpResponse.ok())
+        } as ClientFilterChain
+
+        when:
+        def publisher
+        try (PropagatedContext.Scope ignored = PropagatedContext.getOrEmpty().plus(new CallerElement()).propagate()) {
+            publisher = filter.doFilter(HttpRequest.GET('/caller-context-client'), chain)
+        }
+        def response = Mono.from(publisher).subscribeOn(Schedulers.boundedElastic()).block()
+
+        then:
+        response.status().code == 200
+        seen.find(CallerElement).isPresent()
+        reporter.spans.size() == 1
+    }
+
+    void 'overlapping subscriptions of the client filter publisher each send the trace header of their own span'() {
+        given:
+        def filter = new OpenTracingClientFilter(tracer, ConversionService.SHARED, null)
+        def request = HttpRequest.GET('/overlapping-client')
+        def secondInjected = new CountDownLatch(1)
+        Map<Integer, String> sentTraceHeaders = new ConcurrentHashMap<>()
+        def attempts = new AtomicInteger()
+        def chain = { req ->
+            int attempt = attempts.getAndIncrement()
+            if (attempt == 0) {
+                // the first attempt is paused before it reads its headers, until the second one has injected its span
+                return Mono.fromCallable {
+                    assert secondInjected.await(10, TimeUnit.SECONDS)
+                    sentTraceHeaders[0] = req.headers.get('uber-trace-id')
+                    HttpResponse.ok()
+                }.subscribeOn(Schedulers.boundedElastic())
+            }
+            sentTraceHeaders[attempt] = req.headers.get('uber-trace-id')
+            secondInjected.countDown()
+            Mono.just(HttpResponse.ok())
+        } as ClientFilterChain
+
+        when:
+        def publisher = filter.doFilter(request, chain)
+        def first = Mono.from(publisher).toFuture()
+        def second = Mono.from(publisher).block()
+        def firstResponse = first.get(10, TimeUnit.SECONDS)
+
+        then:
+        firstResponse.status().code == 200
+        second.status().code == 200
+        List<JaegerSpan> clientSpans = reporter.spans.findAll { it.operationName == 'GET /overlapping-client' }
+        clientSpans.size() == 2
+        sentTraceHeaders.size() == 2
+        sentTraceHeaders.values().collect { Long.parseUnsignedLong(it.split(':')[1], 16) }.toSet() ==
+            clientSpans*.context()*.spanId.toSet()
+    }
+
+    static class CallerElement implements PropagatedContextElement {
     }
 }

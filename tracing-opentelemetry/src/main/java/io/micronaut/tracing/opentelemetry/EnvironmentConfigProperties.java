@@ -53,6 +53,7 @@ import java.util.Objects;
 @Internal
 final class EnvironmentConfigProperties implements ConfigProperties {
 
+    private static final String OTEL_PREFIX = "otel.";
     private static final String SERVICE_NAME = "otel.service.name";
     private static final String RESOURCE_ATTRIBUTES = "otel.resource.attributes";
     private static final String SERVICE_NAME_ATTRIBUTE = "service.name";
@@ -81,7 +82,7 @@ final class EnvironmentConfigProperties implements ConfigProperties {
     @Override
     @Nullable
     public String getString(String name) {
-        String value = fallback.getString(name);
+        String value = resolved(name).getString(name);
         if (SERVICE_NAME.equals(name) && isBlank(value)) {
             // a service.name resource attribute applies when otel.service.name is not set
             return hasServiceNameAttribute() ? null : applicationName;
@@ -92,36 +93,36 @@ final class EnvironmentConfigProperties implements ConfigProperties {
     @Override
     @Nullable
     public Boolean getBoolean(String name) {
-        return fallback.getBoolean(name);
+        return resolved(name).getBoolean(name);
     }
 
     @Override
     @Nullable
     public Integer getInt(String name) {
-        return fallback.getInt(name);
+        return resolved(name).getInt(name);
     }
 
     @Override
     @Nullable
     public Long getLong(String name) {
-        return fallback.getLong(name);
+        return resolved(name).getLong(name);
     }
 
     @Override
     @Nullable
     public Double getDouble(String name) {
-        return fallback.getDouble(name);
+        return resolved(name).getDouble(name);
     }
 
     @Override
     @Nullable
     public Duration getDuration(String name) {
-        return fallback.getDuration(name);
+        return resolved(name).getDuration(name);
     }
 
     @Override
     public List<String> getList(String name) {
-        return fallback.getList(name);
+        return resolved(name).getList(name);
     }
 
     @Override
@@ -130,20 +131,33 @@ final class EnvironmentConfigProperties implements ConfigProperties {
             // set by a properties customizer, a system property or an environment variable
             return fallback.getMap(name);
         }
-        // nested configuration or a YAML map, for example otel.exporter.otlp.headers.Authorization
+        Map<String, String> map = environmentMap(environment, name);
+        return map != null ? map : fallback.getMap(name);
+    }
+
+    /**
+     * The map a property has in the Micronaut environment: the OpenTelemetry string format
+     * ({@code otel.exporter.otlp.headers=Authorization=Bearer token}), nested configuration or a YAML map
+     * ({@code otel.exporter.otlp.headers.Authorization}), or both at once, with the nested entries added to, and
+     * overriding, the string entries.
+     *
+     * @param environment The Micronaut environment
+     * @param name The property name
+     * @return The map, or {@code null} if the environment does not set the property
+     */
+    @Nullable
+    static Map<String, String> environmentMap(PropertyResolver environment, String name) {
         Map<String, String> nested = environment.getProperty(name, FLAT_MAP).orElse(null);
         if (nested != null && !nested.isEmpty()) {
             return nested;
         }
-        // the OpenTelemetry string format, for example otel.exporter.otlp.headers=Authorization=Bearer token
         String value = environment.getProperty(name, String.class).orElse(null);
         if (value == null) {
-            return fallback.getMap(name);
+            return null;
         }
         Map<String, String> map = new LinkedHashMap<>(
             DefaultConfigProperties.createFromMap(Collections.singletonMap(name, value)).getMap(name)
         );
-        // both shapes at once: nested keys are added to, and override, the string entries
         environment.getProperties(name, StringConvention.RAW)
             .forEach((key, nestedValue) -> map.put(key, String.valueOf(nestedValue)));
         return map;
@@ -152,6 +166,20 @@ final class EnvironmentConfigProperties implements ConfigProperties {
     @Override
     public ComponentLoader getComponentLoader() {
         return fallback.getComponentLoader();
+    }
+
+    /**
+     * OpenTelemetry resolves the {@code otel} properties, supplied from the Micronaut environment. Other
+     * properties, read by an SPI implementation such as a resource provider, come from the Micronaut environment
+     * when OpenTelemetry does not set them, and are converted the OpenTelemetry way.
+     */
+    private ConfigProperties resolved(String name) {
+        if (name.startsWith(OTEL_PREFIX) || fallback.getString(name) != null) {
+            return fallback;
+        }
+        return environment.getProperty(name, String.class)
+            .<ConfigProperties>map(value -> DefaultConfigProperties.createFromMap(Collections.singletonMap(name, value)))
+            .orElse(fallback);
     }
 
     private boolean hasServiceNameAttribute() {

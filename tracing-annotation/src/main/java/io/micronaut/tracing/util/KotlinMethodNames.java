@@ -25,6 +25,7 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -70,6 +71,16 @@ final class KotlinMethodNames {
         }
     };
 
+    /**
+     * The type, its superclasses, then their interfaces, breadth first, computed once per type.
+     */
+    private static final ClassValue<List<Class<?>>> HIERARCHY = new ClassValue<>() {
+        @Override
+        protected List<Class<?>> computeValue(Class<?> type) {
+            return List.copyOf(hierarchy(type));
+        }
+    };
+
     private KotlinMethodNames() {
     }
 
@@ -83,7 +94,15 @@ final class KotlinMethodNames {
      */
     @Nullable
     static String sourceName(Class<?> type, String jvmName) {
-        for (Class<?> current : hierarchy(type)) {
+        // the declaring type first, which declares most methods, without the hierarchy
+        Map<String, String> declared = SOURCE_NAMES.get(type);
+        if (declared != null) {
+            String sourceName = declared.get(jvmName);
+            if (sourceName != null) {
+                return sourceName;
+            }
+        }
+        for (Class<?> current : HIERARCHY.get(type)) {
             Map<String, String> names = SOURCE_NAMES.get(current);
             if (names != null) {
                 String sourceName = names.get(jvmName);
@@ -111,7 +130,7 @@ final class KotlinMethodNames {
         if (metadata(type) != null) {
             return true;
         }
-        for (Class<?> current : hierarchy(type)) {
+        for (Class<?> current : HIERARCHY.get(type)) {
             if (metadata(current) != null && SOURCE_NAMES.get(current) == null) {
                 return true;
             }

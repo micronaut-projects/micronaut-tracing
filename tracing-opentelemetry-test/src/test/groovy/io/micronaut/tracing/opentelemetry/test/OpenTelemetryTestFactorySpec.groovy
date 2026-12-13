@@ -1,6 +1,7 @@
 package io.micronaut.tracing.opentelemetry.test
 
 import io.micronaut.context.ApplicationContext
+import io.opentelemetry.sdk.trace.data.SpanData
 import java.util.function.LongSupplier
 import java.util.concurrent.CopyOnWriteArrayList
 import jakarta.inject.Singleton
@@ -214,6 +215,23 @@ class OpenTelemetryTestFactorySpec extends Specification {
         then:
         AssertionError e = thrown()
         e.message.contains("but got 1: [first]")
+    }
+
+    void "a poll that sees a span before its processor callback keeps the earlier arrival"() {
+        given: 'a span is in the exporter, a poll records it at 1 ms, and the processor callback comes at 5 ms'
+        InMemorySpanExporter exporter = InMemorySpanExporter.create()
+        SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()
+            .get("test").spanBuilder("polled").startSpan().end()
+        SpanData span = exporter.finishedSpanItems[0]
+        AtomicLong clock = new AtomicLong(ms(5))
+        SpanArrivals arrivals = new SpanArrivals(clock::get)
+        arrivals.recordSeen([span], ms(1))
+
+        when:
+        arrivals.onEnd(Stub(ReadableSpan) { getSpanContext() >> span.spanContext })
+
+        then:
+        arrivals.arrivedBy(span, ms(2))
     }
 
     void "the span arrival tracker is not a span processor candidate for the application"() {

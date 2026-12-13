@@ -301,6 +301,37 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
         ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('region')) == 'west'
     }
 
+    void "nested map entries are added to a map set by a system property"() {
+        given:
+        System.setProperty('otel.resource.attributes', 'region=west')
+
+        when:
+        ConfigProperties config = configProperties([
+                'spec.customizer'              : 'resource-capture',
+                'otel.resource.attributes.zone': 'a'
+        ])
+        Resource resource = ResourceConfiguration.createEnvironmentResource(config)
+
+        then: 'the customizer and the SDK resource see both entries'
+        CUSTOMIZER_SAW.get() == 'region=west,zone=a'
+        resource.getAttribute(AttributeKey.stringKey('region')) == 'west'
+        resource.getAttribute(AttributeKey.stringKey('zone')) == 'a'
+
+        cleanup:
+        System.clearProperty('otel.resource.attributes')
+    }
+
+    void "a properties customizer can replace a map value that is not valid"() {
+        when:
+        ConfigProperties config = configProperties([
+                'spec.customizer'         : 'resource-set',
+                'otel.resource.attributes': 'invalid'
+        ])
+
+        then:
+        ResourceConfiguration.createEnvironmentResource(config).getAttribute(AttributeKey.stringKey('region')) == 'west'
+    }
+
     void "properties outside otel are read from the Micronaut environment"() {
         when:
         ConfigProperties config = configProperties([
@@ -412,6 +443,27 @@ class DefaultOpenTelemetryFactorySpec extends Specification {
                 attributes.put('zone', 'a')
                 return ['otel.resource.attributes': attributes.collect { k, v -> "$k=$v" }.join(',')]
             } as Function)
+        }
+    }
+
+    @Requires(property = 'spec.customizer', value = 'resource-capture')
+    @Singleton
+    static class ResourceCaptureCustomizer implements OpenTelemetryBuilderCustomizer {
+        @Override
+        void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
+            builder.addPropertiesCustomizer({ ConfigProperties config ->
+                CUSTOMIZER_SAW.set(config.getMap('otel.resource.attributes').collect { k, v -> "$k=$v" }.sort().join(','))
+                return [:]
+            } as Function)
+        }
+    }
+
+    @Requires(property = 'spec.customizer', value = 'resource-set')
+    @Singleton
+    static class ResourceSetCustomizer implements OpenTelemetryBuilderCustomizer {
+        @Override
+        void configure(AutoConfiguredOpenTelemetrySdkBuilder builder) {
+            builder.addPropertiesCustomizer({ ConfigProperties config -> ['otel.resource.attributes': 'region=west'] } as Function)
         }
     }
 

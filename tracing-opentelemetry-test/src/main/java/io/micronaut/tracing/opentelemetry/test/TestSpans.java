@@ -143,7 +143,7 @@ public final class TestSpans {
         List<SpanData> baseline = finishedSpans();
         long start = nanoTime.getAsLong();
         long deadline = start + timeout.toNanos();
-        arrivals.recordIfAbsent(baseline, start);
+        arrivals.recordSeen(baseline, start);
         while (true) {
             List<SpanData> spans = finishedSpans();
             long now = nanoTime.getAsLong();
@@ -160,7 +160,7 @@ public final class TestSpans {
             }
             // every span of the snapshot was exported before the clock read, so by the deadline: recorded as such
             // for the spans of an exporter that is not tracked
-            arrivals.recordIfAbsent(spans, now);
+            arrivals.recordSeen(spans, now);
             if (spans.size() >= count) {
                 return spans;
             }

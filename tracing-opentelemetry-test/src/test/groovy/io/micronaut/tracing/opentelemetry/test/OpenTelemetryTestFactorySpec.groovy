@@ -1,6 +1,14 @@
 package io.micronaut.tracing.opentelemetry.test
 
 import io.micronaut.context.ApplicationContext
+import java.util.function.LongSupplier
+import java.util.concurrent.CopyOnWriteArrayList
+import jakarta.inject.Singleton
+import io.opentelemetry.sdk.trace.SpanProcessor
+import io.opentelemetry.sdk.trace.ReadableSpan
+import io.opentelemetry.sdk.trace.ReadWriteSpan
+import io.opentelemetry.context.Context
+import io.micronaut.context.annotation.Requires
 import java.util.function.LongConsumer
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.TimeUnit
@@ -133,6 +141,52 @@ class OpenTelemetryTestFactorySpec extends Specification {
         e.message.contains("but got 0")
     }
 
+    void "awaitSpans takes a fresh snapshot once the deadline has passed"() {
+        given: 'the first snapshot is empty, a span is exported at 7.5 ms, and the clock then reads 9 ms'
+        AtomicLong exportClock = new AtomicLong()
+        InMemorySpanExporter exporter = InMemorySpanExporter.create()
+        SpanArrivals arrivals = new SpanArrivals(exportClock::get)
+        Tracer tracer = tracer(exporter, arrivals)
+        int reads = 0
+        LongSupplier clock = {
+            if (++reads == 2) {
+                exportClock.set(TimeUnit.MICROSECONDS.toNanos(7500))
+                tracer.spanBuilder("on-time").startSpan().end()
+                return ms(9)
+            }
+            return 0L
+        } as LongSupplier
+        TestSpans spans = new TestSpans(exporter, arrivals, clock, { throw new IllegalStateException("no wait expected") } as LongConsumer)
+
+        expect:
+        spans.awaitSpans(1, Duration.ofMillis(8))*.name == ["on-time"]
+    }
+
+    void "a TestSpans created for an exporter counts the spans it already holds"() {
+        given:
+        InMemorySpanExporter exporter = InMemorySpanExporter.create()
+        SdkTracerProvider.builder().addSpanProcessor(SimpleSpanProcessor.create(exporter)).build()
+            .get("test").spanBuilder("exported").startSpan().end()
+
+        expect:
+        new TestSpans(exporter).awaitSpans(1, Duration.ZERO)*.name == ["exported"]
+    }
+
+    void "the span arrival tracker is not a span processor candidate for the application"() {
+        given:
+        context = ApplicationContext.run(["spec.processor": true])
+        TestSpans spans = context.getBean(TestSpans)
+        ApplicationSpanProcessor processor = context.getBean(ApplicationSpanProcessor)
+
+        when:
+        context.getBean(OpenTelemetry).getTracer("test").spanBuilder("app").startSpan().end()
+
+        then: 'the processor of the application is the one registered, and the span is still tracked'
+        processor.ended == ["app"]
+        spans.awaitSpans(1, Duration.ZERO)*.name == ["app"]
+        !context.getBeansOfType(SpanProcessor).any { it instanceof SpanArrivals }
+    }
+
     void "spanNamed fails when the span is missing"() {
         given:
         context = ApplicationContext.run()
@@ -193,5 +247,30 @@ class OpenTelemetryTestFactorySpec extends Specification {
 
     private static long ms(long millis) {
         TimeUnit.MILLISECONDS.toNanos(millis)
+    }
+
+    @Singleton
+    @Requires(property = "spec.processor")
+    static class ApplicationSpanProcessor implements SpanProcessor {
+        final List<String> ended = new CopyOnWriteArrayList<>()
+
+        @Override
+        void onStart(Context parentContext, ReadWriteSpan span) {
+        }
+
+        @Override
+        boolean isStartRequired() {
+            false
+        }
+
+        @Override
+        void onEnd(ReadableSpan span) {
+            ended << span.name
+        }
+
+        @Override
+        boolean isEndRequired() {
+            true
+        }
     }
 }

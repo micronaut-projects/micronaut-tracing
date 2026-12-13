@@ -64,7 +64,7 @@ import java.util.regex.Pattern;
  *
  * */
 @Internal
-final class MicronautOtelKafkaConsumer<K, V> implements Consumer<K, V> {
+final class MicronautOtelKafkaConsumer<K extends @Nullable Object, V extends @Nullable Object> implements Consumer<K, V> {
 
     private final Consumer<K, V> consumer;
     private final KafkaTelemetry kafkaTelemetry;

@@ -39,7 +39,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @since 5.0.0
  */
-public class TracingConsumerInterceptor<K, V> implements ConsumerInterceptor<K, V> {
+public class TracingConsumerInterceptor<K extends @Nullable Object, V extends @Nullable Object> implements ConsumerInterceptor<K, V> {
 
     private @Nullable String consumerGroup;
     private @Nullable String clientId;

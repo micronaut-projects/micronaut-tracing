@@ -217,10 +217,10 @@ class OpenTracingFilterSubscriptionSpec extends Specification {
         secondHeaders.find { it.key.equalsIgnoreCase('Cookie') }.value.join(';').split(';')*.trim().toSet() == ['a=1', 'b=2'] as Set
     }
 
-    void 'an overlapping attempt keeps cookies that share a name, in their order'() {
+    void 'an overlapping attempt keeps the cookie header values that cannot be added by name (#cookieHeader)'() {
         given:
         def filter = new OpenTracingClientFilter(tracer, ConversionService.SHARED, null)
-        def request = HttpRequest.GET('/overlapping-same-name-cookies').header('Cookie', 'a=1; a=2')
+        def request = HttpRequest.GET('/overlapping-same-name-cookies').header('Cookie', cookieHeader)
         def secondSent = new CountDownLatch(1)
         Map<Integer, Map<String, List<String>>> sentHeaders = new ConcurrentHashMap<>()
         def attempts = new AtomicInteger()
@@ -245,7 +245,10 @@ class OpenTracingFilterSubscriptionSpec extends Specification {
 
         then:
         second.status().code == 200
-        sentHeaders[1].find { it.key.equalsIgnoreCase('Cookie') }.value == ['a=1; a=2']
+        sentHeaders[1].find { it.key.equalsIgnoreCase('Cookie') }.value == [cookieHeader]
+
+        where: 'cookies that share a name, in their order, and a cookie with an empty name'
+        cookieHeader << ['a=1; a=2', 'a=1; =2']
     }
 
     static class CallerElement implements PropagatedContextElement {

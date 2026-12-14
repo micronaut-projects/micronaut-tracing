@@ -37,7 +37,7 @@ protobuf = '4.34.1'
 gson = '2.15.0'
 okio = '3.18.2'
 thrift = '0.25.0'
-httpclient5 = '5.6.5'
+httpclient5 = '5.6.6'
 httpcore5 = '5.4.4'
 activemq-broker = '6.2.7'
 

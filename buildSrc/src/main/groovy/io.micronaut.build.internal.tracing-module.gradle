@@ -2,12 +2,6 @@ plugins {
     id 'io.micronaut.build.internal.tracing-base'
     id 'io.micronaut.build.internal.module'
 }
-ossIndexAudit {
-    excludeCoordinates = [
-        "org.lz4:lz4-java:1.8.0", // CVE-2025-12183
-        "org.lz4:lz4-java:1.8.1" // CVE-2025-12183
-    ]
-}
 dependencies {
     annotationProcessor mn.micronaut.inject.java
     annotationProcessor libs.micronaut.docs.asciidoc.config.props

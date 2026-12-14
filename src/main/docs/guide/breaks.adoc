@@ -35,6 +35,17 @@ The only change due to the above dependency updates that might affect end user c
 
 The `io.micronaut.tracing.zipkin.http.client.HttpClientSender` class is now deprecated as it implements a deprecated Zipkin API. This class will be replaced with an implementation based on the Zipkin 3 APIs in a future release.
 
+== Micronaut Tracing 8.4.0 breaking changes
+
+OpenTelemetry stopped publishing its Zipkin exporter (`io.opentelemetry:opentelemetry-exporter-zipkin`) after `1.64.0`, and Micronaut Tracing `8.4.0` upgrades OpenTelemetry past that version. As a result:
+
+* The `micronaut-tracing-opentelemetry-zipkin-exporter` module has been removed, together with its `otel.exporter.zipkin` configuration (`OtelHttpClientSenderConfiguration` and `OtelHttpClientSenderFactory`).
+* `io.opentelemetry:opentelemetry-exporter-zipkin` stays managed at `1.64.0`, its last release, only so that the `managed-opentelemetry-exporter-zipkin` alias of the version catalog keeps resolving. It is built for an older OpenTelemetry, is no longer tested with Micronaut Tracing (`otel.traces.exporter: zipkin` is not supported) and will be removed in the next major release.
+
+Zipkin accepts OTLP: switch to the OTLP exporter (`otel.traces.exporter: otlp` with `io.opentelemetry:opentelemetry-exporter-otlp`) and send the traces to Zipkin, for example through an OpenTelemetry Collector. See <<otlpBackends, OTLP Backends>>.
+
+The Brave based Zipkin support (`micronaut-tracing-brave` and `micronaut-tracing-brave-http`, see <<zipkin, Tracing with Zipkin>>) is not affected.
+
 == Micronaut Tracing 8.4.0 behavior changes
 
 With `micronaut-tracing-opentelemetry-http`, the requests to the Micronaut management endpoints (`/health`, `/info`, `/prometheus`...) are no longer traced by the HTTP server filter. As the filter skips the server instrumentation for them, they are also no longer recorded in the `http.server.request.duration` metric when the OpenTelemetry HTTP server metrics are enabled: account for this in the request counts and latencies of your dashboards. Set `tracing.opentelemetry.http.server.exclude-management-endpoints` to `false` to trace them again, or list the ids of the endpoints to trace in `tracing.opentelemetry.http.server.traced-management-endpoints`. See <<performance, Performance Tuning>>.

@@ -54,7 +54,6 @@ include 'tracing-opentelemetry-rabbitmq'
 include 'tracing-opentelemetry-redis'
 include 'tracing-opentelemetry-test'
 include 'tracing-opentelemetry-ucp'
-include 'tracing-opentelemetry-zipkin-exporter'
 
 // OpenTracing
 

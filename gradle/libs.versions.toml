@@ -33,7 +33,7 @@ javax-annotation = '1.3.2'
 grpc = '1.86.0'
 # Test-only (protoc + runtime for the gRPC test protos); not managed in the BOM.
 # Aligned with the protobuf version managed by micronaut-grpc / micronaut-platform.
-protobuf = '4.34.1'
+protobuf = '4.37.0'
 gson = '2.15.0'
 okio = '3.18.2'
 thrift = '0.25.0'

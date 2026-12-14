@@ -4,7 +4,7 @@ micronaut-platform = "5.2.5"
 micronaut-docs = '3.0.0'
 
 managed-brave-instrumentation = '6.3.1'
-managed-micrometer-tracing = '1.7.1'
+managed-micrometer-tracing = '1.8.0'
 managed-opentelemetry = '1.67.0'
 managed-opentelemetry-alpha = '1.67.0-alpha'
 managed-opentelemetry-instrumentation = '2.33.0'

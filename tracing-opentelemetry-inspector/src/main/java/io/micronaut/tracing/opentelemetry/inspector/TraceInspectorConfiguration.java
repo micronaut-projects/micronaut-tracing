@@ -17,8 +17,8 @@ package io.micronaut.tracing.opentelemetry.inspector;
 
 import io.micronaut.context.annotation.ConfigurationProperties;
 import io.micronaut.context.env.Environment;
-import io.micronaut.core.annotation.Nullable;
 import jakarta.inject.Inject;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Configuration of the trace inspector.
@@ -64,8 +64,7 @@ public class TraceInspectorConfiguration {
      */
     public static final int DEFAULT_MAX_ATTRIBUTE_ARRAY_LENGTH = 128;
 
-    @Nullable
-    private Boolean inspectorEnabled;
+    private @Nullable Boolean inspectorEnabled;
     private final boolean developmentEnvironment;
     private int maxTraces = DEFAULT_MAX_TRACES;
     private int maxPendingTraces = DEFAULT_MAX_PENDING_TRACES;

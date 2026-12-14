@@ -17,6 +17,7 @@ package io.micronaut.tracing.opentelemetry.test;
 
 import io.micronaut.context.annotation.ConfigurationProperties;
 import io.micronaut.core.util.Toggleable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The settings of the OpenTelemetry test support. The beans of this module are conditional on these
@@ -83,7 +84,7 @@ public class OpenTelemetryTestConfiguration implements Toggleable {
      *
      * @param metrics the metrics settings
      */
-    public void setMetrics(Metrics metrics) {
+    public void setMetrics(@Nullable Metrics metrics) {
         this.metrics = metrics == null ? new Metrics() : metrics;
     }
 

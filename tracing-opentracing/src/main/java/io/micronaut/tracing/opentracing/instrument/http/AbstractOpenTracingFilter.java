@@ -176,7 +176,7 @@ public abstract sealed class AbstractOpenTracingFilter implements HttpFilter
      * @param span  the span
      * @param error the error
      */
-    protected void setErrorTags(Span span, Throwable error) {
+    protected void setErrorTags(Span span, @Nullable Throwable error) {
         if (error == null) {
             return;
         }

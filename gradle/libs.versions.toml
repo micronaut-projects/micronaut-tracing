@@ -55,7 +55,7 @@ micronaut-r2dbc = "7.2.0"
 
 # Benchmarks only (not published)
 jmh = "1.37"
-jmh-gradle-plugin = "0.7.3"
+jmh-gradle-plugin = "0.7.4"
 
 [libraries]
 # Core

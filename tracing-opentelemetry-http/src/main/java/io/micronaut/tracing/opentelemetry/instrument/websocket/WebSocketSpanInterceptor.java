@@ -169,9 +169,7 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
             return context.proceed();
         }
         Object[] parameters = context.getParameterValues();
-        String sessionId = method.sessionIndex() >= 0 && parameters[method.sessionIndex()] instanceof WebSocketSession session
-            ? session.getId()
-            : null;
+        String sessionId = sessionId(method, parameters);
         Context upgradeContext = method.server() ? upgradeContext() : null;
         Context parentContext;
         SpanContext link = null;
@@ -199,28 +197,44 @@ public final class WebSocketSpanInterceptor implements MethodInterceptor<Object,
                 : spanContext));
         try {
             // the callback form works in both the thread-local and the scoped-value propagation modes
-            return propagatedContext.propagate(() -> {
-                if (method.dispatched()) {
-                    // the AsyncInterceptor returns once the handler is dispatched: the span ends where it runs
-                    context.setAttribute(DISPATCHED_SPAN_ATTRIBUTE, spanEnd);
-                    return context.proceed();
-                }
-                if (method.carried()) {
-                    // the AsyncInterceptor runs the handler on its executor: its span is current there, and ends
-                    // when the stage completes
-                    context.setAttribute(CARRIED_SPAN_ATTRIBUTE, spanEnd);
-                }
-                if (method.synchronous()) {
-                    Object result = context.proceed();
-                    spanEnd.end(result, null);
-                    return result;
-                }
-                return interceptAsync(context, method, spanEnd);
-            });
+            return propagatedContext.propagate(() -> invokeHandler(context, method, spanEnd));
         } catch (Throwable e) {
             spanEnd.accept(e);
             throw e;
         }
+    }
+
+    /**
+     * Invokes the handler with its span current.
+     *
+     * @param context the invocation
+     * @param method the handler method
+     * @param spanEnd ends the span of the handler
+     * @return the result of the handler
+     */
+    private @Nullable Object invokeHandler(MethodInvocationContext<Object, Object> context, HandlerMethod method, SpanEnd spanEnd) {
+        if (method.dispatched()) {
+            // the AsyncInterceptor returns once the handler is dispatched: the span ends where it runs
+            context.setAttribute(DISPATCHED_SPAN_ATTRIBUTE, spanEnd);
+            return context.proceed();
+        }
+        if (method.carried()) {
+            // the AsyncInterceptor runs the handler on its executor: its span is current there, and ends
+            // when the stage completes
+            context.setAttribute(CARRIED_SPAN_ATTRIBUTE, spanEnd);
+        }
+        if (method.synchronous()) {
+            Object result = context.proceed();
+            spanEnd.end(result, null);
+            return result;
+        }
+        return interceptAsync(context, method, spanEnd);
+    }
+
+    private static @Nullable String sessionId(HandlerMethod method, Object[] parameters) {
+        return method.sessionIndex() >= 0 && parameters[method.sessionIndex()] instanceof WebSocketSession session
+            ? session.getId()
+            : null;
     }
 
     /**

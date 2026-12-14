@@ -193,18 +193,12 @@ final class KotlinMethodNames {
         int jvmName = -1;
         while (!function.isAtEnd()) {
             int tag = function.readVarint();
-            int field = tag >>> 3;
-            if (field == FUNCTION_NAME_FIELD && (tag & 7) == WIRE_VARINT) {
+            if (isField(tag, FUNCTION_NAME_FIELD, WIRE_VARINT)) {
                 name = function.readVarint();
-            } else if (field == FUNCTION_METHOD_SIGNATURE_FIELD && (tag & 7) == WIRE_LENGTH_DELIMITED) {
-                Reader signature = new Reader(function.readBytes());
-                while (!signature.isAtEnd()) {
-                    int signatureTag = signature.readVarint();
-                    if (signatureTag >>> 3 == METHOD_SIGNATURE_NAME_FIELD && (signatureTag & 7) == WIRE_VARINT) {
-                        jvmName = signature.readVarint();
-                    } else {
-                        signature.skipField(signatureTag);
-                    }
+            } else if (isField(tag, FUNCTION_METHOD_SIGNATURE_FIELD, WIRE_LENGTH_DELIMITED)) {
+                int signatureName = methodName(new Reader(function.readBytes()));
+                if (signatureName != -1) {
+                    jvmName = signatureName;
                 }
             } else {
                 function.skipField(tag);
@@ -221,42 +215,52 @@ final class KotlinMethodNames {
 
     private static void readProperty(Reader property, String[] d2, Map<String, String> names) {
         int name = -1;
-        int getter = -1;
-        int setter = -1;
+        int[] accessors = {-1, -1};
         while (!property.isAtEnd()) {
             int tag = property.readVarint();
-            int field = tag >>> 3;
-            if (field == PROPERTY_NAME_FIELD && (tag & 7) == WIRE_VARINT) {
+            if (isField(tag, PROPERTY_NAME_FIELD, WIRE_VARINT)) {
                 name = property.readVarint();
-            } else if (field == PROPERTY_SIGNATURE_FIELD && (tag & 7) == WIRE_LENGTH_DELIMITED) {
-                Reader signature = new Reader(property.readBytes());
-                while (!signature.isAtEnd()) {
-                    int signatureTag = signature.readVarint();
-                    int signatureField = signatureTag >>> 3;
-                    if (signatureField == PROPERTY_SIGNATURE_GETTER_FIELD && (signatureTag & 7) == WIRE_LENGTH_DELIMITED) {
-                        getter = methodName(new Reader(signature.readBytes()));
-                    } else if (signatureField == PROPERTY_SIGNATURE_SETTER_FIELD && (signatureTag & 7) == WIRE_LENGTH_DELIMITED) {
-                        setter = methodName(new Reader(signature.readBytes()));
-                    } else {
-                        signature.skipField(signatureTag);
-                    }
-                }
+            } else if (isField(tag, PROPERTY_SIGNATURE_FIELD, WIRE_LENGTH_DELIMITED)) {
+                readPropertySignature(new Reader(property.readBytes()), accessors);
             } else {
                 property.skipField(tag);
             }
         }
         String propertyName = string(d2, name);
         if (propertyName != null) {
-            addAccessor(names, string(d2, getter), getterName(propertyName));
-            addAccessor(names, string(d2, setter), setterName(propertyName));
+            addAccessor(names, string(d2, accessors[0]), getterName(propertyName));
+            addAccessor(names, string(d2, accessors[1]), setterName(propertyName));
         }
+    }
+
+    /**
+     * Reads the getter and setter method names of a property signature.
+     *
+     * @param signature the property signature
+     * @param accessors the indexes of the getter and of the setter name, updated when present
+     */
+    private static void readPropertySignature(Reader signature, int[] accessors) {
+        while (!signature.isAtEnd()) {
+            int tag = signature.readVarint();
+            if (isField(tag, PROPERTY_SIGNATURE_GETTER_FIELD, WIRE_LENGTH_DELIMITED)) {
+                accessors[0] = methodName(new Reader(signature.readBytes()));
+            } else if (isField(tag, PROPERTY_SIGNATURE_SETTER_FIELD, WIRE_LENGTH_DELIMITED)) {
+                accessors[1] = methodName(new Reader(signature.readBytes()));
+            } else {
+                signature.skipField(tag);
+            }
+        }
+    }
+
+    private static boolean isField(int tag, int field, int wireType) {
+        return tag >>> 3 == field && (tag & 7) == wireType;
     }
 
     private static int methodName(Reader signature) {
         int name = -1;
         while (!signature.isAtEnd()) {
             int tag = signature.readVarint();
-            if (tag >>> 3 == METHOD_SIGNATURE_NAME_FIELD && (tag & 7) == WIRE_VARINT) {
+            if (isField(tag, METHOD_SIGNATURE_NAME_FIELD, WIRE_VARINT)) {
                 name = signature.readVarint();
             } else {
                 signature.skipField(tag);
@@ -297,6 +301,8 @@ final class KotlinMethodNames {
         return index >= 0 && index < d2.length && !d2[index].isEmpty() ? d2[index] : null;
     }
 
+    // kotlin.Metadata is not on the classpath, so the annotation can only be matched by name
+    @SuppressWarnings("java:S1872")
     private static @Nullable Annotation metadata(Class<?> type) {
         for (Annotation annotation : type.getDeclaredAnnotations()) {
             if ("kotlin.Metadata".equals(annotation.annotationType().getName())) {

@@ -19,8 +19,8 @@ managed-opentelemetry-semconv = '1.45.0'
 managed-opentelemetry-api-events = '1.36.0-alpha'
 managed-opentelemetry-instrumentation-api-semconv = '1.33.6-alpha'
 managed-opentelemetry-instrumentation-kafka-common = '2.13.3-alpha'
-# opentelemetry-exporter-zipkin is no longer published after 1.64.0 and its Micronaut module was removed (#952).
-# The alias is kept at the last release through the 8.x line because the published catalog exports it: do not bump it.
+# opentelemetry-exporter-zipkin is no longer published or listed in opentelemetry-bom after 1.64.0 (see #952).
+# Pinned and managed so versionless declarations keep resolving; do not bump with managed-opentelemetry.
 managed-opentelemetry-exporter-zipkin = '1.64.0'
 managed-protobuf = '0.10.1'
 managed-zipkin = '3.6.1'

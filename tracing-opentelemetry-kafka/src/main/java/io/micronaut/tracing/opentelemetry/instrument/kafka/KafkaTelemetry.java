@@ -25,7 +25,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
 
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.util.CollectionUtils;
 import io.opentelemetry.api.OpenTelemetry;
 import io.opentelemetry.context.Context;
@@ -52,6 +51,7 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
 import org.apache.kafka.common.header.Headers;
 import org.apache.kafka.common.metrics.MetricsReporter;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -65,7 +65,7 @@ public final class KafkaTelemetry {
 
     private static final Logger LOG = LoggerFactory.getLogger(KafkaTelemetry.class);
     private static final TextMapSetter<Headers> SETTER = KafkaHeadersSetter.INSTANCE;
-    private static final Future<RecordMetadata> EMPTY_FUTURE = CompletableFuture.completedFuture(null);
+    private static final Future<@Nullable RecordMetadata> EMPTY_FUTURE = CompletableFuture.completedFuture(null);
 
     private final OpenTelemetry openTelemetry;
     private final Instrumenter<KafkaProducerRequest, RecordMetadata> producerInstrumenter;
@@ -201,7 +201,7 @@ public final class KafkaTelemetry {
      * @param <K> key class
      * @param <V> value class
      */
-    public <K, V> void buildAndInjectSpan(ProducerRecord<K, V> record, String clientId) {
+    public <K extends @Nullable Object, V extends @Nullable Object> void buildAndInjectSpan(ProducerRecord<K, V> record, @Nullable String clientId) {
         Context parentContext = Context.current();
         KafkaProducerRequest request = KafkaProducerRequest.create(record, clientId, null);
 
@@ -227,16 +227,16 @@ public final class KafkaTelemetry {
      * @param record the producer record to inject span info.
      * @param producer the producer
      * @param callback the producer send callback
-     * @param sendFn send function
+     * @param sendFn send function, or {@code null} to only start and end the span
      * @param <K> key class
      * @param <V> value class
      *
-     * @return send function's result
+     * @return send function's result, or a future completed with {@code null} when {@code sendFn} is {@code null}
      */
     // errors such as AssertionError must end the span too; the throwable is rethrown unchanged
     @SuppressWarnings("java:S1181")
-    public <K, V> Future<RecordMetadata> buildAndInjectSpan(ProducerRecord<K, V> record, Producer<K, V> producer, Callback callback,
-                                                            BiFunction<ProducerRecord<K, V>, Callback, Future<RecordMetadata>> sendFn) {
+    public <K extends @Nullable Object, V extends @Nullable Object> Future<@Nullable RecordMetadata> buildAndInjectSpan(ProducerRecord<K, V> record, Producer<K, V> producer, @Nullable Callback callback,
+                                                            @Nullable BiFunction<ProducerRecord<K, V>, @Nullable Callback, Future<RecordMetadata>> sendFn) {
         Context parentContext = Context.current();
         KafkaProducerRequest request = KafkaProducerRequest.create(record, producer, KafkaUtil.extractBootstrapServers(producer));
         if (!producerInstrumenter.shouldStart(parentContext, request)) {
@@ -269,18 +269,18 @@ public final class KafkaTelemetry {
         }
     }
 
-    public <K, V> void buildAndFinishSpan(ConsumerRecords<K, V> records, String consumerGroup, String clientId) {
+    public <K extends @Nullable Object, V extends @Nullable Object> void buildAndFinishSpan(ConsumerRecords<K, V> records, @Nullable String consumerGroup, @Nullable String clientId) {
         Context currentContext = Context.current();
         for (ConsumerRecord<K, V> record : records) {
             processConsumerRecord(currentContext, record, consumerGroup, clientId);
         }
     }
 
-    public <K, V> void buildAndFinishSpan(List<ConsumerRecord<K, V>> records, Consumer<K, V> consumer) {
+    public <K extends @Nullable Object, V extends @Nullable Object> void buildAndFinishSpan(List<ConsumerRecord<K, V>> records, Consumer<K, V> consumer) {
         buildAndFinishSpan(records, KafkaUtil.getConsumerGroup(consumer), KafkaUtil.getClientId(consumer));
     }
 
-    public <K, V> void buildAndFinishSpan(List<ConsumerRecord<K, V>> records, String consumerGroup, String clientId) {
+    public <K extends @Nullable Object, V extends @Nullable Object> void buildAndFinishSpan(List<ConsumerRecord<K, V>> records, @Nullable String consumerGroup, @Nullable String clientId) {
         Context currentContext = Context.current();
         for (ConsumerRecord<K, V> record : records) {
             processConsumerRecord(currentContext, record, consumerGroup, clientId);
@@ -292,7 +292,7 @@ public final class KafkaTelemetry {
      * the consumer because records can be processed on a worker thread while the consumer, which is not thread
      * safe, is polled again.
      */
-    <K, V> ConsumerRecordContext startConsumerRecordSpan(ConsumerRecord<K, V> consumerRecord, String consumerGroup, String clientId) {
+    <K extends @Nullable Object, V extends @Nullable Object> @Nullable ConsumerRecordContext startConsumerRecordSpan(ConsumerRecord<K, V> consumerRecord, @Nullable String consumerGroup, @Nullable String clientId) {
         return startConsumerRecordSpan(Context.current(), consumerRecord, consumerGroup, clientId);
     }
 
@@ -300,8 +300,8 @@ public final class KafkaTelemetry {
      * Starts the process span of a record with the given parent context, to which the trace context of the
      * record headers applies.
      */
-    <K, V> ConsumerRecordContext startConsumerRecordSpan(Context parentContext, ConsumerRecord<K, V> consumerRecord,
-                                                         String consumerGroup, String clientId) {
+    <K extends @Nullable Object, V extends @Nullable Object> @Nullable ConsumerRecordContext startConsumerRecordSpan(Context parentContext, ConsumerRecord<K, V> consumerRecord,
+                                                                   @Nullable String consumerGroup, @Nullable String clientId) {
         KafkaProcessRequest request = KafkaProcessRequest.create(consumerRecord, consumerGroup, clientId, null);
         if (!consumerProcessInstrumenter.shouldStart(parentContext, request)) {
             return null;
@@ -313,7 +313,7 @@ public final class KafkaTelemetry {
         consumerProcessInstrumenter.end(consumerRecordContext.context(), consumerRecordContext.request(), null, null);
     }
 
-    private <K, V> void processConsumerRecord(Context parentContext, ConsumerRecord<K, V> record, String consumerGroup, String clientId) {
+    private <K extends @Nullable Object, V extends @Nullable Object> void processConsumerRecord(Context parentContext, ConsumerRecord<K, V> record, @Nullable String consumerGroup, @Nullable String clientId) {
         KafkaProcessRequest request = KafkaProcessRequest.create(record, consumerGroup, clientId, null);
         if (!consumerProcessInstrumenter.shouldStart(parentContext, request)) {
             return;
@@ -349,7 +349,7 @@ public final class KafkaTelemetry {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public <K, V> boolean filterConsumerRecord(ConsumerRecord<K, V> record, Consumer<K, V> consumer) {
+    public <K extends @Nullable Object, V extends @Nullable Object> boolean filterConsumerRecord(ConsumerRecord<K, V> record, Consumer<K, V> consumer) {
         if (CollectionUtils.isEmpty(consumerTracingFilters)) {
             return true;
         }
@@ -362,7 +362,7 @@ public final class KafkaTelemetry {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    public <K, V> boolean filterProducerRecord(ProducerRecord<K, V> record, Producer<K, V> producer) {
+    public <K extends @Nullable Object, V extends @Nullable Object> boolean filterProducerRecord(ProducerRecord<K, V> record, Producer<K, V> producer) {
         if (CollectionUtils.isEmpty(producerTracingFilters)) {
             return true;
         }
@@ -384,7 +384,7 @@ public final class KafkaTelemetry {
      * @return proxy object with tracing logic for producer
      */
     @SuppressWarnings("unchecked")
-    public <K, V> Producer<K, V> wrap(Producer<K, V> producer) {
+    public <K extends @Nullable Object, V extends @Nullable Object> Producer<K, V> wrap(Producer<K, V> producer) {
         return new MicronautOtelKafkaProducer<>(producer, this);
     }
 
@@ -398,7 +398,7 @@ public final class KafkaTelemetry {
      * @return proxy object with tracing logic for consumer
      */
     @SuppressWarnings("unchecked")
-    public <K, V> Consumer<K, V> wrap(Consumer<K, V> consumer) {
+    public <K extends @Nullable Object, V extends @Nullable Object> Consumer<K, V> wrap(Consumer<K, V> consumer) {
         return new MicronautOtelKafkaConsumer<>(consumer, this);
     }
 
@@ -411,13 +411,13 @@ public final class KafkaTelemetry {
 
     private final class ProducerCallback implements Callback {
 
-        private final Callback callback;
+        private final @Nullable Callback callback;
         private final Context parentContext;
         private final Context context;
         private final KafkaProducerRequest request;
         private final AtomicBoolean ended = new AtomicBoolean();
 
-        private ProducerCallback(Callback callback, Context parentContext, Context context, KafkaProducerRequest request) {
+        private ProducerCallback(@Nullable Callback callback, Context parentContext, Context context, KafkaProducerRequest request) {
             this.callback = callback;
             this.parentContext = parentContext;
             this.context = context;
@@ -425,7 +425,7 @@ public final class KafkaTelemetry {
         }
 
         @Override
-        public void onCompletion(RecordMetadata metadata, Exception exception) {
+        public void onCompletion(@Nullable RecordMetadata metadata, @Nullable Exception exception) {
             end(metadata, exception);
 
             if (callback != null) {

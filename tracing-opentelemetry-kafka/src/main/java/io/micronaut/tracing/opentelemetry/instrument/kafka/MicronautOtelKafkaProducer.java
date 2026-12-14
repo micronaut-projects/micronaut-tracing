@@ -29,6 +29,7 @@ import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.Uuid;
 import org.apache.kafka.common.errors.ProducerFencedException;
 import org.apache.kafka.common.metrics.KafkaMetric;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Duration;
 import java.util.List;
@@ -42,7 +43,7 @@ import java.util.concurrent.Future;
  * @param <V> value class
  */
 @Internal
-final class MicronautOtelKafkaProducer<K, V>  implements Producer<K, V> {
+final class MicronautOtelKafkaProducer<K extends @Nullable Object, V extends @Nullable Object>  implements Producer<K, V> {
     private final Producer<K, V> producer;
     private final KafkaTelemetry kafkaTelemetry;
 
@@ -95,9 +96,9 @@ final class MicronautOtelKafkaProducer<K, V>  implements Producer<K, V> {
     }
 
     @Override
-    public Future<RecordMetadata> send(ProducerRecord<K, V> producerRecord, Callback callback) {
+    public Future<RecordMetadata> send(ProducerRecord<K, V> producerRecord, @Nullable Callback callback) {
         if (kafkaTelemetry.excludeTopic(producerRecord.topic()) || !kafkaTelemetry.filterProducerRecord(producerRecord, producer)) {
-            return producer.send(producerRecord);
+            return producer.send(producerRecord, callback);
         }
         return kafkaTelemetry.buildAndInjectSpan(producerRecord, producer, callback, producer::send);
     }

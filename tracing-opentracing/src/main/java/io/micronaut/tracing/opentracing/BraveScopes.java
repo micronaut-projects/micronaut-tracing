@@ -18,10 +18,10 @@ package io.micronaut.tracing.opentracing;
 import brave.opentracing.BraveTracer;
 import brave.propagation.CurrentTraceContext;
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.reflect.ClassUtils;
 import io.opentracing.Scope;
 import io.opentracing.Tracer;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Clears the scope of the Brave OpenTracing tracer, whose {@code activateSpan(null)} leaves the active span active

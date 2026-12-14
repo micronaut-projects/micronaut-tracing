@@ -16,7 +16,7 @@
 package io.micronaut.tracing.util;
 
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
@@ -64,9 +64,9 @@ final class KotlinMethodNames {
      * Source names by JVM method name for each class; {@code null} when the class has no Kotlin class metadata
      * that could be read.
      */
-    private static final ClassValue<Map<String, String>> SOURCE_NAMES = new ClassValue<>() {
+    private static final ClassValue<@Nullable Map<String, String>> SOURCE_NAMES = new ClassValue<>() {
         @Override
-        protected Map<String, String> computeValue(Class<?> type) {
+        protected @Nullable Map<String, String> computeValue(Class<?> type) {
             return readSourceNames(type);
         }
     };
@@ -92,8 +92,7 @@ final class KotlinMethodNames {
      * @param jvmName The JVM method name
      * @return The source name, or {@code null} when no Kotlin class metadata of the hierarchy declares the method
      */
-    @Nullable
-    static String sourceName(Class<?> type, String jvmName) {
+    static @Nullable String sourceName(Class<?> type, String jvmName) {
         // the declaring type first, which declares most methods, without the hierarchy
         Map<String, String> declared = SOURCE_NAMES.get(type);
         if (declared != null) {
@@ -157,8 +156,7 @@ final class KotlinMethodNames {
         return types;
     }
 
-    @Nullable
-    private static Map<String, String> readSourceNames(Class<?> type) {
+    private static @Nullable Map<String, String> readSourceNames(Class<?> type) {
         try {
             Annotation metadata = metadata(type);
             if (metadata == null || ((Integer) attribute(metadata, "k")) != CLASS_KIND) {
@@ -295,13 +293,11 @@ final class KotlinMethodNames {
         return c >= 'a' && c <= 'z' ? (char) (c - ('a' - 'A')) + name.substring(1) : name;
     }
 
-    @Nullable
-    private static String string(String[] d2, int index) {
+    private static @Nullable String string(String[] d2, int index) {
         return index >= 0 && index < d2.length && !d2[index].isEmpty() ? d2[index] : null;
     }
 
-    @Nullable
-    private static Annotation metadata(Class<?> type) {
+    private static @Nullable Annotation metadata(Class<?> type) {
         for (Annotation annotation : type.getDeclaredAnnotations()) {
             if ("kotlin.Metadata".equals(annotation.annotationType().getName())) {
                 return annotation;

@@ -21,12 +21,12 @@ import io.micronaut.aop.MethodInterceptor;
 import io.micronaut.aop.MethodInvocationContext;
 import io.micronaut.context.annotation.Requires;
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.util.StringUtils;
 import io.micronaut.tracing.opentelemetry.annotation.WebSocketSpan;
 import io.micronaut.websocket.WebSocketSession;
 import io.opentelemetry.api.OpenTelemetry;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Ends the span of a dispatched {@code @Async} WebSocket handler on the thread that runs it: ordered after the

@@ -7,3 +7,14 @@ plugins {
 tasks.named("processConfigProps") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+// tracing-core and tracing-opentracing both declare io.micronaut.tracing.opentracing.instrument.http with an
+// annotated package-info.java. Each module keeps its own for its jar, but the aggregate Javadoc processes both source
+// trees as one, and javadoc rejects a package annotated twice, so it only includes the tracing-core declaration.
+def opentracingProjectDir = project(':micronaut-tracing-opentracing').projectDir.toPath()
+tasks.named("javadoc", Javadoc) {
+    exclude { FileTreeElement element ->
+        element.relativePath.pathString == 'io/micronaut/tracing/opentracing/instrument/http/package-info.java' &&
+            element.file.toPath().startsWith(opentracingProjectDir)
+    }
+}

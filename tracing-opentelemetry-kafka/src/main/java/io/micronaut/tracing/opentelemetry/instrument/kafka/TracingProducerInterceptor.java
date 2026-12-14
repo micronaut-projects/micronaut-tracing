@@ -18,12 +18,12 @@ package io.micronaut.tracing.opentelemetry.instrument.kafka;
 import java.util.Map;
 import java.util.Objects;
 
-import io.micronaut.core.annotation.Nullable;
 
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.clients.producer.ProducerInterceptor;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.apache.kafka.clients.producer.RecordMetadata;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Default tracing producer kafka interceptor. Altrernative way to connect tracing
@@ -35,7 +35,7 @@ import org.apache.kafka.clients.producer.RecordMetadata;
  *
  * @since 5.0.0
  */
-public class TracingProducerInterceptor<K, V> implements ProducerInterceptor<K, V> {
+public class TracingProducerInterceptor<K extends @Nullable Object, V extends @Nullable Object> implements ProducerInterceptor<K, V> {
 
     @Nullable
     private String clientId;
@@ -63,12 +63,12 @@ public class TracingProducerInterceptor<K, V> implements ProducerInterceptor<K, 
      *
      * @return true if this record need to trace, false - otherwise
      */
-    public boolean filterRecord(ProducerRecord<K, V> record, String clientId) {
+    public boolean filterRecord(ProducerRecord<K, V> record, @Nullable String clientId) {
         return true;
     }
 
     @Override
-    public void onAcknowledgement(RecordMetadata recordMetadata, Exception e) {
+    public void onAcknowledgement(@Nullable RecordMetadata recordMetadata, @Nullable Exception e) {
     }
 
     @Override

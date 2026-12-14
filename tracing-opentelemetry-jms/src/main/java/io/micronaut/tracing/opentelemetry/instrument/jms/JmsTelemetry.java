@@ -16,7 +16,6 @@
 package io.micronaut.tracing.opentelemetry.instrument.jms;
 
 import io.micronaut.core.annotation.Internal;
-import io.micronaut.core.annotation.Nullable;
 import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.jms.model.JMSDestinationType;
 import io.micronaut.jms.observation.JMSMessageObserver;
@@ -38,6 +37,7 @@ import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Enumeration;
 import java.util.HashSet;

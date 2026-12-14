@@ -6,6 +6,9 @@ micronautBom {
     extraExcludedProjects.add 'kotlin-tests'
 
     suppressions {
+        // The OpenTelemetry Zipkin exporter module was removed: OpenTelemetry stopped publishing
+        // opentelemetry-exporter-zipkin after 1.64.0 (#952). See the breaking changes of 9.0.0.
+        acceptedLibraryRegressions.add("micronaut-tracing-opentelemetry-zipkin-exporter")
         bomAuthorizedGroupIds.put(
                 "io.opentelemetry.instrumentation:opentelemetry-instrumentation-bom",
                 [

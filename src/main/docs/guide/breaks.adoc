@@ -50,3 +50,14 @@ The OpenTracing based modules are deprecated and will be removed in the next maj
 A warning is logged once when an OpenTracing tracer is created. See <<migrationFromOpenTracing, Migrating from OpenTracing>> to move to OpenTelemetry or to Micrometer Tracing with Brave.
 
 The OpenTracing HTTP filters can now set the `error` tag to the boolean `true` defined by the OpenTracing semantic conventions, and record the error message as a span log event, with `tracing.opentracing.boolean-error-tag: true`. By default the `error` tag still holds the error message.
+
+== Micronaut Tracing 9.0.0 breaking changes
+
+OpenTelemetry stopped publishing its Zipkin exporter (`io.opentelemetry:opentelemetry-exporter-zipkin`) after `1.64.0`. Micronaut Tracing `8.x` kept the deprecated module on that last release; Micronaut Tracing `9.0.0` removes it:
+
+* The `micronaut-tracing-opentelemetry-zipkin-exporter` module has been removed, together with its `otel.exporter.zipkin` configuration (`OtelHttpClientSenderConfiguration` and `OtelHttpClientSenderFactory`).
+* `io.opentelemetry:opentelemetry-exporter-zipkin` is no longer managed by the Micronaut Tracing BOM and version catalog (the `managed-opentelemetry-exporter-zipkin` alias), so `otel.traces.exporter: zipkin` no longer works with a versionless dependency.
+
+Zipkin accepts OTLP: switch to the OTLP exporter (`otel.traces.exporter: otlp` with `io.opentelemetry:opentelemetry-exporter-otlp`) and send the traces to Zipkin, for example through an OpenTelemetry Collector. See <<otlpBackends, OTLP Backends>>.
+
+The Brave based Zipkin support (`micronaut-tracing-brave` and `micronaut-tracing-brave-http`, see <<zipkin, Tracing with Zipkin>>) is not affected.

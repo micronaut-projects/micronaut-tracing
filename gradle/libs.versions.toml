@@ -19,9 +19,6 @@ managed-opentelemetry-semconv = '1.45.0'
 managed-opentelemetry-api-events = '1.36.0-alpha'
 managed-opentelemetry-instrumentation-api-semconv = '1.33.6-alpha'
 managed-opentelemetry-instrumentation-kafka-common = '2.13.3-alpha'
-# opentelemetry-exporter-zipkin is no longer published or listed in opentelemetry-bom after 1.64.0 (see #952).
-# Pinned and managed so versionless declarations keep resolving; do not bump with managed-opentelemetry.
-managed-opentelemetry-exporter-zipkin = '1.64.0'
 managed-protobuf = '0.10.1'
 managed-zipkin = '3.6.1'
 managed-zipkin-reporter = '3.5.3'
@@ -67,8 +64,6 @@ micronaut-core = { module = 'io.micronaut:micronaut-core-bom', version.ref = 'mi
 managed-opentelemetry-contrib-aws-xray = { module = 'io.opentelemetry.contrib:opentelemetry-aws-xray', version.ref = 'managed-opentelemetry-contrib-aws-xray'}
 managed-opentelemetry-contrib-aws-xray-propagator = { module = 'io.opentelemetry.contrib:opentelemetry-aws-xray-propagator', version.ref = 'managed-opentelemetry-contrib-aws-xray-propagation'}
 managed-opentelemetry-contrib-aws-resources = { module = 'io.opentelemetry.contrib:opentelemetry-aws-resources', version.ref = 'managed-opentelemetry-contrib-aws-resources'}
-
-managed-opentelemetry-exporter-zipkin = { module = 'io.opentelemetry:opentelemetry-exporter-zipkin', version.ref = 'managed-opentelemetry-exporter-zipkin' }
 
 managed-opentelemetry-gcp-trace = { module = 'com.google.cloud.opentelemetry:exporter-auto', version.ref = 'managed-opentelemetry-gcp-trace'}
 

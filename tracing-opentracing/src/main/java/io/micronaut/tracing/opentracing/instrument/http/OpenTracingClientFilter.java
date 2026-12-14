@@ -194,7 +194,7 @@ public final class OpenTracingClientFilter extends AbstractOpenTracingFilter imp
             return true;
         }
 
-        MutableHttpRequest<?> copy() {
+        MutableHttpRequest<Object> copy() {
             MutableHttpRequest<Object> copy = HttpRequest.create(method, uri, methodName);
             MutableHttpHeaders copyHeaders = copy.getHeaders();
             headers.forEach(header -> copyHeaders.add(header.getKey(), header.getValue()));

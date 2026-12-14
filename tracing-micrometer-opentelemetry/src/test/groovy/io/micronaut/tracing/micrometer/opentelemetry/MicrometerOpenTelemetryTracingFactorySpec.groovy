@@ -35,8 +35,8 @@ class MicrometerOpenTelemetryTracingFactorySpec extends Specification {
         context.getBean(BaggageManager) instanceof OtelBaggageManager
         context.getBean(Tracer) instanceof OtelTracer
         context.getBean(Propagator) instanceof OtelPropagator
-        // the OpenTelemetry bridge reports only the remote fields as baggage fields
-        context.getBean(Tracer).baggageFields == ['x-request-id']
+        // since Micrometer Tracing 1.8, the OpenTelemetry bridge reports the remote and the correlation fields
+        context.getBean(Tracer).baggageFields == ['x-request-id', 'tenant']
 
         cleanup:
         context.close()

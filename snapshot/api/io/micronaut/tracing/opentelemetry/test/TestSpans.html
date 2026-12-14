@@ -261,8 +261,7 @@ already exported as the wait starts, or found before its deadline.</div>
 <section class="detail" id="exporter()">
 <h3>exporter</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter</span>&nbsp;<span class="element-name">exporter</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull io.opentelemetry.sdk.testing.exporter.InMemorySpanExporter</span>&nbsp;<span class="element-name">exporter</span>()</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the underlying in-memory span exporter</dd>
@@ -274,8 +273,7 @@ already exported as the wait starts, or found before its deadline.</div>
 <section class="detail" id="finishedSpans()">
 <h3>finishedSpans</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">finishedSpans</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">finishedSpans</span>()</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the spans finished so far, in the order they ended</dd>
@@ -296,8 +294,7 @@ already exported as the wait starts, or found before its deadline.</div>
 <section class="detail" id="awaitSpans(int)">
 <h3>awaitSpans</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">awaitSpans</span><wbr><span class="parameters">(int&nbsp;count)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">awaitSpans</span><wbr><span class="parameters">(int&nbsp;count)</span></div>
 <div class="block">Waits up to <a href="#DEFAULT_TIMEOUT"><code>DEFAULT_TIMEOUT</code></a> until at least <code>count</code> spans have finished.</div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -314,9 +311,7 @@ already exported as the wait starts, or found before its deadline.</div>
 <section class="detail" id="awaitSpans(int,java.time.Duration)">
 <h3>awaitSpans</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">awaitSpans</span><wbr><span class="parameters">(int&nbsp;count,
- @NonNull
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">awaitSpans</span><wbr><span class="parameters">(int&nbsp;count,
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/time/Duration.html" title="class or interface in java.time" class="external-link">Duration</a>&nbsp;timeout)</span></div>
 <div class="block">Waits until at least <code>count</code> spans have finished. A span exported to the in-memory span exporter by
 the deadline counts even when the waiting thread resumes after the deadline, and a span exported after it
@@ -337,9 +332,7 @@ does not.</div>
 <section class="detail" id="spansNamed(java.lang.String)">
 <h3>spansNamed</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">spansNamed</span><wbr><span class="parameters">(@NonNull
- @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">spansNamed</span><wbr><span class="parameters">(@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>name</code> - the span name</dd>
@@ -353,9 +346,7 @@ does not.</div>
 <section class="detail" id="spanNamed(java.lang.String)">
 <h3>spanNamed</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull io.opentelemetry.sdk.trace.data.SpanData</span>&nbsp;<span class="element-name">spanNamed</span><wbr><span class="parameters">(@NonNull
- @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull io.opentelemetry.sdk.trace.data.SpanData</span>&nbsp;<span class="element-name">spanNamed</span><wbr><span class="parameters">(@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;name)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>name</code> - the span name</dd>
@@ -371,9 +362,7 @@ does not.</div>
 <section class="detail" id="spansOfKind(io.opentelemetry.api.trace.SpanKind)">
 <h3>spansOfKind</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">spansOfKind</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.api.trace.SpanKind&nbsp;kind)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">spansOfKind</span><wbr><span class="parameters">(@NonNull io.opentelemetry.api.trace.SpanKind&nbsp;kind)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>kind</code> - the span kind</dd>
@@ -387,9 +376,7 @@ does not.</div>
 <section class="detail" id="childrenOf(io.opentelemetry.sdk.trace.data.SpanData)">
 <h3>childrenOf</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">childrenOf</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.sdk.trace.data.SpanData&nbsp;parent)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">childrenOf</span><wbr><span class="parameters">(@NonNull io.opentelemetry.sdk.trace.data.SpanData&nbsp;parent)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>parent</code> - the parent span</dd>
@@ -403,9 +390,7 @@ does not.</div>
 <section class="detail" id="parentOf(io.opentelemetry.sdk.trace.data.SpanData)">
 <h3>parentOf</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">parentOf</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.sdk.trace.data.SpanData&nbsp;span)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html" title="class or interface in java.util" class="external-link">Optional</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;</span>&nbsp;<span class="element-name">parentOf</span><wbr><span class="parameters">(@NonNull io.opentelemetry.sdk.trace.data.SpanData&nbsp;span)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
 <dd><code>span</code> - a span</dd>
@@ -419,8 +404,7 @@ does not.</div>
 <section class="detail" id="traces()">
 <h3>traces</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;&gt;</span>&nbsp;<span class="element-name">traces</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.sdk.trace.data.SpanData&gt;&gt;</span>&nbsp;<span class="element-name">traces</span>()</div>
 <div class="block">Groups the finished spans by trace. Traces are ordered by their earliest span start, and the spans of each
 trace by start time, which is the order <code>TracesAssert.hasTracesSatisfyingExactly(Consumer...)</code> expects.</div>
 <dl class="notes">
@@ -434,8 +418,7 @@ trace by start time, which is the order <code>TracesAssert.hasTracesSatisfyingEx
 <section class="detail" id="assertTraces()">
 <h3>assertTraces</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull io.opentelemetry.sdk.testing.assertj.TracesAssert</span>&nbsp;<span class="element-name">assertTraces</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@NonNull io.opentelemetry.sdk.testing.assertj.TracesAssert</span>&nbsp;<span class="element-name">assertTraces</span>()</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>OpenTelemetry's AssertJ assertions over <a href="#traces()"><code>traces()</code></a></dd>

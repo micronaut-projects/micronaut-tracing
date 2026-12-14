@@ -65,7 +65,7 @@ loadScripts(document, 'script');</script>
 <main role="main">
 <!-- ======== START OF CLASS DATA ======== -->
 <div class="header">
-<h1 title="Interface KafkaTelemetryConsumerTracingFilter" class="title">Interface KafkaTelemetryConsumerTracingFilter&lt;K,<wbr>V&gt;</h1>
+<h1 title="Interface KafkaTelemetryConsumerTracingFilter" class="title">Interface KafkaTelemetryConsumerTracingFilter&lt;K extends @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>, V extends @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</h1>
 </div>
 <section class="class-description" id="class-description">
 <dl class="notes">
@@ -75,7 +75,7 @@ loadScripts(document, 'script');</script>
 </dl>
 <hr>
 <div class="horizontal-scroll">
-<div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">KafkaTelemetryConsumerTracingFilter&lt;K,<wbr>V&gt;</span></div>
+<div class="type-signature"><span class="modifiers">public interface </span><span class="element-name type-name-label">KafkaTelemetryConsumerTracingFilter&lt;K extends @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>, V extends @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Object.html" title="class or interface in java.lang" class="external-link">Object</a>&gt;</span></div>
 <div class="block">Interface to filter consumer messages for tracing.</div>
 <dl class="notes">
 <dt>Since:</dt>
@@ -120,9 +120,7 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="filter(org.apache.kafka.clients.consumer.ConsumerRecord,org.apache.kafka.clients.consumer.Consumer)">
 <h3>filter</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">filter</span><wbr><span class="parameters">(@NonNull
- @NonNull org.apache.kafka.clients.consumer.ConsumerRecord&lt;<a href="#type-param-K" title="type parameter in KafkaTelemetryConsumerTracingFilter">K</a>,<wbr><a href="#type-param-V" title="type parameter in KafkaTelemetryConsumerTracingFilter">V</a>&gt;&nbsp;record,
- @NonNull
+<div class="member-signature"><span class="return-type">boolean</span>&nbsp;<span class="element-name">filter</span><wbr><span class="parameters">(@NonNull org.apache.kafka.clients.consumer.ConsumerRecord&lt;<a href="#type-param-K" title="type parameter in KafkaTelemetryConsumerTracingFilter">K</a>,<wbr><a href="#type-param-V" title="type parameter in KafkaTelemetryConsumerTracingFilter">V</a>&gt;&nbsp;record,
  @NonNull org.apache.kafka.clients.consumer.Consumer&lt;<a href="#type-param-K" title="type parameter in KafkaTelemetryConsumerTracingFilter">K</a>,<wbr><a href="#type-param-V" title="type parameter in KafkaTelemetryConsumerTracingFilter">V</a>&gt;&nbsp;consumer)</span></div>
 <div class="block">Filter method for consumer records, which should be traced.</div>
 <dl class="notes">

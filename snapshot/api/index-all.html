@@ -395,6 +395,8 @@ using the Open Telemetry API.</div>
 <dd>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated.</span></div>
 &nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html#createTracer(io.micronaut.context.BeanResolutionTracerProvider.Activation)" class="member-name-link">createTracer(BeanResolutionTracerProvider.Activation)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceProvider</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/ScheduledSpanInterceptor.html#CRON" class="member-name-link">CRON</a> - Static variable in class io.micronaut.tracing.opentelemetry.instrument.scheduling.<a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/ScheduledSpanInterceptor.html" title="class in io.micronaut.tracing.opentelemetry.instrument.scheduling">ScheduledSpanInterceptor</a></dt>
 <dd>
 <div class="block">The <code>micronaut.scheduled.cron</code> attribute: the cron expression of the schedule.</div>
@@ -457,6 +459,10 @@ using the Open Telemetry API.</div>
 <div class="block">The default value of <a href="io/micronaut/tracing/opentelemetry/instrument/http/server/OpenTelemetryHttpServerCodeAttributesConfig.html#isEnabled()"><code>OpenTelemetryHttpServerCodeAttributesConfig.isEnabled()</code></a>.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html#DEFAULT_ENABLED" class="member-name-link">DEFAULT_ENABLED</a> - Static variable in class io.micronaut.tracing.opentelemetry.instrument.jms.<a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.jms">JmsTelemetryConfiguration</a></dt>
+<dd>
+<div class="block">The default enable value.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html#DEFAULT_ENABLED" class="member-name-link">DEFAULT_ENABLED</a> - Static variable in class io.micronaut.tracing.opentelemetry.instrument.mongodb.<a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.mongodb">MongoTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">The default enable value.</div>
 </dd>
@@ -625,6 +631,10 @@ traces in a bounded buffer.</div>
 <dt><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestFactory.html#ENABLED" class="member-name-link">ENABLED</a> - Static variable in class io.micronaut.tracing.opentelemetry.test.<a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestFactory.html" title="class in io.micronaut.tracing.opentelemetry.test">OpenTelemetryTestFactory</a></dt>
 <dd>
 <div class="block">Enables the test support.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html#ENABLED_PROPERTY" class="member-name-link">ENABLED_PROPERTY</a> - Static variable in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceProvider</a></dt>
+<dd>
+<div class="block">The system property that disables the startup trace when set to <code>false</code>.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/test/EnabledConditions.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.test">EnabledConditions</a> - Class in <a href="io/micronaut/tracing/opentelemetry/test/package-summary.html">io.micronaut.tracing.opentelemetry.test</a></dt>
 <dd>
@@ -1160,7 +1170,9 @@ controller method.</div>
 <div class="block">Configuration for Brave tracing.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/brave/http/package-summary.html">io.micronaut.tracing.brave.http</a> - package io.micronaut.tracing.brave.http</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">HTTP client and server filters for Brave tracing.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/brave/log/package-summary.html">io.micronaut.tracing.brave.log</a> - package io.micronaut.tracing.brave.log</dt>
 <dd>
 <div class="block">Brave tracing log.</div>
@@ -1238,6 +1250,11 @@ through Micronaut JMS.</div>
 <dd>
 <div class="block">Contains configuration that provide integration with Kafka Opentelemetry.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.mongodb</a> - package io.micronaut.tracing.opentelemetry.instrument.mongodb</dt>
+<dd>
+<div class="block">Contains configuration that provides OpenTelemetry tracing of MongoDB commands sent through the
+MongoDB clients created by Micronaut MongoDB.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.rabbitmq</a> - package io.micronaut.tracing.opentelemetry.instrument.rabbitmq</dt>
 <dd>
 <div class="block">Contains configuration that provides integration with RabbitMQ OpenTelemetry.</div>
@@ -1264,7 +1281,9 @@ Lettuce clients created by Micronaut Redis.</div>
 <div class="block">Method Interceptors for <a href="io/micronaut/tracing/annotation/NewSpan.html" title="annotation interface in io.micronaut.tracing.annotation"><code>NewSpan</code></a> and <a href="io/micronaut/tracing/annotation/ContinueSpan.html" title="annotation interface in io.micronaut.tracing.annotation"><code>ContinueSpan</code></a> annotations.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/log/package-summary.html">io.micronaut.tracing.opentelemetry.log</a> - package io.micronaut.tracing.opentelemetry.log</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">Log correlation and log appender integration for OpenTelemetry.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/processing/package-summary.html">io.micronaut.tracing.opentelemetry.processing</a> - package io.micronaut.tracing.opentelemetry.processing</dt>
 <dd>
 <div class="block">Classes related to annotation mapping.</div>
@@ -1273,6 +1292,10 @@ Lettuce clients created by Micronaut Redis.</div>
 <dd>
 <div class="block">Sampling configuration: a rate limit of the new traces and sampling rules of the HTTP server requests.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/package-summary.html">io.micronaut.tracing.opentelemetry.startup</a> - package io.micronaut.tracing.opentelemetry.startup</dt>
+<dd>
+<div class="block">Traces the creation of the beans while the application context starts, as a <code>micronaut.startup</code> trace.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/test/package-summary.html">io.micronaut.tracing.opentelemetry.test</a> - package io.micronaut.tracing.opentelemetry.test</dt>
 <dd>
 <div class="block">Test support for Micronaut OpenTelemetry: an in-memory span exporter and metric reader registered
@@ -1280,25 +1303,37 @@ with the OpenTelemetry SDK, plus <a href="io/micronaut/tracing/opentelemetry/tes
 span assertions.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/utils/package-summary.html">io.micronaut.tracing.opentelemetry.utils</a> - package io.micronaut.tracing.opentelemetry.utils</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">OpenTelemetry utilities.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a> - package io.micronaut.tracing.opentelemetry.xray</dt>
 <dd>
 <div class="block">Classes related with X-Ray integration.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/opentracing/package-summary.html">io.micronaut.tracing.opentracing</a> - package io.micronaut.tracing.opentracing</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">OpenTracing support (deprecated).</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentracing/instrument/http/package-summary.html">io.micronaut.tracing.opentracing.instrument.http</a> - package io.micronaut.tracing.opentracing.instrument.http</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">HTTP tracing configuration shared by the tracing implementations.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentracing/interceptor/package-summary.html">io.micronaut.tracing.opentracing.interceptor</a> - package io.micronaut.tracing.opentracing.interceptor</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">Interceptors for the tracing annotations based on OpenTracing (deprecated).</div>
+</dd>
 <dt><a href="io/micronaut/tracing/processing/package-summary.html">io.micronaut.tracing.processing</a> - package io.micronaut.tracing.processing</dt>
 <dd>
 <div class="block">Compile time processing of the tracing annotations.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/util/package-summary.html">io.micronaut.tracing.util</a> - package io.micronaut.tracing.util</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">Internal utilities shared by the tracing interceptors.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/zipkin/http/client/package-summary.html">io.micronaut.tracing.zipkin.http.client</a> - package io.micronaut.tracing.zipkin.http.client</dt>
-<dd>&nbsp;</dd>
+<dd>
+<div class="block">Zipkin span sender based on the Micronaut HTTP client.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html#isAttributeWithPrefix()" class="member-name-link">isAttributeWithPrefix()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.kafka.<a href="io/micronaut/tracing/opentelemetry/instrument/kafka/KafkaTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.kafka">KafkaTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">Getter for captured headers set.</div>
@@ -1323,6 +1358,8 @@ span assertions.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.jms.<a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.jms">JmsTelemetryConfiguration</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.mongodb.<a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.mongodb">MongoTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.redis.<a href="io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.redis">LettuceTelemetryConfiguration</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/OpenTelemetryScheduledConfig.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.scheduling.<a href="io/micronaut/tracing/opentelemetry/instrument/scheduling/OpenTelemetryScheduledConfig.html" title="class in io.micronaut.tracing.opentelemetry.instrument.scheduling">OpenTelemetryScheduledConfig</a></dt>
@@ -1338,6 +1375,8 @@ span assertions.</div>
 <dt><a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.Metrics.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.test.<a href="io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.Metrics.html" title="class in io.micronaut.tracing.opentelemetry.test">OpenTelemetryTestConfiguration.Metrics</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html#isEnabled()" class="member-name-link">isEnabled()</a> - Method in class io.micronaut.tracing.opentelemetry.xray.<a href="io/micronaut/tracing/opentelemetry/xray/MessagingTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.xray">MessagingTelemetryConfiguration</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html#isEnabled(io.micronaut.context.BeanResolutionTracerProvider.Activation)" class="member-name-link">isEnabled(BeanResolutionTracerProvider.Activation)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceProvider</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/util/DefaultOperationMetrics.html#isEnabled(java.lang.Boolean,io.opentelemetry.api.OpenTelemetry,java.lang.String)" class="member-name-link">isEnabled(Boolean, OpenTelemetry, String)</a> - Static method in class io.micronaut.tracing.opentelemetry.instrument.util.<a href="io/micronaut/tracing/opentelemetry/instrument/util/DefaultOperationMetrics.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">DefaultOperationMetrics</a></dt>
 <dd>
@@ -1550,6 +1589,8 @@ the MDC.</div>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/http/server/CodeAttributesEnabledCondition.html#matches(io.micronaut.context.condition.ConditionContext)" class="member-name-link">matches(ConditionContext)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.http.server.<a href="io/micronaut/tracing/opentelemetry/instrument/http/server/CodeAttributesEnabledCondition.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http.server">CodeAttributesEnabledCondition</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceCondition.html#matches(io.micronaut.context.condition.ConditionContext)" class="member-name-link">matches(ConditionContext)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceCondition.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceCondition</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/test/EnabledConditions.Metrics.html#matches(io.micronaut.context.condition.ConditionContext)" class="member-name-link">matches(ConditionContext)</a> - Method in class io.micronaut.tracing.opentelemetry.test.<a href="io/micronaut/tracing/opentelemetry/test/EnabledConditions.Metrics.html" title="class in io.micronaut.tracing.opentelemetry.test">EnabledConditions.Metrics</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/test/EnabledConditions.Module.html#matches(io.micronaut.context.condition.ConditionContext)" class="member-name-link">matches(ConditionContext)</a> - Method in class io.micronaut.tracing.opentelemetry.test.<a href="io/micronaut/tracing/opentelemetry/test/EnabledConditions.Module.html" title="class in io.micronaut.tracing.opentelemetry.test">EnabledConditions.Module</a></dt>
@@ -1756,6 +1797,10 @@ of the property, so that <code>FALSE</code> disables it as <code>false</code> do
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingOpentelemetryModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryModuleInfo</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryMongodbModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryMongodbModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryMongodbModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingOpentelemetryMongodbModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryMongodbModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryMongodbModuleInfo</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryR2dbcModuleInfo.html" class="type-name-link" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryR2dbcModuleInfo</a> - Class in <a href="io/micronaut/tracing/info/package-summary.html">io.micronaut.tracing.info</a></dt>
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryR2dbcModuleInfo.html#%3Cinit%3E()" class="member-name-link">MicronautTracingOpentelemetryR2dbcModuleInfo()</a> - Constructor for class io.micronaut.tracing.info.<a href="io/micronaut/tracing/info/MicronautTracingOpentelemetryR2dbcModuleInfo.html" title="class in io.micronaut.tracing.info">MicronautTracingOpentelemetryR2dbcModuleInfo</a></dt>
@@ -1796,6 +1841,10 @@ of the property, so that <code>FALSE</code> disables it as <code>false</code> do
 <dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/test/EnabledConditions.Module.html#%3Cinit%3E()" class="member-name-link">Module()</a> - Constructor for class io.micronaut.tracing.opentelemetry.test.<a href="io/micronaut/tracing/opentelemetry/test/EnabledConditions.Module.html" title="class in io.micronaut.tracing.opentelemetry.test">EnabledConditions.Module</a></dt>
 <dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.instrument.mongodb">MongoTelemetryConfiguration</a> - Class in <a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/package-summary.html">io.micronaut.tracing.opentelemetry.instrument.mongodb</a></dt>
+<dd>
+<div class="block">Configuration of the OpenTelemetry tracing of MongoDB commands sent through the MongoDB Java driver.</div>
+</dd>
 </dl>
 <h2 class="title" id="I:N">N</h2>
 <dl class="index">
@@ -2175,6 +2224,10 @@ instead; Zipkin can receive OTLP data. Scheduled for removal in a future major r
 <dd>
 <div class="block">The default prefix used for Kafka Telemetry configuration.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.instrument.mongodb.<a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.mongodb">MongoTelemetryConfiguration</a></dt>
+<dd>
+<div class="block">The configuration prefix.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html#PREFIX" class="member-name-link">PREFIX</a> - Static variable in class io.micronaut.tracing.opentelemetry.instrument.rabbitmq.<a href="io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.rabbitmq">RabbitMQTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">The configuration prefix.</div>
@@ -2510,6 +2563,10 @@ token bucket.</div>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.jms.<a href="io/micronaut/tracing/opentelemetry/instrument/jms/JmsTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.jms">JmsTelemetryConfiguration</a></dt>
 <dd>
 <div class="block">Enables the tracing of the messages sent and received through Micronaut JMS.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.mongodb.<a href="io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.mongodb">MongoTelemetryConfiguration</a></dt>
+<dd>
+<div class="block">Enables the tracing of MongoDB commands.</div>
 </dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html#setEnabled(boolean)" class="member-name-link">setEnabled(boolean)</a> - Method in class io.micronaut.tracing.opentelemetry.instrument.redis.<a href="io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html" title="class in io.micronaut.tracing.opentelemetry.instrument.redis">LettuceTelemetryConfiguration</a></dt>
 <dd>
@@ -2853,6 +2910,24 @@ time and stores it in <a href="io/micronaut/tracing/util/SpanMetadata.html" titl
 <dd>
 <div class="block">Starts the server span.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceCondition.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceCondition</a> - Class in <a href="io/micronaut/tracing/opentelemetry/startup/package-summary.html">io.micronaut.tracing.opentelemetry.startup</a></dt>
+<dd>
+<div class="block">Only creates <code>StartupTraceEmitter</code> when a <a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup"><code>StartupTraceRecorder</code></a> records the startup of the bean
+context, so that a context without startup tracing has no listener.</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceCondition.html#%3Cinit%3E()" class="member-name-link">StartupTraceCondition()</a> - Constructor for class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceCondition.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceCondition</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceProvider</a> - Class in <a href="io/micronaut/tracing/opentelemetry/startup/package-summary.html">io.micronaut.tracing.opentelemetry.startup</a></dt>
+<dd>
+<div class="block">Activates <a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup"><code>StartupTraceRecorder</code></a>: in the <code>dev</code> environment, or when the discovery of bean
+resolution tracers is enabled (<code>-Dmicronaut.inject.trace.tracers=true</code>).</div>
+</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html#%3Cinit%3E()" class="member-name-link">StartupTraceProvider()</a> - Constructor for class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceProvider.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceProvider</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" class="type-name-link" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a> - Class in <a href="io/micronaut/tracing/opentelemetry/startup/package-summary.html">io.micronaut.tracing.opentelemetry.startup</a></dt>
+<dd>
+<div class="block">A <code>BeanResolutionTracer</code> that records the creation of the beans while the application context starts.</div>
+</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/inspector/InspectedSpan.html#status()" class="member-name-link">status()</a> - Method in record class io.micronaut.tracing.opentelemetry.inspector.<a href="io/micronaut/tracing/opentelemetry/inspector/InspectedSpan.html" title="class in io.micronaut.tracing.opentelemetry.inspector">InspectedSpan</a></dt>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/tracing/opentelemetry/inspector/InspectedSpan.html#param-status"><code>status</code></a> record component.</div>
@@ -2977,6 +3052,14 @@ already exported as the wait starts, or found before its deadline.</div>
 <dd>
 <div class="block">Returns a retained trace with all its spans.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html#traceBeanCreated(io.micronaut.context.BeanResolutionTracer.Resolution,io.micronaut.inject.BeanDefinition)" class="member-name-link">traceBeanCreated(BeanResolutionTracer.Resolution, BeanDefinition)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html#traceBeanCreation(io.micronaut.context.BeanResolutionTracer.Resolution,io.micronaut.inject.BeanDefinition,io.micronaut.core.type.Argument)" class="member-name-link">traceBeanCreation(BeanResolutionTracer.Resolution, BeanDefinition, Argument)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html#traceBeanCreationFailed(io.micronaut.context.BeanResolutionTracer.Resolution,io.micronaut.inject.BeanDefinition,java.lang.Throwable)" class="member-name-link">traceBeanCreationFailed(BeanResolutionTracer.Resolution, BeanDefinition, Throwable)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html#traceContextShutdown(io.micronaut.context.BeanContext)" class="member-name-link">traceContextShutdown(BeanContext)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/util/TracedMethod.html" class="type-name-link" title="class in io.micronaut.tracing.util">TracedMethod</a> - Class in <a href="io/micronaut/tracing/util/package-summary.html">io.micronaut.tracing.util</a></dt>
 <dd>
 <div class="block">The span data of a traced method, resolved once per method by the tracing interceptors: from the
@@ -2997,6 +3080,12 @@ already exported as the wait starts, or found before its deadline.</div>
 <dd>
 <div class="block">Returns the value of the <a href="./io/micronaut/tracing/opentelemetry/inspector/TraceSummary.html#param-traceId"><code>traceId</code></a> record component.</div>
 </dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html#traceInitialConfiguration(io.micronaut.context.env.Environment,java.util.Collection,java.util.Collection)" class="member-name-link">traceInitialConfiguration(Environment, Collection, Collection)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html#traceInjectBean(io.micronaut.context.BeanResolutionTracer.Resolution,io.micronaut.context.BeanResolutionTracer.Injection)" class="member-name-link">traceInjectBean(BeanResolutionTracer.Resolution, BeanResolutionTracer.Injection)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a></dt>
+<dd>&nbsp;</dd>
+<dt><a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html#traceInjectComplete(io.micronaut.context.BeanResolutionTracer.Resolution,io.micronaut.context.BeanResolutionTracer.Injection)" class="member-name-link">traceInjectComplete(BeanResolutionTracer.Resolution, BeanResolutionTracer.Injection)</a> - Method in class io.micronaut.tracing.opentelemetry.startup.<a href="io/micronaut/tracing/opentelemetry/startup/StartupTraceRecorder.html" title="class in io.micronaut.tracing.opentelemetry.startup">StartupTraceRecorder</a></dt>
+<dd>&nbsp;</dd>
 <dt><a href="io/micronaut/tracing/opentelemetry/inspector/TraceInspector.html" class="type-name-link" title="interface in io.micronaut.tracing.opentelemetry.inspector">TraceInspector</a> - Interface in <a href="io/micronaut/tracing/opentelemetry/inspector/package-summary.html">io.micronaut.tracing.opentelemetry.inspector</a></dt>
 <dd>
 <div class="block">Read access to the recent completed traces of the application, for developer tooling.</div>

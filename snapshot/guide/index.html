@@ -147,27 +147,31 @@
         
         <div class="toc-item" style="margin-left:10px" id="toc-item-kafka"><a href="#kafka"><strong>8.16</strong><span>Kafka</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-rabbitmq"><a href="#rabbitmq"><strong>8.17</strong><span>RabbitMQ / AMQP</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-mongodb"><a href="#mongodb"><strong>8.17</strong><span>MongoDB</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-redis"><a href="#redis"><strong>8.18</strong><span>Redis (Lettuce)</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-rabbitmq"><a href="#rabbitmq"><strong>8.18</strong><span>RabbitMQ / AMQP</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-scheduling"><a href="#scheduling"><strong>8.19</strong><span>Scheduled Jobs</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-redis"><a href="#redis"><strong>8.19</strong><span>Redis (Lettuce)</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-ucp"><a href="#ucp"><strong>8.20</strong><span>Oracle UCP</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-scheduling"><a href="#scheduling"><strong>8.20</strong><span>Scheduled Jobs</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-awsSdkInstrumentation"><a href="#awsSdkInstrumentation"><strong>8.21</strong><span>AWS SDK Instrumentation</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-ucp"><a href="#ucp"><strong>8.21</strong><span>Oracle UCP</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-resourceDetectors"><a href="#resourceDetectors"><strong>8.22</strong><span>Resource Detectors</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-awsSdkInstrumentation"><a href="#awsSdkInstrumentation"><strong>8.22</strong><span>AWS SDK Instrumentation</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-awsResourceDetectors"><a href="#awsResourceDetectors"><strong>8.23</strong><span>AWS Resource Detectors</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-resourceDetectors"><a href="#resourceDetectors"><strong>8.23</strong><span>Resource Detectors</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-performance"><a href="#performance"><strong>8.24</strong><span>Performance Tuning</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-awsResourceDetectors"><a href="#awsResourceDetectors"><strong>8.24</strong><span>AWS Resource Detectors</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-testing"><a href="#testing"><strong>8.25</strong><span>Testing</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-performance"><a href="#performance"><strong>8.25</strong><span>Performance Tuning</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-inspector"><a href="#inspector"><strong>8.26</strong><span>Trace Inspector</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-testing"><a href="#testing"><strong>8.26</strong><span>Testing</span></a></div>
         
-        <div class="toc-item" style="margin-left:10px" id="toc-item-opentelemetryGuides"><a href="#opentelemetryGuides"><strong>8.27</strong><span>OpenTelemetry Guides</span></a></div>
+        <div class="toc-item" style="margin-left:10px" id="toc-item-inspector"><a href="#inspector"><strong>8.27</strong><span>Trace Inspector</span></a></div>
+        
+        <div class="toc-item" style="margin-left:10px" id="toc-item-startupTrace"><a href="#startupTrace"><strong>8.28</strong><span>Startup Trace</span></a></div>
+        
+        <div class="toc-item" style="margin-left:10px" id="toc-item-opentelemetryGuides"><a href="#opentelemetryGuides"><strong>8.29</strong><span>OpenTelemetry Guides</span></a></div>
         
         <div class="toc-item" style="margin-left:0px" id="toc-item-tracingGuides"><a href="#tracingGuides"><strong>9</strong><span>Micronaut Tracing Guides</span></a></div>
         
@@ -6294,7 +6298,199 @@ For batch listeners (<code>@KafkaListener(batch = true)</code>) Micronaut Kafka 
 </div>
 </div>
 
-<h2 id="rabbitmq"><a class="anchor" href="#rabbitmq"></a>8.17 RabbitMQ / AMQP</h2>
+<h2 id="mongodb"><a class="anchor" href="#mongodb"></a>8.17 MongoDB</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/mongodb.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p>MongoDB tracing for <a href="https://micronaut-projects.github.io/micronaut-mongodb/latest/guide/">Micronaut MongoDB</a> is supported by the <code>micronaut-tracing-opentelemetry-mongodb</code> module, which uses the OpenTelemetry MongoDB library instrumentation (<code>opentelemetry-mongo-3.1</code>).</p>
+</div>
+<div class="paragraph">
+<p>        <div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-kotlin hljs" data-lang="gradle">implementation(<span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-opentelemetry-mongodb")</span></code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-xml hljs" data-lang="maven">&lt;dependency&gt;
+    &lt;groupId&gt;io.micronaut.tracing&lt;/groupId&gt;
+    &lt;artifactId&gt;micronaut-tracing-opentelemetry-mongodb&lt;/artifactId&gt;
+&lt;/dependency&gt;</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="title"></div>
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="pyronaut">[tool.pyronaut.dependencies]
+runtime = [
+    <span class="hljs-string">"io.micronaut.tracing:micronaut-tracing-opentelemetry-mongodb"</span>,
+]</code></pre>
+</div>
+</div>
+</p>
+</div>
+<div class="paragraph">
+<p>The module registers a <code>MongoClientSettingsBuilderCustomizer</code> that adds the OpenTelemetry <code>CommandListener</code> to the <code>MongoClientSettings</code> of every client Micronaut MongoDB creates: the default client (<code>mongodb.uri</code>) and the clients of named servers (<code>mongodb.servers.*</code>), for both the synchronous (<code>micronaut-mongo-sync</code>) and the reactive streams (<code>micronaut-mongo-reactive</code>) drivers.</p>
+</div>
+<div class="paragraph">
+<p>Every MongoDB command creates a <code>CLIENT</code> span named after the command, the database and the collection (for example <code>insert mydb.books</code> or <code>find mydb.books</code>) with the database client attributes, such as <code>db.system</code> (<code>mongodb</code>), <code>db.operation</code>, <code>db.mongodb.collection</code>, <code>db.name</code> and <code>db.statement</code>. The span is a child of the span that is current when the operation is issued, for example the HTTP server span of a request or a span created with <code>@NewSpan</code>.</p>
+</div>
+<div class="paragraph">
+<p>The reactive streams driver notifies the command listener on its own threads, so the module also sets a <code>ReactiveContextProvider</code> that captures the OpenTelemetry context of the subscriber (propagated through the Reactor context by Micronaut) and starts the command span in it. This requires Reactor on the classpath, and is skipped when the application configures a <code>ContextProvider</code> of its own in the client settings.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The instrumentation emits the database semantic conventions selected by the OpenTelemetry instrumentation. To emit the stable attribute names (<code>db.system.name</code>, <code>db.operation.name</code>, <code>db.collection.name</code>, <code>db.namespace</code>, <code>db.query.text</code>), set the <code>otel.semconv-stability.opt-in</code> system property (or the <code>OTEL_SEMCONV_STABILITY_OPT_IN</code> environment variable) to <code>database</code> (or <code>database/dup</code> to emit both).
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>The recorded command is sanitized by default: the values of the command document are replaced with <code>?</code> (<code>{"insert": "books", "documents": [{"_id": "?", "title": "?"}], &#8230;&#8203;}</code>). The following configuration records the full command and limits its recorded length to 4096 characters (default 32768):</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">otel.instrumentation.mongo.query-sanitization-enabled=false
+otel.instrumentation.mongo.max-normalized-query-length=4096</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">otel:
+  instrumentation:
+    mongo:
+      query-sanitization-enabled: false
+      max-normalized-query-length: 4096</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[otel.instrumentation.mongo]
+query-sanitization-enabled = false
+max-normalized-query-length = 4096</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">otel {
+  instrumentation {
+    mongo {
+      querySanitizationEnabled = false
+      maxNormalizedQueryLength = 4096
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  otel {
+    instrumentation {
+      mongo {
+        query-sanitization-enabled = false
+        max-normalized-query-length = 4096
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "otel": {
+    "instrumentation": {
+      "mongo": {
+        "query-sanitization-enabled": false,
+        "max-normalized-query-length": 4096
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="paragraph">
+<p>Instrumentation is enabled by default and can be disabled with:</p>
+</div>
+<div class="openblock">
+<div class="content">
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">otel.instrumentation.mongo.enabled=false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-yaml hljs" data-lang="yaml">otel:
+  instrumentation:
+    mongo:
+      enabled: false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-toml hljs" data-lang="toml">[otel.instrumentation.mongo]
+enabled = false</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-groovy-config hljs" data-lang="groovy-config">otel {
+  instrumentation {
+    mongo {
+      enabled = false
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-hocon hljs" data-lang="hocon">{
+  otel {
+    instrumentation {
+      mongo {
+        enabled = false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+<div class="listingblock multi-language-sample">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-json-config hljs" data-lang="json-config">{
+  "otel": {
+    "instrumentation": {
+      "mongo": {
+        "enabled": false
+      }
+    }
+  }
+}</code></pre>
+</div>
+</div>
+</div>
+</div>
+
+<h2 id="rabbitmq"><a class="anchor" href="#rabbitmq"></a>8.18 RabbitMQ / AMQP</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/rabbitmq.adoc"'>
@@ -6473,7 +6669,7 @@ wrapper = false</code></pre>
 </div>
 </div>
 
-<h2 id="redis"><a class="anchor" href="#redis"></a>8.18 Redis (Lettuce)</h2>
+<h2 id="redis"><a class="anchor" href="#redis"></a>8.19 Redis (Lettuce)</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/redis.adoc"'>
@@ -6662,7 +6858,7 @@ enabled = false</code></pre>
 </div>
 </div>
 
-<h2 id="scheduling"><a class="anchor" href="#scheduling"></a>8.19 Scheduled Jobs</h2>
+<h2 id="scheduling"><a class="anchor" href="#scheduling"></a>8.20 Scheduled Jobs</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/scheduling.adoc"'>
@@ -6884,7 +7080,7 @@ enabled = false</code></pre>
 </div>
 </div>
 
-<h2 id="ucp"><a class="anchor" href="#ucp"></a>8.20 Oracle UCP</h2>
+<h2 id="ucp"><a class="anchor" href="#ucp"></a>8.21 Oracle UCP</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/ucp.adoc"'>
@@ -6994,7 +7190,7 @@ enabled = false</code></pre>
 </div>
 </div>
 
-<h2 id="awsSdkInstrumentation"><a class="anchor" href="#awsSdkInstrumentation"></a>8.21 AWS SDK Instrumentation</h2>
+<h2 id="awsSdkInstrumentation"><a class="anchor" href="#awsSdkInstrumentation"></a>8.22 AWS SDK Instrumentation</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/awsSdkInstrumentation.adoc"'>
@@ -7220,7 +7416,7 @@ enabled = true</code></pre>
 <p>You can also enable <code>otel.instrumentation.aws-sdk.experimental-span-attributes</code> to capture experimental AWS SDK span attributes.</p>
 </div>
 
-<h2 id="resourceDetectors"><a class="anchor" href="#resourceDetectors"></a>8.22 Resource Detectors</h2>
+<h2 id="resourceDetectors"><a class="anchor" href="#resourceDetectors"></a>8.23 Resource Detectors</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/resourceDetectors.adoc"'>
@@ -7548,7 +7744,7 @@ The resource providers registered in <code>META-INF/services</code> are also loa
 </div>
 </div>
 
-<h2 id="awsResourceDetectors"><a class="anchor" href="#awsResourceDetectors"></a>8.23 AWS Resource Detectors</h2>
+<h2 id="awsResourceDetectors"><a class="anchor" href="#awsResourceDetectors"></a>8.24 AWS Resource Detectors</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/awsResourceDetectors.adoc"'>
@@ -7594,11 +7790,11 @@ runtime = [
 </div>
 <div class="listingblock multi-language-sample">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micronaut.core.annotation.NonNull;
-import io.micronaut.tracing.opentelemetry.ResourceProvider;
+<pre class="highlightjs highlight"><code class="language-java hljs" data-lang="java">import io.micronaut.tracing.opentelemetry.ResourceProvider;
 import io.opentelemetry.contrib.aws.resource.Ec2Resource;
 import io.opentelemetry.sdk.resources.Resource;
 import jakarta.inject.Singleton;
+import org.jspecify.annotations.NonNull;
 
 @Singleton
 public class AwsResourceProvider implements ResourceProvider {
@@ -7645,7 +7841,7 @@ class AwsResourceProvider : ResourceProvider {
 </div>
 <div class="listingblock multi-language-sample">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import io.micronaut.core.annotation.NonNull
+<pre class="highlightjs highlight"><code class="language-groovy hljs" data-lang="groovy">import org.jspecify.annotations.NonNull
 import io.micronaut.tracing.opentelemetry.ResourceProvider
 import io.opentelemetry.contrib.aws.resource.Ec2Resource
 import io.opentelemetry.sdk.resources.Resource
@@ -7667,7 +7863,7 @@ class AwsResourceProvider implements ResourceProvider {
 <p>The library also registers its detectors (<code>Ec2ResourceProvider</code>, <code>EcsResourceProvider</code>, <code>EksResourceProvider</code>, <code>BeanstalkResourceProvider</code> and <code>LambdaResourceProvider</code>) as OpenTelemetry resource providers, so with the dependency alone they are used automatically. The bean above is only needed to combine the resources yourself. To choose the detectors, see <a href="#resourceDetectors">Resource Detectors</a>.</p>
 </div>
 
-<h2 id="performance"><a class="anchor" href="#performance"></a>8.24 Performance Tuning</h2>
+<h2 id="performance"><a class="anchor" href="#performance"></a>8.25 Performance Tuning</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/performance.adoc"'>
@@ -8225,7 +8421,7 @@ enabled = false</code></pre>
 </div>
 </div>
 
-<h2 id="testing"><a class="anchor" href="#testing"></a>8.25 Testing</h2>
+<h2 id="testing"><a class="anchor" href="#testing"></a>8.26 Testing</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/testing.adoc"'>
@@ -8630,7 +8826,7 @@ In Groovy, coerce closures passed to the AssertJ assertions to <code>java.util.f
 </div>
 </div>
 
-<h2 id="inspector"><a class="anchor" href="#inspector"></a>8.26 Trace Inspector</h2>
+<h2 id="inspector"><a class="anchor" href="#inspector"></a>8.27 Trace Inspector</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/inspector.adoc"'>
@@ -9051,7 +9247,72 @@ exclusions = ["/traces", "/traces/.*"]</code></pre>
 </div>
 </div>
 
-<h2 id="opentelemetryGuides"><a class="anchor" href="#opentelemetryGuides"></a>8.27 OpenTelemetry Guides</h2>
+<h2 id="startupTrace"><a class="anchor" href="#startupTrace"></a>8.28 Startup Trace</h2>
+
+<div class='contribute-btn'>
+    <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/startupTrace.adoc"'>
+        <i class='fa fa-pencil-square-o'></i> Improve this doc
+    </button>
+</div>
+
+
+<div class="paragraph">
+<p><code>micronaut-tracing-opentelemetry</code> can trace the creation of the beans while the application context starts. The trace shows where the startup time goes, for example in the <a href="#inspector">Trace Inspector</a> or in any tracing backend.</p>
+</div>
+<div class="paragraph">
+<p>The startup trace is active:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>in the <code>dev</code> environment (start the application with <code>-Dmicronaut.environments=dev</code> or <code>MICRONAUT_ENVIRONMENTS=dev</code>), or</p>
+</li>
+<li>
+<p>when the discovery of bean resolution tracers is enabled, with the <code>micronaut.inject.trace.tracers</code> system property or the <code>MICRONAUT_INJECT_TRACE_TRACERS</code> environment variable set to <code>true</code>.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>Set the <code>micronaut.tracing.startup.enabled</code> system property to <code>false</code> to turn it off, also in the <code>dev</code> environment. Without one of the activations above, nothing is recorded and no bean is added. When OpenTelemetry is disabled with <code>micronaut.otel.enabled</code> set to <code>false</code>, the recording stops as soon as the configuration is read and nothing is emitted.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+The startup trace is configured with system properties or environment variables, not in <code>application.yml</code>: it starts before the configuration of the application is read.
+</td>
+</tr>
+</table>
+</div>
+<div class="sect1">
+<h2 id="_the_trace">The trace</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The trace is emitted when the application has started (on the <code>StartupEvent</code>), through the <code>OpenTelemetry</code> bean, so it goes to the configured exporters and is subject to the configured sampler. It contains:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>a <code>micronaut.startup</code> root span, from the start of the application context to the <code>StartupEvent</code>, with the number of recorded bean creations, one per <code>create</code> span, in the <code>micronaut.startup.bean_count</code> attribute.</p>
+</li>
+<li>
+<p>a <code>create &lt;BeanType&gt;</code> span for each bean created during the startup, nested under the bean that it was created for. The <code>micronaut.bean.type</code> attribute holds the bean type. When the bean was created for an injection point, the <code>micronaut.bean.injection.kind</code> (<code>constructor</code>, <code>field</code>, <code>method</code>, <code>factory_method</code>&#8230;&#8203;), <code>micronaut.bean.injection.declaring_type</code> and <code>micronaut.bean.injection.member</code> attributes describe it.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>A bean whose creation failed has a span with the <code>ERROR</code> status and an <code>exception</code> event. At most 10000 bean creations are recorded; the number of the others is in the <code>micronaut.startup.dropped_bean_count</code> attribute of the root span, so the total number of beans created during the startup is the sum of the two attributes. Beans created after the <code>StartupEvent</code> are not traced.</p>
+</div>
+<div class="paragraph">
+<p>The bean creations are recorded with Micronaut&#8217;s bean resolution tracing (<code>BeanResolutionTracer</code>, experimental), before any bean exists, and turned into spans with their recorded timestamps once the <code>OpenTelemetry</code> bean is available.</p>
+</div>
+</div>
+</div>
+
+<h2 id="opentelemetryGuides"><a class="anchor" href="#opentelemetryGuides"></a>8.29 OpenTelemetry Guides</h2>
 
 <div class='contribute-btn'>
     <button type='button' class='btn btn-default' onclick='window.location.href="https://github.com/micronaut-projects/micronaut-tracing/edit/8.4.x/src/main/docs/guide/opentelemetry/opentelemetryGuides.adoc"'>

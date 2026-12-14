@@ -147,18 +147,11 @@ loadScripts(document, 'script');</script>
 <section class="detail" id="defaultMetrics(io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics,java.lang.Boolean,io.opentelemetry.api.OpenTelemetry,java.lang.String,io.micronaut.context.BeanContext,io.micronaut.tracing.opentelemetry.instrument.http.HttpMetricsSupport.Side)">
 <h3>defaultMetrics</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@NonNull
-</span><span class="modifiers">public static</span>&nbsp;<span class="return-type">@NonNull <a href="../util/DefaultOperationMetrics.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">DefaultOperationMetrics</a></span>&nbsp;<span class="element-name">defaultMetrics</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&nbsp;metrics,
- @Nullable
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">@NonNull <a href="../util/DefaultOperationMetrics.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util">DefaultOperationMetrics</a></span>&nbsp;<span class="element-name">defaultMetrics</span><wbr><span class="parameters">(@NonNull io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&nbsp;metrics,
  @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;configured,
- @NonNull
  @NonNull io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
- @NonNull
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;instrumentationName,
- @NonNull
  @NonNull io.micronaut.context.BeanContext&nbsp;beanContext,
- @NonNull
  @NonNull <a href="HttpMetricsSupport.Side.html" title="class in io.micronaut.tracing.opentelemetry.instrument.http">HttpMetricsSupport.Side</a>&nbsp;side)</span></div>
 <div class="block">Creates the default HTTP metrics, enabled according to the configuration and the meter provider. When
 they are enabled, the meter provider records them and the micronaut-micrometer web metrics filter is active

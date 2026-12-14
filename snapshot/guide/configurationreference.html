@@ -1781,10 +1781,73 @@
 <div style="page-break-after: always;"></div>
 </div>
 <div class="sect2">
+<h3 id="_micronaut_tracing_opentelemetry_mongodb_config_properties">Micronaut Tracing Opentelemetry Mongodb Config Properties</h3>
+<a id="io.micronaut.tracing.opentelemetry.instrument.mongodb.MongoTelemetryConfiguration" href="#io.micronaut.tracing.opentelemetry.instrument.mongodb.MongoTelemetryConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 38. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/mongodb/MongoTelemetryConfiguration.html">MongoTelemetryConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>otel.instrumentation.mongo.enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Enables the tracing of MongoDB commands. Default value: true.</p></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+<a id="io.opentelemetry.instrumentation.mongo.v3_1.MongoTelemetryBuilder" href="#io.opentelemetry.instrumentation.mongo.v3_1.MongoTelemetryBuilder">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 39. Configuration Properties for <a href="../api/io/micronaut/io/opentelemetry/instrumentation/mongo/v3_1/MongoTelemetryBuilder.html">MongoTelemetryBuilder</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>otel.instrumentation.mongo.max-normalized-query-length</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">int</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>otel.instrumentation.mongo.query-sanitization-enabled</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">boolean</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
+</div>
+<div class="sect2">
 <h3 id="_micronaut_tracing_opentelemetry_r2dbc_config_properties">Micronaut Tracing Opentelemetry R2dbc Config Properties</h3>
 <a id="io.micronaut.tracing.opentelemetry.instrument.r2dbc.R2dbcTelemetryConfiguration" href="#io.micronaut.tracing.opentelemetry.instrument.r2dbc.R2dbcTelemetryConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 38. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/r2dbc/R2dbcTelemetryConfiguration.html">R2dbcTelemetryConfiguration</a></caption>
+<caption class="title">Table 40. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/r2dbc/R2dbcTelemetryConfiguration.html">R2dbcTelemetryConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1811,7 +1874,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.opentelemetry.instrumentation.r2dbc.v1_0.R2dbcTelemetryBuilder" href="#io.opentelemetry.instrumentation.r2dbc.v1_0.R2dbcTelemetryBuilder">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 39. Configuration Properties for <a href="../api/io/micronaut/io/opentelemetry/instrumentation/r2dbc/v1_0/R2dbcTelemetryBuilder.html">R2dbcTelemetryBuilder</a></caption>
+<caption class="title">Table 41. Configuration Properties for <a href="../api/io/micronaut/io/opentelemetry/instrumentation/r2dbc/v1_0/R2dbcTelemetryBuilder.html">R2dbcTelemetryBuilder</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1847,7 +1910,7 @@
 <h3 id="_micronaut_tracing_opentelemetry_rabbitmq_config_properties">Micronaut Tracing Opentelemetry Rabbitmq Config Properties</h3>
 <a id="io.micronaut.tracing.opentelemetry.instrument.rabbitmq.RabbitMQTelemetryConfiguration" href="#io.micronaut.tracing.opentelemetry.instrument.rabbitmq.RabbitMQTelemetryConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 40. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html">RabbitMQTelemetryConfiguration</a></caption>
+<caption class="title">Table 42. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/rabbitmq/RabbitMQTelemetryConfiguration.html">RabbitMQTelemetryConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1877,7 +1940,7 @@
 <h3 id="_micronaut_tracing_opentelemetry_redis_config_properties">Micronaut Tracing Opentelemetry Redis Config Properties</h3>
 <a id="io.micronaut.tracing.opentelemetry.instrument.redis.LettuceTelemetryConfiguration" href="#io.micronaut.tracing.opentelemetry.instrument.redis.LettuceTelemetryConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 41. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html">LettuceTelemetryConfiguration</a></caption>
+<caption class="title">Table 43. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/redis/LettuceTelemetryConfiguration.html">LettuceTelemetryConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1904,7 +1967,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.opentelemetry.instrumentation.lettuce.v5_1.LettuceTelemetryBuilder" href="#io.opentelemetry.instrumentation.lettuce.v5_1.LettuceTelemetryBuilder">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 42. Configuration Properties for <a href="../api/io/micronaut/io/opentelemetry/instrumentation/lettuce/v5_1/LettuceTelemetryBuilder.html">LettuceTelemetryBuilder</a></caption>
+<caption class="title">Table 44. Configuration Properties for <a href="../api/io/micronaut/io/opentelemetry/instrumentation/lettuce/v5_1/LettuceTelemetryBuilder.html">LettuceTelemetryBuilder</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1940,7 +2003,7 @@
 <h3 id="_micronaut_tracing_opentelemetry_test_config_properties">Micronaut Tracing Opentelemetry Test Config Properties</h3>
 <a id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration" href="#io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 43. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.html">OpenTelemetryTestConfiguration</a></caption>
+<caption class="title">Table 45. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.html">OpenTelemetryTestConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -1973,7 +2036,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration$Metrics" href="#io.micronaut.tracing.opentelemetry.test.OpenTelemetryTestConfiguration$Metrics">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 44. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.Metrics.html">OpenTelemetryTestConfiguration$Metrics</a></caption>
+<caption class="title">Table 46. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/test/OpenTelemetryTestConfiguration.Metrics.html">OpenTelemetryTestConfiguration$Metrics</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -2003,7 +2066,7 @@
 <h3 id="_micronaut_tracing_opentelemetry_ucp_config_properties">Micronaut Tracing Opentelemetry Ucp Config Properties</h3>
 <a id="io.micronaut.tracing.opentelemetry.instrument.ucp.OracleUcpTelemetryConfiguration" href="#io.micronaut.tracing.opentelemetry.instrument.ucp.OracleUcpTelemetryConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 45. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/ucp/OracleUcpTelemetryConfiguration.html">OracleUcpTelemetryConfiguration</a></caption>
+<caption class="title">Table 47. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/instrument/ucp/OracleUcpTelemetryConfiguration.html">OracleUcpTelemetryConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -2033,7 +2096,7 @@
 <h3 id="_micronaut_tracing_opentelemetry_zipkin_exporter_config_properties">Micronaut Tracing Opentelemetry Zipkin Exporter Config Properties</h3>
 <a id="io.micronaut.tracing.opentelemetry.exporter.zipkin.OtelHttpClientSenderConfiguration" href="#io.micronaut.tracing.opentelemetry.exporter.zipkin.OtelHttpClientSenderConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 46. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderConfiguration.html">OtelHttpClientSenderConfiguration</a></caption>
+<caption class="title">Table 48. Configuration Properties for <a href="../api/io/micronaut/tracing/opentelemetry/exporter/zipkin/OtelHttpClientSenderConfiguration.html">OtelHttpClientSenderConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -2318,7 +2381,7 @@
 <div style="page-break-after: always;"></div>
 <a id="io.micronaut.tracing.zipkin.http.client.HttpClientSender$Builder" href="#io.micronaut.tracing.zipkin.http.client.HttpClientSender$Builder">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 47. Configuration Properties for <a href="../api/io/micronaut/tracing/zipkin/http/client/HttpClientSender.Builder.html">HttpClientSender$Builder</a></caption>
+<caption class="title">Table 49. Configuration Properties for <a href="../api/io/micronaut/tracing/zipkin/http/client/HttpClientSender.Builder.html">HttpClientSender$Builder</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">
@@ -2388,9 +2451,36 @@
 </div>
 <div class="sect2">
 <h3 id="_micronaut_tracing_opentracing_config_properties">Micronaut Tracing Opentracing Config Properties</h3>
+<a id="io.micronaut.tracing.opentracing.instrument.http.TracingExclusionsConfiguration" href="#io.micronaut.tracing.opentracing.instrument.http.TracingExclusionsConfiguration">&#128279;</a>
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 50. Configuration Properties for <a href="../api/io/micronaut/tracing/opentracing/instrument/http/TracingExclusionsConfiguration.html">TracingExclusionsConfiguration</a></caption>
+<colgroup>
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+<col style="width: 25%;">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Property</th>
+<th class="tableblock halign-left valign-top">Type</th>
+<th class="tableblock halign-left valign-top">Description</th>
+<th class="tableblock halign-left valign-top">Default value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>tracing.exclusions</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">java.util.List</p></td>
+<td class="tableblock halign-left valign-top"></td>
+<td class="tableblock halign-left valign-top"></td>
+</tr>
+</tbody>
+</table>
+<div style="page-break-after: always;"></div>
 <a id="io.micronaut.tracing.opentracing.instrument.http.OpenTracingHttpConfiguration" href="#io.micronaut.tracing.opentracing.instrument.http.OpenTracingHttpConfiguration">&#128279;</a>
 <table class="tableblock frame-all grid-all stretch">
-<caption class="title">Table 48. Configuration Properties for <a href="../api/io/micronaut/tracing/opentracing/instrument/http/OpenTracingHttpConfiguration.html">OpenTracingHttpConfiguration</a></caption>
+<caption class="title">Table 51. Configuration Properties for <a href="../api/io/micronaut/tracing/opentracing/instrument/http/OpenTracingHttpConfiguration.html">OpenTracingHttpConfiguration</a></caption>
 <colgroup>
 <col style="width: 25%;">
 <col style="width: 25%;">

@@ -237,7 +237,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <div class="block">Sets the codec configuration.</div>
 </div>
 <div class="col-first odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code>void</code></div>
-<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCodecs(java.lang.String)" class="member-name-link">setCodecs</a><wbr>(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codecs)</code></div>
+<div class="col-second odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6"><code><a href="#setCodecs(java.lang.String)" class="member-name-link">setCodecs</a><wbr>(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codecs)</code></div>
 <div class="col-last odd-row-color method-summary-table method-summary-table-tab2 method-summary-table-tab4 method-summary-table-tab6">
 <div class="block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Set codecs from comma-delimited string.</div>
@@ -476,8 +476,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setSamplerConfiguration</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Inject
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setSamplerConfiguration</span><wbr><span class="parameters">(@Nullable
- @Nullable io.jaegertracing.Configuration.SamplerConfiguration&nbsp;samplerConfiguration)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setSamplerConfiguration</span><wbr><span class="parameters">(@Nullable io.jaegertracing.Configuration.SamplerConfiguration&nbsp;samplerConfiguration)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the sampler configuration.</div>
 <dl class="notes">
@@ -492,8 +491,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setReporterConfiguration</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Inject
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setReporterConfiguration</span><wbr><span class="parameters">(@Nullable
- @Nullable io.jaegertracing.Configuration.ReporterConfiguration&nbsp;reporterConfiguration)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setReporterConfiguration</span><wbr><span class="parameters">(@Nullable io.jaegertracing.Configuration.ReporterConfiguration&nbsp;reporterConfiguration)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the reporter configuration.</div>
 <dl class="notes">
@@ -508,8 +506,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setSamplerConfiguration</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Inject
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setSamplerConfiguration</span><wbr><span class="parameters">(@Nullable
- @Nullable <a href="JaegerConfiguration.JaegerSamplerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerSamplerConfiguration</a>&nbsp;samplerConfiguration)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setSamplerConfiguration</span><wbr><span class="parameters">(@Nullable <a href="JaegerConfiguration.JaegerSamplerConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerSamplerConfiguration</a>&nbsp;samplerConfiguration)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the sampler configuration.</div>
 <dl class="notes">
@@ -524,8 +521,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setReporterConfiguration</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Inject
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setReporterConfiguration</span><wbr><span class="parameters">(@Nullable
- @Nullable <a href="JaegerConfiguration.JaegerReporterConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerReporterConfiguration</a>&nbsp;reporterConfiguration)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setReporterConfiguration</span><wbr><span class="parameters">(@Nullable <a href="JaegerConfiguration.JaegerReporterConfiguration.html" title="class in io.micronaut.tracing.jaeger">JaegerConfiguration.JaegerReporterConfiguration</a>&nbsp;reporterConfiguration)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the reporter configuration.</div>
 <dl class="notes">
@@ -540,8 +536,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <h3>setCodecConfiguration</h3>
 <div class="horizontal-scroll">
 <div class="member-signature"><span class="annotations">@Inject
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setCodecConfiguration</span><wbr><span class="parameters">(@Nullable
- @Nullable io.jaegertracing.Configuration.CodecConfiguration&nbsp;codecConfiguration)</span></div>
+</span><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setCodecConfiguration</span><wbr><span class="parameters">(@Nullable io.jaegertracing.Configuration.CodecConfiguration&nbsp;codecConfiguration)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Sets the codec configuration.</div>
 <dl class="notes">
@@ -555,7 +550,7 @@ implements io.micronaut.core.util.Toggleable</span></div>
 <section class="detail" id="setCodecs(java.lang.String)">
 <h3>setCodecs</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setCodecs</span><wbr><span class="parameters">(<a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codecs)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setCodecs</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;codecs)</span></div>
 <div class="deprecation-block"><span class="deprecated-label">Deprecated, for removal: This API element is subject to removal in a future version.</span></div>
 <div class="block">Set codecs from comma-delimited string.</div>
 <dl class="notes">

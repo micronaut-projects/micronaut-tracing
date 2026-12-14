@@ -66,6 +66,7 @@ loadScripts(document, 'script');</script>
 <div class="package-signature"><span class="annotations">@Requires(property="micronaut.otel.enabled",
           notEquals="false")
 @Configuration
+@NullMarked
 </span>package <span class="element-name">io.micronaut.tracing.opentelemetry</span></div>
 <section class="package-description" id="package-description">
 <div class="block">Classes related with OpenTelemetry integration.</div>
@@ -110,7 +111,9 @@ traces, read through <a href="inspector/TraceInspector.html" title="interface in
 <div class="block">Method Interceptors for <a href="../annotation/NewSpan.html" title="annotation interface in io.micronaut.tracing.annotation"><code>NewSpan</code></a> and <a href="../annotation/ContinueSpan.html" title="annotation interface in io.micronaut.tracing.annotation"><code>ContinueSpan</code></a> annotations.</div>
 </div>
 <div class="col-first even-row-color"><a href="log/package-summary.html">io.micronaut.tracing.opentelemetry.log</a></div>
-<div class="col-last even-row-color">&nbsp;</div>
+<div class="col-last even-row-color">
+<div class="block">Log correlation and log appender integration for OpenTelemetry.</div>
+</div>
 <div class="col-first odd-row-color"><a href="processing/package-summary.html">io.micronaut.tracing.opentelemetry.processing</a></div>
 <div class="col-last odd-row-color">
 <div class="block">Classes related to annotation mapping.</div>
@@ -119,16 +122,22 @@ traces, read through <a href="inspector/TraceInspector.html" title="interface in
 <div class="col-last even-row-color">
 <div class="block">Sampling configuration: a rate limit of the new traces and sampling rules of the HTTP server requests.</div>
 </div>
-<div class="col-first odd-row-color"><a href="test/package-summary.html">io.micronaut.tracing.opentelemetry.test</a></div>
+<div class="col-first odd-row-color"><a href="startup/package-summary.html">io.micronaut.tracing.opentelemetry.startup</a></div>
 <div class="col-last odd-row-color">
+<div class="block">Traces the creation of the beans while the application context starts, as a <code>micronaut.startup</code> trace.</div>
+</div>
+<div class="col-first even-row-color"><a href="test/package-summary.html">io.micronaut.tracing.opentelemetry.test</a></div>
+<div class="col-last even-row-color">
 <div class="block">Test support for Micronaut OpenTelemetry: an in-memory span exporter and metric reader registered
 with the OpenTelemetry SDK, plus <a href="test/TestSpans.html" title="class in io.micronaut.tracing.opentelemetry.test"><code>TestSpans</code></a> for
 span assertions.</div>
 </div>
-<div class="col-first even-row-color"><a href="utils/package-summary.html">io.micronaut.tracing.opentelemetry.utils</a></div>
-<div class="col-last even-row-color">&nbsp;</div>
-<div class="col-first odd-row-color"><a href="xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a></div>
+<div class="col-first odd-row-color"><a href="utils/package-summary.html">io.micronaut.tracing.opentelemetry.utils</a></div>
 <div class="col-last odd-row-color">
+<div class="block">OpenTelemetry utilities.</div>
+</div>
+<div class="col-first even-row-color"><a href="xray/package-summary.html">io.micronaut.tracing.opentelemetry.xray</a></div>
+<div class="col-last even-row-color">
 <div class="block">Classes related with X-Ray integration.</div>
 </div>
 </div>

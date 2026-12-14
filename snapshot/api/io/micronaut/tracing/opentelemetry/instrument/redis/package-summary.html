@@ -64,6 +64,7 @@ loadScripts(document, 'script');</script>
 <div class="horizontal-scroll">
 <div class="package-signature"><span class="annotations">@Configuration
 @Requires(property="otel.instrumentation.lettuce.enabled",notEquals="false") @Requires(classes={io.micronaut.configuration.lettuce.ClientResourcesMutator.class,io.opentelemetry.instrumentation.lettuce.v5_1.LettuceTelemetry.class})
+@NullMarked
 </span>package <span class="element-name">io.micronaut.tracing.opentelemetry.instrument.redis</span></div>
 <section class="package-description" id="package-description">
 <div class="block">Contains configuration that provides OpenTelemetry tracing of Redis commands sent through the

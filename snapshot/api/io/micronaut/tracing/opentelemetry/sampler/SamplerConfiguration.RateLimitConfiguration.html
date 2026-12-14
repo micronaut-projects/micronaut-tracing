@@ -229,8 +229,7 @@ token bucket.</div>
 <section class="detail" id="getTracesPerSecond()">
 <h3>getTracesPerSecond</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Nullable
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></span>&nbsp;<span class="element-name">getTracesPerSecond</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a></span>&nbsp;<span class="element-name">getTracesPerSecond</span>()</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the maximum number of new traces sampled per second, <code>null</code> for no limit</dd>
@@ -242,8 +241,7 @@ token bucket.</div>
 <section class="detail" id="setTracesPerSecond(java.lang.Double)">
 <h3>setTracesPerSecond</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setTracesPerSecond</span><wbr><span class="parameters">(@Nullable
- @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a>&nbsp;tracesPerSecond)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setTracesPerSecond</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Double.html" title="class or interface in java.lang" class="external-link">Double</a>&nbsp;tracesPerSecond)</span></div>
 <div class="block">Sets the maximum number of new traces sampled per second, on average. Fractions are allowed, for
 example <code>0.5</code> for one trace every two seconds. Not set by default (no limit).</div>
 <dl class="notes">
@@ -257,8 +255,7 @@ example <code>0.5</code> for one trace every two seconds. Not set by default (no
 <section class="detail" id="getBurst()">
 <h3>getBurst</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="annotations">@Nullable
-</span><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">getBurst</span>()</div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a></span>&nbsp;<span class="element-name">getBurst</span>()</div>
 <dl class="notes">
 <dt>Returns:</dt>
 <dd>the maximum number of new traces sampled in a burst, <code>null</code> for the default</dd>
@@ -270,8 +267,7 @@ example <code>0.5</code> for one trace every two seconds. Not set by default (no
 <section class="detail" id="setBurst(java.lang.Integer)">
 <h3>setBurst</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setBurst</span><wbr><span class="parameters">(@Nullable
- @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;burst)</span></div>
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">setBurst</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Integer.html" title="class or interface in java.lang" class="external-link">Integer</a>&nbsp;burst)</span></div>
 <div class="block">Sets the maximum number of new traces sampled at once after an idle period: the capacity of the
 token bucket. Defaults to one second worth of traces (<code>traces-per-second</code> rounded up, at
 least 1).</div>

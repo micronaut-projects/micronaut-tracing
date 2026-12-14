@@ -192,8 +192,7 @@ example <code>micronaut.*</code>) or only this one decides for it.</div>
 <section class="detail" id="&lt;init&gt;(io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics,boolean)">
 <h3>DefaultOperationMetrics</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DefaultOperationMetrics</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&nbsp;delegate,
+<div class="member-signature"><span class="modifiers">public</span>&nbsp;<span class="element-name">DefaultOperationMetrics</span><wbr><span class="parameters">(@NonNull io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&nbsp;delegate,
  boolean&nbsp;enabled)</span></div>
 <dl class="notes">
 <dt>Parameters:</dt>
@@ -239,9 +238,7 @@ example <code>micronaut.*</code>) or only this one decides for it.</div>
 <section class="detail" id="addTo(io.opentelemetry.instrumentation.api.instrumenter.InstrumenterBuilder,java.util.List)">
 <h3>addTo</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">addTo</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.instrumentation.api.instrumenter.InstrumenterBuilder&lt;?,<wbr>?&gt;&nbsp;builder,
- @NonNull
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">void</span>&nbsp;<span class="element-name">addTo</span><wbr><span class="parameters">(@NonNull io.opentelemetry.instrumentation.api.instrumenter.InstrumenterBuilder&lt;?,<wbr>?&gt;&nbsp;builder,
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/List.html" title="class or interface in java.util" class="external-link">List</a>&lt;io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&gt;&nbsp;operationMetrics)</span></div>
 <div class="block">Adds the given metrics to the builder, skipping disabled <a href="DefaultOperationMetrics.html" title="class in io.micronaut.tracing.opentelemetry.instrument.util"><code>DefaultOperationMetrics</code></a>.</div>
 <dl class="notes">
@@ -256,11 +253,8 @@ example <code>micronaut.*</code>) or only this one decides for it.</div>
 <section class="detail" id="isEnabled(java.lang.Boolean,io.opentelemetry.api.OpenTelemetry,java.lang.String)">
 <h3>isEnabled</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isEnabled</span><wbr><span class="parameters">(@Nullable
- @Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;configured,
- @NonNull
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">isEnabled</span><wbr><span class="parameters">(@Nullable <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/Boolean.html" title="class or interface in java.lang" class="external-link">Boolean</a>&nbsp;configured,
  @NonNull io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
- @NonNull
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;instrumentationName)</span></div>
 <div class="block">Resolves whether default metrics should be recorded.
 
@@ -285,9 +279,7 @@ hands out no-op meters when its meter provider has no metric reader.</p></div>
 <section class="detail" id="recordsMetrics(io.opentelemetry.api.OpenTelemetry,java.lang.String)">
 <h3>recordsMetrics</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">recordsMetrics</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
- @NonNull
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">recordsMetrics</span><wbr><span class="parameters">(@NonNull io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;instrumentationName)</span></div>
 <div class="block">Checks whether the meter provider of the given <code>OpenTelemetry</code> records metrics.</div>
 <dl class="notes">
@@ -308,17 +300,11 @@ hands out no-op meters when its meter provider has no metric reader.</p></div>
 <section class="detail" id="recordsHistogram(io.opentelemetry.api.OpenTelemetry,java.lang.String,io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics,java.lang.String,java.lang.String,java.lang.String)">
 <h3>recordsHistogram</h3>
 <div class="horizontal-scroll">
-<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">recordsHistogram</span><wbr><span class="parameters">(@NonNull
- @NonNull io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
- @NonNull
+<div class="member-signature"><span class="modifiers">public static</span>&nbsp;<span class="return-type">boolean</span>&nbsp;<span class="element-name">recordsHistogram</span><wbr><span class="parameters">(@NonNull io.opentelemetry.api.OpenTelemetry&nbsp;openTelemetry,
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;instrumentationName,
- @NonNull
  @NonNull io.opentelemetry.instrumentation.api.instrumenter.OperationMetrics&nbsp;metrics,
- @NonNull
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;histogramName,
- @NonNull
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;unit,
- @NonNull
  @NonNull <a href="https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/lang/String.html" title="class or interface in java.lang" class="external-link">String</a>&nbsp;description)</span></div>
 <div class="block">Checks whether the meter provider of the given <code>OpenTelemetry</code> records the given histogram: the
 instrument that the default metrics record to, so that an SDK view dropping other instruments (for

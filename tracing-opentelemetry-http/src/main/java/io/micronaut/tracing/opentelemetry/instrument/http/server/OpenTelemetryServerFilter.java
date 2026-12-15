@@ -291,7 +291,8 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         @SuppressWarnings("unused") // accessed through ENDED_HANDLE
         private volatile boolean ended;
         private volatile boolean responded;
-        private volatile @Nullable PendingResponse pendingResponse;
+        @SuppressWarnings("unused") // accessed through PENDING_RESPONSE
+        private @Nullable PendingResponse pendingResponse;
 
         ServerSpan(Instrumenter<HttpRequest<?>, Object> instrumenter, HttpRequest<?> request, Context context) {
             this.instrumenter = instrumenter;
@@ -343,7 +344,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
          * @param response         the response
          */
         void end(HttpRequest<?> effectiveRequest, HttpResponse<?> response) {
-            if (pendingResponse == null && !(response.getBody().orElse(null) instanceof Publisher<?>)) {
+            if (pendingResponse() == null && !(response.getBody().orElse(null) instanceof Publisher<?>)) {
                 finish(effectiveRequest, response, null);
                 return;
             }
@@ -361,8 +362,12 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         }
 
         private void finishPending(@Nullable Throwable failure) {
-            PendingResponse pending = Objects.requireNonNull(pendingResponse);
+            PendingResponse pending = Objects.requireNonNull(pendingResponse());
             finish(pending.request(), pending.response(), failure);
+        }
+
+        private @Nullable PendingResponse pendingResponse() {
+            return (PendingResponse) PENDING_RESPONSE.getVolatile(this);
         }
 
         private void finish(HttpRequest<?> effectiveRequest, HttpResponse<?> response, @Nullable Throwable failure) {

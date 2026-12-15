@@ -23,6 +23,7 @@ import io.micronaut.core.propagation.PropagatedContext;
 import io.micronaut.core.propagation.PropagatedContextElement;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
+import io.micronaut.http.HttpRequestWrapper;
 import io.micronaut.http.HttpResponse;
 import io.micronaut.http.ServerHttpRequest;
 import io.micronaut.http.annotation.RequestFilter;
@@ -48,6 +49,7 @@ import reactor.core.publisher.Mono;
 
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
+import java.util.Objects;
 
 import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
 
@@ -272,10 +274,12 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     static final class ServerSpan implements PropagatedContextElement {
 
         private static final VarHandle ENDED_HANDLE;
+        private static final VarHandle PENDING_RESPONSE;
 
         static {
             try {
                 ENDED_HANDLE = MethodHandles.lookup().findVarHandle(ServerSpan.class, "ended", boolean.class);
+                PENDING_RESPONSE = MethodHandles.lookup().findVarHandle(ServerSpan.class, "pendingResponse", PendingResponse.class);
             } catch (ReflectiveOperationException e) {
                 throw new ExceptionInInitializerError(e);
             }
@@ -287,6 +291,7 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         @SuppressWarnings("unused") // accessed through ENDED_HANDLE
         private volatile boolean ended;
         private volatile boolean responded;
+        private volatile @Nullable PendingResponse pendingResponse;
 
         ServerSpan(Instrumenter<HttpRequest<?>, Object> instrumenter, HttpRequest<?> request, Context context) {
             this.instrumenter = instrumenter;
@@ -338,12 +343,26 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
          * @param response         the response
          */
         void end(HttpRequest<?> effectiveRequest, HttpResponse<?> response) {
-            if (request instanceof ServerHttpRequest<?> serverRequest
-                && response.getBody().orElse(null) instanceof Publisher<?>
-                && serverRequest.whenResponseCompleted(failure -> finish(effectiveRequest, response, failure))) {
+            if (pendingResponse == null && !(response.getBody().orElse(null) instanceof Publisher<?>)) {
+                finish(effectiveRequest, response, null);
                 return;
             }
-            finish(effectiveRequest, response, null);
+            // A write error can run the response filters again with a replacement response. The
+            // first pass registers the callback, and each later pass updates what it will report.
+            if (PENDING_RESPONSE.getAndSet(this, new PendingResponse(effectiveRequest, response)) != null) {
+                return;
+            }
+            for (HttpRequest<?> layer : HttpRequestWrapper.unwrap(request)) {
+                if (layer instanceof ServerHttpRequest<?> serverRequest && serverRequest.whenResponseCompleted(this::finishPending)) {
+                    return;
+                }
+            }
+            finishPending(null);
+        }
+
+        private void finishPending(@Nullable Throwable failure) {
+            PendingResponse pending = Objects.requireNonNull(pendingResponse);
+            finish(pending.request(), pending.response(), failure);
         }
 
         private void finish(HttpRequest<?> effectiveRequest, HttpResponse<?> response, @Nullable Throwable failure) {
@@ -360,6 +379,9 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
                 return true;
             }
             return false;
+        }
+
+        private record PendingResponse(HttpRequest<?> request, HttpResponse<?> response) {
         }
     }
 }

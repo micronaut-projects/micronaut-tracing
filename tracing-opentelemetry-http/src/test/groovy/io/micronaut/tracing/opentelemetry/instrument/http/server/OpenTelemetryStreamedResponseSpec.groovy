@@ -2,9 +2,20 @@ package io.micronaut.tracing.opentelemetry.instrument.http.server
 
 import io.micronaut.context.ApplicationContext
 import io.micronaut.context.annotation.Requires
+import io.micronaut.core.io.Writable
+import io.micronaut.core.order.Ordered
+import io.micronaut.http.HttpRequest as MicronautHttpRequest
+import io.micronaut.http.HttpRequestWrapper
+import io.micronaut.http.HttpResponse
 import io.micronaut.http.MediaType
+import io.micronaut.http.MutableHttpResponse
 import io.micronaut.http.annotation.Controller
+import io.micronaut.http.annotation.Error
 import io.micronaut.http.annotation.Get
+import io.micronaut.http.annotation.RequestFilter
+import io.micronaut.http.annotation.ResponseFilter
+import io.micronaut.http.annotation.ServerFilter
+import io.micronaut.http.filter.ServerFilterPhase
 import io.micronaut.http.sse.Event
 import io.micronaut.runtime.server.EmbeddedServer
 import io.micronaut.tracing.opentelemetry.test.TestSpans
@@ -12,6 +23,7 @@ import io.opentelemetry.api.common.AttributeKey
 import io.opentelemetry.api.trace.Span
 import io.opentelemetry.api.trace.SpanKind
 import io.opentelemetry.api.trace.StatusCode
+import io.opentelemetry.semconv.HttpAttributes
 import reactor.core.publisher.Flux
 import reactor.core.publisher.Sinks
 import spock.lang.AutoCleanup
@@ -36,9 +48,9 @@ class OpenTelemetryStreamedResponseSpec extends Specification {
     HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
     TestSpans spans = server.applicationContext.getBean(TestSpans)
 
-    void 'the server span records attributes through the last SSE event'() {
+    void 'the server span records attributes through the last SSE event on #path'() {
         when:
-        def response = client.send(request('/stream'), BodyHandlers.ofString())
+        def response = client.send(request(path), BodyHandlers.ofString())
 
         then:
         response.statusCode() == 200
@@ -46,6 +58,22 @@ class OpenTelemetryStreamedResponseSpec extends Specification {
         def finished = spans.awaitSpans(1)
         finished*.kind == [SpanKind.SERVER]
         finished[0].attributes.get(AttributeKey.longKey('last.event')) == 2L
+
+        where:
+        path << ['/stream', '/stream/wrapped']
+    }
+
+    void 'the server span records the status of the streamed error response sent to the client'() {
+        when:
+        def response = client.send(request('/stream/failed'), BodyHandlers.ofString())
+
+        then:
+        response.statusCode() == 500
+        response.body().contains('data: error response')
+        def finished = spans.awaitSpans(1)
+        finished*.kind == [SpanKind.SERVER]
+        finished[0].attributes.get(HttpAttributes.HTTP_RESPONSE_STATUS_CODE) == response.statusCode()
+        finished[0].status.statusCode == StatusCode.ERROR
     }
 
     void 'the server span ends when an open stream terminates by #termination'() {
@@ -87,11 +115,35 @@ class OpenTelemetryStreamedResponseSpec extends Specification {
     }
 
     @Requires(property = 'spec.name', value = SPEC_NAME)
+    @ServerFilter('/stream')
+    static class BeforeTracingFilter implements Ordered {
+        @Override
+        int getOrder() {
+            ServerFilterPhase.TRACING.before()
+        }
+
+        @RequestFilter('/wrapped')
+        MicronautHttpRequest<?> wrap(MicronautHttpRequest<?> request) {
+            new HttpRequestWrapper<>(request)
+        }
+
+        @ResponseFilter('/failed')
+        void failEncoding(MutableHttpResponse<?> response) {
+            // Fail the write after tracing saw the publisher, so Netty runs the response filters
+            // again on the streamed response from the error route.
+            if (response.code() == 200) {
+                response.body({ Writer writer -> throw new IllegalStateException('encoding failed') } as Writable)
+                    .contentType(MediaType.TEXT_PLAIN)
+            }
+        }
+    }
+
+    @Requires(property = 'spec.name', value = SPEC_NAME)
     @Controller('/stream')
     static class StreamController {
         final Sinks.Empty<Void> gate = Sinks.empty()
 
-        @Get(produces = MediaType.TEXT_EVENT_STREAM)
+        @Get(uris = ['/', '/wrapped'], produces = MediaType.TEXT_EVENT_STREAM)
         Flux<Event<String>> stream() {
             Span server = Span.current()
             Flux.interval(Duration.ofMillis(100)).take(3).map { i ->
@@ -103,6 +155,16 @@ class OpenTelemetryStreamedResponseSpec extends Specification {
         @Get(value = '/open', produces = MediaType.TEXT_EVENT_STREAM)
         Flux<Event<String>> open() {
             Flux.just(Event.of('first')).concatWith(gate.asMono().thenMany(Flux.empty()))
+        }
+
+        @Get(value = '/failed', produces = MediaType.TEXT_EVENT_STREAM)
+        Flux<Event<String>> failed() {
+            Flux.just(Event.of('original response'))
+        }
+
+        @Error(Throwable)
+        HttpResponse<Flux<Event<String>>> onFailure() {
+            HttpResponse.serverError(Flux.just(Event.of('error response'))).contentType(MediaType.TEXT_EVENT_STREAM)
         }
     }
 }

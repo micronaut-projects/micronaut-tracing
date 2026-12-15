@@ -24,6 +24,7 @@ import io.micronaut.core.propagation.PropagatedContextElement;
 import io.micronaut.http.HttpHeaders;
 import io.micronaut.http.HttpRequest;
 import io.micronaut.http.HttpResponse;
+import io.micronaut.http.ServerHttpRequest;
 import io.micronaut.http.annotation.RequestFilter;
 import io.micronaut.http.annotation.ResponseFilter;
 import io.micronaut.http.annotation.ServerFilter;
@@ -64,7 +65,8 @@ import static io.micronaut.http.filter.ServerFilterPhase.TRACING;
  *     <li>{@link #endSpan}, a response filter, ends the span with the response. A filter continuation
  *     yields the response once the route produced it, before any response filter runs, so the span is ended
  *     by the response filter of this filter, which runs after the response filters ordered after it (such
- *     as user filters at {@code TRACING.after()}, see #816).</li>
+ *     as user filters at {@code TRACING.after()}, see #816). For a publisher body, it defers the end
+ *     until the final write if the server supports response completion callbacks.</li>
  * </ul>
  * The span is ended exactly once, whichever hook ends it.
  *
@@ -263,10 +265,9 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
     }
 
     /**
-     * A server span, ended exactly once: with the response and the exception of the route by the response
-     * filter; with the failure if the downstream fails;
-     * or without a response if the request is cancelled before the response, leaving the status unset (the
-     * server did not fail, as for the HTTP client filter).
+     * A server span, ended exactly once with the response and any route or write failure.
+     * If the downstream fails before producing a response, the span records the failure.
+     * Cancellation before a response leaves the status unset.
      */
     static final class ServerSpan implements PropagatedContextElement {
 
@@ -328,7 +329,8 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
         }
 
         /**
-         * Ends the span with the response.
+         * Ends the span with the response. A publisher body is still to be written when the
+         * response filter runs. The completion callback also covers a disconnect before subscription.
          *
          * @param effectiveRequest the request of the response filter: the replacement when a filter ordered after
          *                         this one replaced the request, so the end of the span sees its attributes; the
@@ -336,12 +338,19 @@ public final class OpenTelemetryServerFilter extends AbstractOpenTelemetryFilter
          * @param response         the response
          */
         void end(HttpRequest<?> effectiveRequest, HttpResponse<?> response) {
-            if (!tryEnd()) {
+            if (request instanceof ServerHttpRequest<?> serverRequest
+                && response.getBody().orElse(null) instanceof Publisher<?>
+                && serverRequest.whenResponseCompleted(failure -> finish(effectiveRequest, response, failure))) {
                 return;
             }
-            // the instrumenter records the exception of the route and the status (by default, a status of 400 or
-            // above marks the span as an error), through the configured ErrorCauseExtractor and SpanStatusExtractor
-            instrumenter.end(context, effectiveRequest, response, RouteAttributes.getException(response).orElse(null));
+            finish(effectiveRequest, response, null);
+        }
+
+        private void finish(HttpRequest<?> effectiveRequest, HttpResponse<?> response, @Nullable Throwable failure) {
+            if (tryEnd()) {
+                instrumenter.end(context, effectiveRequest, response,
+                    failure != null ? failure : RouteAttributes.getException(response).orElse(null));
+            }
         }
 
         private boolean tryEnd() {

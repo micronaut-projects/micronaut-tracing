@@ -6,6 +6,7 @@ import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.MutableHttpResponse
+import io.micronaut.http.ServerHttpRequest
 import io.micronaut.http.filter.FilterContinuation
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
 import io.micronaut.web.router.RouteAttributes
@@ -36,6 +37,20 @@ class OpenTelemetryServerFilterSpec extends Specification {
 
     Instrumenter<HttpRequest<?>, Object> instrumenter = Mock()
     OpenTelemetryServerFilter filter = new OpenTelemetryServerFilter(null, instrumenter)
+
+    void 'ends a streamed response immediately when completion callbacks are unavailable'() {
+        given:
+        ServerHttpRequest<?> request = Mock()
+        def span = new OpenTelemetryServerFilter.ServerSpan(instrumenter, request, Context.root())
+        def response = HttpResponse.ok(Flux.never())
+
+        when:
+        span.end(request, response)
+
+        then:
+        1 * request.whenResponseCompleted(_) >> false
+        1 * instrumenter.end(Context.root(), request, response, null)
+    }
 
     void 'ends the server span when the request is cancelled before a response'() {
         given:

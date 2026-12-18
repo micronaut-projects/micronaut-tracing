@@ -6,6 +6,7 @@ import io.micronaut.http.HttpRequest
 import io.micronaut.http.HttpResponse
 import io.micronaut.http.HttpStatus
 import io.micronaut.http.MutableHttpResponse
+import io.micronaut.http.ServerHttpRequest
 import io.micronaut.http.filter.FilterContinuation
 import io.micronaut.tracing.opentelemetry.OpenTelemetryPropagationContext
 import io.micronaut.web.router.RouteAttributes
@@ -29,6 +30,7 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.function.Consumer
 
 class OpenTelemetryServerFilterSpec extends Specification {
 
@@ -36,6 +38,43 @@ class OpenTelemetryServerFilterSpec extends Specification {
 
     Instrumenter<HttpRequest<?>, Object> instrumenter = Mock()
     OpenTelemetryServerFilter filter = new OpenTelemetryServerFilter(null, instrumenter)
+
+    void 'ends a streamed response immediately when completion callbacks are unavailable'() {
+        given:
+        ServerHttpRequest<?> request = Mock()
+        def span = new OpenTelemetryServerFilter.ServerSpan(instrumenter, request, Context.root())
+        def response = HttpResponse.ok(Flux.never())
+
+        when:
+        span.end(request, response)
+
+        then:
+        1 * request.whenResponseCompleted(_) >> false
+        1 * instrumenter.end(Context.root(), request, response, null)
+    }
+
+    void 'one completion callback uses the effective request and response from the last filter pass'() {
+        given:
+        ServerHttpRequest<?> request = Mock()
+        def span = new OpenTelemetryServerFilter.ServerSpan(instrumenter, request, Context.root())
+        def replacement = HttpRequest.GET('/replacement')
+        def response = HttpResponse.serverError('replacement body')
+        Consumer<Throwable> completion
+
+        when:
+        span.end(request, HttpResponse.ok(Flux.never()))
+        span.end(replacement, response)
+
+        then:
+        1 * request.whenResponseCompleted(_) >> { Consumer callback -> completion = callback; true }
+        0 * instrumenter.end(_, _, _, _)
+
+        when:
+        completion.accept(null)
+
+        then:
+        1 * instrumenter.end(Context.root(), replacement, response, null)
+    }
 
     void 'ends the server span when the request is cancelled before a response'() {
         given:

@@ -4671,13 +4671,16 @@ class OrderedTracingServerFilter implements Ordered {
 </tr>
 <tr>
 <td><i class="conum" data-value="2"></i><b>2</b></td>
-<td>The server span is still current in the response filter, it is finished after the response filters ran</td>
+<td>The server span is still current in the response filter</td>
 </tr>
 <tr>
 <td><i class="conum" data-value="3"></i><b>3</b></td>
 <td>Order the filter after the tracing phase</td>
 </tr>
 </table>
+</div>
+<div class="paragraph">
+<p>For a publisher-backed response on a server that supports response completion callbacks, such as Netty, the server span stays open through the final write. A long-lived server-sent event (SSE) stream therefore exports its server span only when the stream completes, fails, or the client disconnects. Other responses finish their span in the tracing response filter.</p>
 </div>
 </div>
 </div>

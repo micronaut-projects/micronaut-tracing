@@ -112,7 +112,8 @@ One filter in the <code>TRACING</code> phase, with two hooks:
     <li><a href="#endSpan(io.micronaut.http.HttpRequest,io.micronaut.http.HttpResponse,io.micronaut.core.propagation.MutablePropagatedContext)"><code>endSpan(HttpRequest, HttpResponse, MutablePropagatedContext)</code></a>, a response filter, ends the span with the response. A filter continuation
     yields the response once the route produced it, before any response filter runs, so the span is ended
     by the response filter of this filter, which runs after the response filters ordered after it (such
-    as user filters at <code>TRACING.after()</code>, see #816).</li>
+    as user filters at <code>TRACING.after()</code>, see #816). For a publisher body, it defers the end
+    until the final write if the server supports response completion callbacks.</li>
 </ul>
 The span is ended exactly once, whichever hook ends it.</div>
 <dl class="notes">

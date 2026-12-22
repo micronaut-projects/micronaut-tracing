@@ -1,6 +1,6 @@
 [versions]
-micronaut = "5.3.1"
-micronaut-platform = "5.2.10"
+micronaut = "5.3.3"
+micronaut-platform = "5.2.11"
 micronaut-docs = '3.0.0'
 
 managed-brave-instrumentation = '6.3.1'
@@ -41,14 +41,14 @@ httpclient5 = '5.6.6'
 httpcore5 = '5.5.1'
 activemq-broker = '6.4.0'
 
-micronaut-aws = "5.1.1"
+micronaut-aws = "5.1.2"
 micronaut-data = "5.2.5"
 micronaut-grpc = "5.2.0"
 micronaut-reactor = "4.3.0"
 micronaut-rxjava3 = "4.1.0"
 micronaut-serde = "3.2.6"
 micronaut-sql = "7.2.1"
-micronaut-kafka = "6.3.1"
+micronaut-kafka = "6.3.2"
 micronaut-mongodb = "6.2.0"
 micronaut-rabbitmq = "5.1.0"
 micronaut-redis = "7.2.0"

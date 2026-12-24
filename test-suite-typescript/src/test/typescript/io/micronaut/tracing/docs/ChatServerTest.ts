@@ -41,9 +41,13 @@ export class ChatServerTest {
         for await (const connected of this.webSocketClient.connect(ChatClient, "/chat/news")) {
             client = connected;
         }
-        await client!.send("hello");
-        const message = await this.serverSpan("MESSAGE /chat/{topic}");
-        client!.close();
+        let message: SpanData;
+        try {
+            await client!.send("hello");
+            message = await this.serverSpan("MESSAGE /chat/{topic}");
+        } finally {
+            client!.close();
+        }
 
         const open = await this.serverSpan("OPEN /chat/{topic}");
         const close = await this.serverSpan("CLOSE /chat/{topic}");

@@ -5,6 +5,11 @@ NOTE: Since Micronaut Tracing `4.5.0`, OpenTelemetry's `@WithSpan` and `@SpanAtt
 To enable Open telemetry annotations you have to add next annotation processor in your dependency block:
 dependency:micronaut-tracing-opentelemetry-annotation[scope="annotationProcessor", version="{version}", groupId="io.micronaut.tracing"]
 
+[.multi-language-text.lang-scala]
+--
+NOTE: For Scala, set up the Micronaut compiler plugin as described in the https://micronaut-projects.github.io/micronaut-scala/1.0.0-M3/guide/#buildTools[Micronaut Scala guide], and add `micronaut-tracing-opentelemetry-annotation` to the compile classpath, for example with the `compileOnly` configuration in Gradle. The Micronaut compiler plugin for Scala loads processors from there instead of from an annotation processor path.
+--
+
 The processor also binds the tracing interceptors of the <<scheduling, scheduled methods>> and of the <<websocket, WebSocket handlers>>.
 
 The Open Tracing annotations that are defined inside the pkg:tracing.annotation[] package are also available for usage inside Open Telemetry.

@@ -4,6 +4,11 @@ The tracing of the WebSocket handlers requires the `micronaut-tracing-openteleme
 
 dependency:micronaut-tracing-opentelemetry-annotation[scope="annotationProcessor", version="{version}", groupId="io.micronaut.tracing"]
 
+[.multi-language-text.lang-scala]
+--
+NOTE: For Scala, add `micronaut-tracing-opentelemetry-annotation` to the compile classpath instead, as described in <<annotations, OpenTelemetry Annotations>>.
+--
+
 OpenTelemetry has no semantic conventions for WebSocket, so each invocation of a handler is an `INTERNAL` span named after the event and the URI template of the WebSocket, which keeps the span names of low cardinality:
 
 snippet::io.micronaut.tracing.docs.ChatServer[project-base="test-suite", tags="imports,clazz", title="Tracing a WebSocket Server"]

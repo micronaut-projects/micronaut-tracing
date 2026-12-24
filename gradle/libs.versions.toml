@@ -55,7 +55,7 @@ micronaut-redis = "7.2.0"
 micronaut-jms = "5.2.0"
 micronaut-gradle-plugin = "5.1.0"
 micronaut-r2dbc = "7.2.0"
-micronaut-scala = "1.0.0-M3"
+micronaut-scala = "1.0.0-M4"
 # The compiler plugin of Micronaut Scala is published once per Scala version, so this must be a version it supports
 scala = "3.9.0"
 

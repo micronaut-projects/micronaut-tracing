@@ -23,6 +23,9 @@ snippet::io.micronaut.tracing.docs.HelloService[project-base="test-suite", tags=
 <2> Use ann:tracing.annotation.SpanTag[] to include method arguments as tags for the span
 <3> Use the ann:tracing.annotation.ContinueSpan[] annotation to continue an existing span and incorporate additional tags using `@SpanTag`
 
+[.lang-typescript]
+NOTE: The span of an `async` method ends when its promise settles, and it is the current span after an `await` too. A span that you make current yourself with `span.makeCurrent()` is not: use `@NewSpan` for work that awaits.
+
 ==== Span names of Kotlin functions
 
 The Kotlin compiler adds a suffix to the JVM name of a function that has an inline class, such as `kotlin.Result`, in its signature. The span names use the name of the function in the Kotlin source, without that suffix. Dashboards and saved queries that match the earlier names need updating. For example, for this function:

@@ -64,3 +64,8 @@ tasks.withType(ScalaCompile).configureEach {
 test {
     useJUnitPlatform()
 }
+
+tasks.withType(Test).configureEach {
+    // AwsResourceProviderTest needs a JVM in which nothing has loaded the EC2 resource, which is read only once
+    forkEvery = 1
+}

@@ -5,6 +5,9 @@ NOTE: Since Micronaut Tracing `4.5.0`, OpenTelemetry's `@WithSpan` and `@SpanAtt
 To enable Open telemetry annotations you have to add next annotation processor in your dependency block:
 dependency:micronaut-tracing-opentelemetry-annotation[scope="annotationProcessor", version="{version}", groupId="io.micronaut.tracing"]
 
+[.lang-typescript]
+NOTE: For TypeScript, put `micronaut-tracing-opentelemetry-annotation` on the classpath of the TypeScript compile tool instead, see https://docs.micronaut.io/latest/guide/#tsBuilding[Building an Application].
+
 The processor also binds the tracing interceptors of the <<scheduling, scheduled methods>> and of the <<websocket, WebSocket handlers>>.
 
 The Open Tracing annotations that are defined inside the pkg:tracing.annotation[] package are also available for usage inside Open Telemetry.

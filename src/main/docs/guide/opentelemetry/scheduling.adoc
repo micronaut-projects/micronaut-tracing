@@ -4,6 +4,11 @@ The tracing of the scheduled methods requires the `micronaut-tracing-opentelemet
 
 dependency:micronaut-tracing-opentelemetry-annotation[scope="annotationProcessor", version="{version}", groupId="io.micronaut.tracing"]
 
+[.multi-language-text.lang-scala]
+--
+NOTE: For Scala, add `micronaut-tracing-opentelemetry-annotation` to the compile classpath instead, as described in <<annotations, OpenTelemetry Annotations>>.
+--
+
 snippet::io.micronaut.tracing.docs.ReportJob[project-base="test-suite", tags="imports,clazz", title="Tracing a Scheduled Job"]
 <1> Each run of `generate()` is a span named `ReportJob.generate`.
 

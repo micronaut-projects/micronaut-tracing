@@ -4,6 +4,9 @@ The tracing of the scheduled methods requires the `micronaut-tracing-opentelemet
 
 dependency:micronaut-tracing-opentelemetry-annotation[scope="annotationProcessor", version="{version}", groupId="io.micronaut.tracing"]
 
+[.lang-typescript]
+NOTE: For TypeScript, put `micronaut-tracing-opentelemetry-annotation` on the classpath of the TypeScript compile tool instead, see https://docs.micronaut.io/latest/guide/#tsBuilding[Building an Application].
+
 snippet::io.micronaut.tracing.docs.ReportJob[project-base="test-suite", tags="imports,clazz", title="Tracing a Scheduled Job"]
 <1> Each run of `generate()` is a span named `ReportJob.generate`.
 
